@@ -35,7 +35,8 @@ npm run preview
   - MacBook shows the Elon Musk poster and plays audio.
   - Open book and the downstairs bookshelf play Jeff Bezos audio; his poster forms on the downstairs right wall beside the bookshelf.
   - Chess set shows the Magnus Carlsen poster on the upstairs back wall and plays one of four Carlsen clips at random on each click (files in `public/celebrities/carlsen/`, named by each clip's opening words; credits in `public/celebrities/credits.html`).
-  - Outdoor gym dumbbells play Henry Poston's "Earn your potential" monologue on each click, audio only with no portrait (file in `public/celebrities/dumbbells/`, named by its opening words; credits in `public/celebrities/credits.html`). The gym is a single imported GLB, so a transparent, non-exported hit region (`DumbbellHotspot`) carries the interaction, the same pattern as the pillow.
+  - Outdoor gym dumbbells play Henry Poston's "Earn your potential" monologue on each click, audio only with no portrait (file in `public/celebrities/dumbbells/`, named by its opening words; credits in `public/celebrities/credits.html`). The click is on the dumbbell-rack model itself (`PersonalProps`), after a fix that moved it off the transparent hit region that used to cover the whole gym.
+  - Outdoor gym pull-up bar plays Erling Haaland's self-talk on fatigue on each click, audio only with no portrait (file in `public/celebrities/pullup/`, named by its opening words; credits in `public/celebrities/credits.html`). The click is on the gym group itself, the same pattern as the dumbbell rack.
   - Punching bag shows the Muhammad Ali poster and plays audio.
 - Runs development-only controls through Leva.
 

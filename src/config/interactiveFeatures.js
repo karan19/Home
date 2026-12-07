@@ -214,6 +214,24 @@ export const INTERACTIVE_FEATURES = {
     }
   },
 
+  pullup: {
+    // Pull-up bar at the outdoor gym, in the yard (no portrait: audio only).
+    // RoofPortraits skips features with no poster.image, so this is safe.
+    // Click is wired on the Gym group itself, the same way the dumbbell rack
+    // carries its own click in PersonalProps.
+    trigger: {
+      component: 'PullUpBar',
+      position: [-6.8, 0.5, 0]
+    },
+    audio: {
+      // Erling Haaland's self-talk on fatigue, from @imnadaelma's Instagram reel.
+      // File is named by the opening words of the clip.
+      files: ['/celebrities/pullup/telling-yourself-something-lets-get-160-because-why-not.mp3'],
+      playEvent: 'pullupPlaying',
+      endEvent: 'pullupPlaying'
+    }
+  },
+
   dumbbells: {
     // Outdoor gym dumbbells, in the yard (no portrait: audio only).
     // RoofPortraits skips features with no poster.image, so this is safe.
