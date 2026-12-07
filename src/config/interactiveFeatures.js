@@ -212,6 +212,22 @@ export const INTERACTIVE_FEATURES = {
       size: [0.8, 1.0],
       wall: 'right'
     }
+  },
+
+  dumbbells: {
+    // Outdoor gym dumbbells, in the yard (no portrait: audio only).
+    // RoofPortraits skips features with no poster.image, so this is safe.
+    trigger: {
+      component: 'Dumbbells',
+      position: [-6.8, 0.5, 0]
+    },
+    audio: {
+      // Henry Poston's "Earn your potential" monologue, from his Instagram reel.
+      // File is named by the opening words of the clip.
+      files: ['/celebrities/dumbbells/if-someone-else-trained-the-way-you-trained.mp3'],
+      playEvent: 'dumbbellsPlaying',
+      endEvent: 'dumbbellsPlaying'
+    }
   }
 };
 
