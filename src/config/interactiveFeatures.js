@@ -219,7 +219,7 @@ export const INTERACTIVE_FEATURES = {
     // RoofPortraits skips features with no poster.image, so this is safe.
     trigger: {
       component: 'Dumbbells',
-      position: [-6.8, 0.5, 0]
+      position: [-6.8, -0.245, -1.65]
     },
     audio: {
       // Henry Poston's "Earn your potential" monologue, from his Instagram reel.

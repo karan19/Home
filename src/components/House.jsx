@@ -29,7 +29,6 @@ import FlyingPaper from './outside/FlyingPaper';
 import RolledNewspaper from './outside/RolledNewspaper';
 import Car from './outside/Car';
 import Gym from './outside/Gym';
-import DumbbellHotspot from './outside/DumbbellHotspot';
 import InteractiveElements from './InteractiveElements';
 // Outside coordinates
 import { OUTSIDE } from '../config/outsideCoordinates';
@@ -161,7 +160,7 @@ function House({
       {exteriorReady && (
         <>
           <AssetBoundary id="car"><Car onReady={handleAssetReady} /></AssetBoundary>
-          <AssetBoundary id="gym" onReady={handleAssetReady}><Gym /><DumbbellHotspot /></AssetBoundary>
+          <AssetBoundary id="gym" onReady={handleAssetReady}><Gym /></AssetBoundary>
         </>
       )}
     </group></TVPlaybackProvider></ResidentProvider>

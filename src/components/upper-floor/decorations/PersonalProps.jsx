@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useGLTF, RoundedBox } from '@react-three/drei';
 import FittedModel from '../../FittedModel';
+import { useInteractiveAudio } from '../../../hooks/useInteractiveAudio';
 import { HOUSE_PROPS } from '../../../config/houseProps';
 
 export default function PersonalProps() {
+  const { toggle } = useInteractiveAudio('dumbbells');
+  useEffect(() => () => { document.body.style.cursor = 'default'; }, []);
   const { bench, backpack, lamp, throw: blanket, dumbbells } = HOUSE_PROPS;
   return <group name="Personal_Props">
     <group position={bench.position} rotation-y={Math.PI / 2}>
@@ -12,7 +15,10 @@ export default function PersonalProps() {
     <group position={blanket.position} rotation-y={-.10}>
       <FittedModel modelPath={blanket.modelPath} modelSize={blanket.modelSize} name="Folded_Sofa_Throw" />
     </group>
-    <group position={dumbbells.position} rotation-y={Math.PI / 2}>
+    <group position={dumbbells.position} rotation-y={Math.PI / 2}
+      onClick={e => { e.stopPropagation(); void toggle(); }}
+      onPointerOver={e => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { document.body.style.cursor = 'default'; }}>
       <FittedModel modelPath={dumbbells.modelPath} modelSize={dumbbells.modelSize} name="Dumbbell_Rack" />
     </group>
     <group position={backpack.position} rotation-y={.3}>
