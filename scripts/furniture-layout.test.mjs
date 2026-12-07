@@ -1,10 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { furniture, normalizeLayout, placementOffsets } from '../src/config/furnitureLayout.js';
-import { BACK, EAST, FRONT, WEST, EXTRA_DEPTH, EXTRA_WIDTH } from '../src/config/footprint.js';
+import { BACK, EAST, FRONT, WEST, EXTRA_DEPTH, EXTRA_WIDTH, SECOND_FLOOR_OUTLINE } from '../src/config/footprint.js';
+import { OFFICE, DECORATIONS } from '../src/config/upperFloorCoordinates.js';
+import { HOUSE_PROPS } from '../src/config/houseProps.js';
 import { LOFT_FURNITURE, ROOF } from '../src/config/loft.js';
 import { ISLAND_RESIDENT, islandHeading } from '../src/config/islandResident.js';
 import { OUTSIDE } from '../src/config/outsideCoordinates.js';
+
+test('the full office reaches the west edge without covering either flight', () => {
+  // Intersect a line parallel to X with the slab at each change of width.
+  function edgesAt(z) {
+    return SECOND_FLOOR_OUTLINE.flatMap(([x, a], i, points) => {
+      const [, b] = points[(i + 1) % points.length];
+      return (a > z) !== (b > z) ? [x] : [];
+    }).sort((a, b) => a - b);
+  }
+  for (const z of [BACK + .01, -2.8, -.01]) assert.deepEqual(edgesAt(z), [WEST, EAST]);
+  assert.deepEqual(edgesAt(.1), [-4, EAST]);
+  assert.deepEqual(edgesAt(1), [-2.2, EAST]);
+});
+
+test('desk and cabinet retain their setbacks and the backpack stays off the stairs', () => {
+  const { desk, drawer } = placementOffsets({});
+  const { workDesk } = OFFICE;
+  const cabinet = DECORATIONS.drawerTable;
+  assert.equal(desk[0], drawer[0]);
+  assert.ok(Math.abs(workDesk.position[0] + desk[0] - WEST - 1) < 1e-8);
+  assert.ok(cabinet.position[0] + drawer[0] - cabinet.dimensions.tableWidth / 2 > WEST);
+  for (const dx of furniture.desk.x) for (const dz of furniture.desk.z) {
+    const [x, , z] = placementOffsets({ desk: [dx, dz] }).desk;
+    // The desk is turned 90 degrees. Allow the bag to rotate freely.
+    const [width, , depth] = workDesk.desk.modelSize;
+    assert.ok(workDesk.position[0] + x - depth / 2 > WEST);
+    assert.ok(workDesk.position[2] + z + width / 2 < 0);
+    const bag = HOUSE_PROPS.backpack;
+    const radius = Math.hypot(bag.modelSize[0], bag.modelSize[2]) / 2;
+    assert.ok(bag.position[0] + x - radius > WEST);
+    assert.ok(bag.position[2] + z + radius < 0);
+  }
+});
 
 test('the roof covers the enlarged shell with an even overhang', () => {
   const [x, , z] = ROOF.position;
@@ -50,4 +85,18 @@ test('the pulled-back stool still faces the outdoor gym when moved', () => {
     const [x, , z] = ISLAND_RESIDENT.position.map((v, i) => v + offset[i]);
     assert.ok(Math.abs(islandHeading(offset) - Math.atan2(OUTSIDE.gym.position[0] - x, OUTSIDE.gym.position[2] - z)) < 1e-8);
   }
+});
+
+test('the refrigerator clears the pier and wall and meets the longer worktop', async () => {
+  const { KITCHEN: { kitchen, refrigerator } } = await import('../src/config/groundFloorCoordinates.js');
+  const [x, y, z] = refrigerator.position;
+  const { width, depth, height, positionY } = refrigerator.mainBody;
+  assert.ok(x - width / 2 > WEST + .2);
+  assert.ok(z + placementOffsets({}).cooking[2] - depth / 2 > BACK + .25);
+  assert.ok(Math.abs(y + positionY - height / 2 - .1) < 1e-8);
+  const center = kitchen.position[0] + kitchen.cabinetCenter;
+  const gap = center - kitchen.countertop.width / 2 - (x + width / 2);
+  assert.ok(gap > .02 && gap < .04);
+  assert.ok(Math.abs(center + kitchen.countertop.width / 2 + .45) < 1e-8);
+  assert.deepEqual(kitchen.upperCabinets.door.xPositions, kitchen.baseCabinets.door.xPositions);
 });

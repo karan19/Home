@@ -4,6 +4,8 @@ import { CatmullRomCurve3, Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useResident } from '../../../context/ResidentContext';
 import { OFFICE } from '../../../config/upperFloorCoordinates';
+import { BACK, OFFICE_EXTENSION } from '../../../config/footprint';
+import { useOffset } from '../../Placement';
 
 function Cable({ name, points, color = '#303638', radius = 0.003 }) {
   const curve = useMemo(() => new CatmullRomCurve3(points.map(p => new Vector3(...p)), false, 'centripetal'), [points]);
@@ -19,6 +21,11 @@ export default function DeskCables() {
   const resident=useResident();
   useFrame(()=>{if(connector.current)connector.current.visible=!resident || resident.current.laptop==='desk';});
   const { desk, macbook, macMini, monitor } = OFFICE.workDesk;
+  // A quarter turn puts local +X toward the back wall and +Z toward the chair.
+  // Keep the socket fixed on the wall even when the desk is rearranged.
+  const [dx, , dz] = useOffset('desk');
+  const outletX = OFFICE.workDesk.position[2] + dz - (BACK + .25) - .006;
+  const outletZ = -.20 - (dx + OFFICE_EXTENSION);
   const top = desk.modelSize[1];
   const laptopPort = [macbook.positionX - macbook.base.width / 2 - 0.004, top + 0.007, macbook.positionZ - 0.045];
   const miniPower = [macMini.positionX + 0.026, top + 0.025, macMini.positionZ - 0.066];
@@ -62,8 +69,7 @@ export default function DeskCables() {
     {[miniPower, miniDisplay, monitorPower, monitorDisplay].map((port,i) => <RoundedBox key={i} name={`Device_Cable_Connector_${i}`} args={[0.014,0.01,0.016]} radius={0.003} smoothness={2} position={port}>
       <meshStandardMaterial color="#22292C" roughness={0.9} />
     </RoundedBox>)}
-    {/* The rear room wall is at local X=1.75 after the office's quarter turn. */}
-    <group name="Office_Wall_Outlet" position={[1.735,0.30,-0.20]} rotation={[0,-Math.PI/2,0]}>
+    <group name="Office_Wall_Outlet" position={[outletX,0.30,outletZ]} rotation={[0,-Math.PI/2,0]}>
       <RoundedBox args={[0.075,0.12,0.012]} radius={0.005} smoothness={3}>
         <meshStandardMaterial color="#F1EFE8" roughness={0.85} />
       </RoundedBox>
@@ -77,6 +83,7 @@ export default function DeskCables() {
     </group>
     <Cable name="Desk_Mains_Cord" radius={0.004} points={[
       [0.49,0.55,-0.30],[0.68,0.50,-0.48],[0.83,0.16,-0.49],
-      [1.12,0.04,-0.47],[1.53,0.04,-0.31],[1.68,0.13,-0.20],[1.70,0.278,-0.20]]} />
+      [1.12,0.04,-0.47],[outletX-.4,0.015,outletZ],[outletX-.09,0.13,outletZ],
+      [outletX-.03,0.278,outletZ]]} />
   </group>;
 }

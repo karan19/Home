@@ -53,13 +53,16 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   }, [gl, resetCamera]);
 
   useEffect(() => {
-    if (!['loft', 'aquarium', 'final'].includes(preview)) return;
+    if (!['loft', 'aquarium', 'final', 'railing'].includes(preview)) return;
     // Only restore the saved layout on entry. Let users move items without
     // dragging the camera along with the furniture.
     const point = (x, y, z) => loftPoint(furniture, x, y, z).map((v, i) => v + initialOffset.current[i]);
     const timer = setTimeout(() => {
       let eye = [-10, 9.4, 14], target = [EXTRA_WIDTH / 2, 7.1, CENTER_Z];
-      if (preview === 'aquarium') {
+      if (preview === 'railing') {
+        eye = [-13.25, 4.85, 5.8];
+        target = [-3.85, 3.55, 1.5];
+      } else if (preview === 'aquarium') {
         eye = point(-.73, 1.48, 2.43);
         target = point(0, .91, 0);
       } else if (preview === 'final') {

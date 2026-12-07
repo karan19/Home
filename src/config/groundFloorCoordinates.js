@@ -7,6 +7,8 @@
  * import { ENTERTAINMENT, LIVING_ROOM } from './config/groundFloorCoordinates';
  */
 
+import { WEST } from './footprint.js';
+
 export const ENTERTAINMENT = {
   tv: { 
     position: [1.5, 0.875, 3.7], 
@@ -247,6 +249,18 @@ export const LIVING_ROOM = {
   }
 };
 
+// Keep 5 cm clear of the rear pier and 3 cm between the fridge and
+// worktop. Extend only the left end, preserving all appliance contacts.
+const fridgeWidth = .9;
+const fridgeX = WEST + .2 + .05 + fridgeWidth / 2;
+const counterLeft = fridgeX + fridgeWidth / 2 + .03;
+const counterRight = -.45;
+const kitchenX = -1.75;
+const cabinetWidth = counterRight - counterLeft - .1;
+const cabinetCenter = (counterLeft + counterRight) / 2 - kitchenX;
+const doorPitch = (cabinetWidth - .1) / 5;
+const doorCenters = [-2, -1, 0, 1, 2].map(i => i * doorPitch);
+
 export const KITCHEN = {
   kitchenIsland: { 
     position: [-1.5, 0, -1.5],
@@ -277,7 +291,7 @@ export const KITCHEN = {
     }
   },
   kitchen: { 
-    position: [-1.75, 0, -3.5],
+    position: [kitchenX, 0, -3.5],
     materials: {
       cabinetWhite: { color: "#FFFFFF", roughness: 0.3, metalness: 0 },
       cabinetDoor: { color: "#F8F8F8", roughness: 0.3, metalness: 0 },
@@ -298,13 +312,14 @@ export const KITCHEN = {
       hoodVent: { color: "#3C3C3C", roughness: 0.5, metalness: 0.4 },
       hoodLight: { color: "#FFFFCC", emissive: "#FFFFCC", emissiveIntensity: 0.3, roughness: 0.1, metalness: 0 }
     },
+    cabinetCenter,
     baseCabinets: {
-      body: { width: 2.5, height: 0.9, depth: 0.6, positionY: 0.45 },
-      door: { width: 0.75, height: 0.7, depth: 0.02, positionY: 0.45, positionZ: 0.31, xPositions: [-0.8, 0, 0.8] },
-      handle: { radius: 0.01, height: 0.12, segments: 8, yPositions: [0.6, 0.3], xPositions: [-0.8, 0, 0.8], positionZ: 0.33 }
+      body: { width: cabinetWidth, height: 0.9, depth: 0.6, positionY: 0.45 },
+      door: { width: doorPitch - .035, height: 0.7, depth: 0.02, positionY: 0.45, positionZ: 0.31, xPositions: doorCenters },
+      handle: { radius: 0.01, height: 0.12, segments: 8, yPositions: [0.6, 0.3], xPositions: doorCenters, positionZ: 0.33 }
     },
     countertop: {
-      width: 2.6, height: 0.05, depth: 0.65, positionY: 0.95
+      width: counterRight - counterLeft, height: 0.05, depth: 0.65, positionY: 0.95
     },
     stove: {
       positionX: -0.8, positionY: 0.975,
@@ -337,13 +352,13 @@ export const KITCHEN = {
       crumbTray: { width: 0.24, height: 0.01, depth: 0.14, positionY: -0.09 }
     },
     backsplash: {
-      width: 2.5, height: 0.5, depth: 0.02, positionY: 1.475, positionZ: -0.295
+      width: cabinetWidth, height: 0.5, depth: 0.02, positionY: 1.475, positionZ: -0.295
     },
     upperCabinets: {
       positionY: 1.85, positionZ: -0.125,
-      body: { width: 2.5, height: 0.7, depth: 0.35 },
-      door: { width: 0.75, height: 0.6, depth: 0.02, positionZ: 0.185, xPositions: [-0.8, 0, 0.8] },
-      handle: { radius: 0.01, height: 0.12, segments: 8, positionY: -0.2, positionZ: 0.2, xPositions: [-0.8, 0, 0.8] }
+      body: { width: cabinetWidth, height: 0.7, depth: 0.35 },
+      door: { width: doorPitch - .035, height: 0.6, depth: 0.02, positionZ: 0.185, xPositions: doorCenters },
+      handle: { radius: 0.01, height: 0.12, segments: 8, positionY: -0.2, positionZ: 0.2, xPositions: doorCenters }
     },
     rangeHood: {
       positionX: -0.8, positionY: 1.85, positionZ: -0.125,
@@ -353,7 +368,7 @@ export const KITCHEN = {
     }
   },
   refrigerator: { 
-    position: [-3.5, 0, -3.5],
+    position: [fridgeX, .1, -3.35],
     materials: {
       body: { color: "#C0C0C0", roughness: 0.3, metalness: 0.7 },
       door: { color: "#B8B8B8", roughness: 0.3, metalness: 0.7 },
@@ -365,7 +380,7 @@ export const KITCHEN = {
       brandLogo: { color: "#A0A0A0", roughness: 0.3, metalness: 0.5 }
     },
     mainBody: {
-      width: 0.9,
+      width: fridgeWidth,
       height: 1.8,
       depth: 0.7,
       radius: 0.02,

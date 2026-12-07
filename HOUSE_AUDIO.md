@@ -15,8 +15,8 @@ Use the front door as your reference. Stand on the lawn facing into the house. T
 | Ground | Cricket bat and ball | Right wall, between the shelf and crest | 4.68, -0.25 | Sachin Tendulkar | 1 | right wall + roof |
 | Ground | Barça crest | Right wall beside the sofa | 4.90, 1.00 | FC Barcelona anthem | 1 | roof |
 | Ground | TV screen and frame | Front-right, facing the sofa | 2.16, 3.70 | Lionel Messi | 1 | right wall + roof |
-| Second | Vitamin bottle | Back-left drawer unit, beside the speaker | -3.63, -4.38 | Andrew Huberman | 1 | back wall + roof |
-| Second | MacBook | Left-side work desk, next to the monitor | -2.90, -2.40 | Elon Musk | 1 | back wall + roof |
+| Second | Vitamin bottle | Back-left drawer unit, beside the speaker | -5.03, -4.38 | Andrew Huberman | 1 | back wall + roof |
+| Second | MacBook | Left-side work desk, next to the monitor | -4.30, -2.40 | Elon Musk | 1 | back wall + roof |
 | Second | Digital wall clock | Back wall above the meditation area | -0.08, -4.80 | Albert Einstein | 1 | back wall + roof |
 | Second | Pillows | Head of the bed in the back-right corner | 3.70, -4.35 | Steve Jobs | 6 | right wall + roof |
 | Second | Tennis racquet and ball | Right wall by the foot of the bed | 4.68, -1.95 | Roger Federer | 1 | right wall + roof |

@@ -1,15 +1,11 @@
 import React, { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
-import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z } from '../config/footprint';
+import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z, SECOND_FLOOR_OUTLINE } from '../config/footprint';
 import { ROOF } from '../config/loft';
 import { useHousePalette } from '../context/HousePalette';
 
-// Outline of the chess floor and return landing in (x, -z) coordinates.
-// Extruding one surface avoids overlapping faces behind the chairs.
-const secondFloor = new THREE.Shape([
-  [-4, -BACK], [EAST, -BACK], [EAST, -3.8], [-2.2, -3.8], [-2.2, -.2],
-  [-4, -.2], [-4, 0], [-5.4, 0], [-5.4, .8], [-4, .8],
-].map(([x, y]) => new THREE.Vector2(x, y)));
+// A single slab keeps the office, landing and chess area seamless.
+const secondFloor = new THREE.Shape(SECOND_FLOOR_OUTLINE.map(([x, z]) => new THREE.Vector2(x, -z)));
 const slabOptions = { depth: .3, bevelEnabled: false };
 
 function Structure() {

@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { KITCHEN } from '../../../config/groundFloorCoordinates';
 
 function Kitchen({ position = [0, 0, 0] }) {
-  const { materials: mat, baseCabinets, countertop, stove, sink, faucet, toaster, backsplash, upperCabinets, rangeHood } = KITCHEN.kitchen;
+  const { materials: mat, cabinetCenter, baseCabinets, countertop, stove, sink, faucet, toaster, backsplash, upperCabinets, rangeHood } = KITCHEN.kitchen;
 
   return (
     <group position={position} name="Kitchen_Counter">
       {/* BASE CABINETS */}
-      <group name="Base_Cabinets">
+      <group name="Base_Cabinets" position-x={cabinetCenter}>
         {/* Main cabinet body */}
         <mesh position={[0, baseCabinets.body.positionY, 0]} castShadow receiveShadow>
           <boxGeometry args={[baseCabinets.body.width, baseCabinets.body.height, baseCabinets.body.depth]} />
           <meshStandardMaterial {...mat.cabinetWhite} />
         </mesh>
 
-        {/* Cabinet doors (3 sections) */}
+        {/* Cabinet doors */}
         {baseCabinets.door.xPositions.map((x, i) => (
           <mesh key={i} position={[x, baseCabinets.door.positionY, baseCabinets.door.positionZ]} castShadow>
             <boxGeometry args={[baseCabinets.door.width, baseCabinets.door.height, baseCabinets.door.depth]} />
@@ -25,7 +25,7 @@ function Kitchen({ position = [0, 0, 0] }) {
           </mesh>
         ))}
 
-        {/* Cabinet handles (6 handles) */}
+        {/* Cabinet handles */}
         {baseCabinets.handle.xPositions.map((x, i) => (
           <React.Fragment key={i}>
             {baseCabinets.handle.yPositions.map((y, j) => (
@@ -39,7 +39,7 @@ function Kitchen({ position = [0, 0, 0] }) {
       </group>
 
       {/* COUNTERTOP */}
-      <mesh position={[0, countertop.positionY, 0]} castShadow receiveShadow>
+      <mesh position={[cabinetCenter, countertop.positionY, 0]} castShadow receiveShadow>
         <boxGeometry args={[countertop.width, countertop.height, countertop.depth]} />
         <meshStandardMaterial {...mat.countertop} />
       </mesh>
@@ -181,20 +181,20 @@ function Kitchen({ position = [0, 0, 0] }) {
       </group>
 
       {/* BACKSPLASH */}
-      <mesh position={[0, backsplash.positionY, backsplash.positionZ]} castShadow receiveShadow>
+      <mesh position={[cabinetCenter, backsplash.positionY, backsplash.positionZ]} castShadow receiveShadow>
         <boxGeometry args={[backsplash.width, backsplash.height, backsplash.depth]} />
         <meshStandardMaterial {...mat.backsplash} />
       </mesh>
 
       {/* UPPER CABINETS */}
-      <group name="Upper_Cabinets" position={[0, upperCabinets.positionY, upperCabinets.positionZ]}>
+      <group name="Upper_Cabinets" position={[cabinetCenter, upperCabinets.positionY, upperCabinets.positionZ]}>
         {/* Main cabinet body */}
         <mesh castShadow receiveShadow>
           <boxGeometry args={[upperCabinets.body.width, upperCabinets.body.height, upperCabinets.body.depth]} />
           <meshStandardMaterial {...mat.cabinetWhite} />
         </mesh>
 
-        {/* Cabinet doors (3 sections) */}
+        {/* Cabinet doors */}
         {upperCabinets.door.xPositions.map((x, i) => (
           <mesh key={i} position={[x, 0, upperCabinets.door.positionZ]} castShadow>
             <boxGeometry args={[upperCabinets.door.width, upperCabinets.door.height, upperCabinets.door.depth]} />
@@ -202,7 +202,7 @@ function Kitchen({ position = [0, 0, 0] }) {
           </mesh>
         ))}
 
-        {/* Cabinet handles (3 handles) */}
+        {/* Cabinet handles */}
         {upperCabinets.handle.xPositions.map((x, i) => (
           <mesh key={i} position={[x, upperCabinets.handle.positionY, upperCabinets.handle.positionZ]} castShadow>
             <cylinderGeometry args={[upperCabinets.handle.radius, upperCabinets.handle.radius, upperCabinets.handle.height, upperCabinets.handle.segments]} />

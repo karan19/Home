@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { BACK } from '../../config/footprint';
 import { LOFT } from '../../config/loft';
-import { STAIR_TREADS } from '../../config/staircase';
+import { STAIR_RAIL } from '../../config/stairRailing';
+import RepeatedMesh from '../RepeatedMesh';
 import { useHousePalette } from '../../context/HousePalette';
 
 function Beam({ a, b, radius = .025, color = '#444a42' }) {
@@ -41,13 +42,9 @@ function LoftGuard() {
 
 export default function LoftStairs() {
   const palette = useHousePalette();
-  const curve = useMemo(() => new THREE.CatmullRomCurve3([
-    ...STAIR_TREADS.map(t => new THREE.Vector3(-3.35,t.y+.9,t.z)),
-    new THREE.Vector3(-3.35,3.9,-.15), new THREE.Vector3(-3.5,3.9,-.48),
-    new THREE.Vector3(-3.88,3.9,-.48), new THREE.Vector3(-4.1,3.9,-.15),
-    ...LOFT.steps.map(t=>new THREE.Vector3(-4.1,t.y+.9,t.z)),
-    new THREE.Vector3(-4.1,6.9,3.35),
-  ]), []);
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(
+    STAIR_RAIL.path.map(point => new THREE.Vector3(...point))
+  ), []);
   return <group name="Connected_Return_Stair">
     {LOFT.steps.map((step,i)=><group key={i}>
       <mesh position={[LOFT.stairX,step.y-.04,step.z]} castShadow receiveShadow>
@@ -56,10 +53,12 @@ export default function LoftStairs() {
       <mesh position={[LOFT.stairX,step.y-.165,step.z-.115]} castShadow>
         <boxGeometry args={[1.2,.25,.02]} /><meshStandardMaterial color={palette.stairs} />
       </mesh>
-      {i%2===0&&[-5.3,-4.1].map(x=><Beam key={x} a={[x,step.y,step.z]} b={[x,step.y+.9,step.z]} radius={.018}/>)}
     </group>)}
     <mesh><tubeGeometry args={[curve,128,.026,8,false]}/><meshStandardMaterial color={palette.rail} roughness={.5}/></mesh>
-    <Beam a={[-5.3,4.15,.125]} b={[-5.3,6.9,2.875]} />
+    <Beam a={STAIR_RAIL.outside[0]} b={STAIR_RAIL.outside[1]} />
+    <RepeatedMesh name="Stair_Railing_Posts" shape="cylinder" args={[.018, .018, STAIR_RAIL.height, 10]}
+      positions={STAIR_RAIL.posts.map(([x, y, z]) => [x, y + STAIR_RAIL.height / 2, z])}
+      material={{ color: '#444a42', roughness: .6 }} castShadow />
     {[-5.25,-4.15].map(x=><Beam key={x} a={[x,3,.0]} b={[x,5.8,2.9]} radius={.065} color={palette.stairs}/>)}
     <LoftGuard />
   </group>;

@@ -37,6 +37,7 @@ function focusTV(camera,controls,offset){
 }
 // Share direct-link previews and manual focus so both follow moved furniture.
 const ROOM_PREVIEWS={
+ desk:{...SEATED_VIEWS.desk,camera:[1.2,5.4,1.25],target:[-2.94,3.55,-2]},
  meditation:{...MEDITATION_RESIDENT,label:"Meditation",camera:[1.4,4.8,.2],target:[-.5,3.5,-2.5]},
  island:{...ISLAND_RESIDENT,label:"Island stool",camera:[-4.4,2.2,1.7],target:[-2,.95,-.45]},
  cooking:{...COOKING_RESIDENT,label:"Cooking",camera:[-.3,2.5,-.5],target:[-2.55,1,-3]},
@@ -49,7 +50,7 @@ const VIEWS={
  ...ROOM_PREVIEWS,
  stargazer:{...STARGAZER,label:"Stargazing",camera:[-.6,1.5,8]},
  boxing:{...BOXING_RESIDENT,label:"Balcony rest",camera:[3.8,5.2,8.3]},
- ...SEATED_VIEWS,
+ reading:SEATED_VIEWS.reading,
  dips:{label:"Dips machine",position:OUTSIDE.gym.position,heading:OUTSIDE.gym.rotation,camera:[-9,2.4,3]},
  stairs:{label:"Reading on the steps",position:STAIR_READER.position,heading:0,camera:[-4,2.7,5]},
  bookshelf:{position:[3.20,.1,-2.91],heading:Math.PI,camera:[.5,2.3,.9]},

@@ -53,3 +53,21 @@ test('loft keeps room to walk around the games rug and between the work areas', 
   assert.ok(feeding[2] - .305 > BACK + .25 && listening[2] - .3 > BACK + .25);
   assert.ok(sketching[0] + .4 < EAST - .25);
 });
+
+test('stair posts reach both handrails at the first and last treads and the loft exit', async () => {
+  const { STAIR_RAIL } = await import('../src/config/stairRailing.js');
+  const { STAIR_TREADS, STAIRCASE } = await import('../src/config/staircase.js');
+  const supported = (x, { y, z }) => STAIR_RAIL.posts.some(([px, py, pz]) =>
+    Math.abs(px - x) < 1e-8 && py === y && pz === z);
+  for (const [steps, edge] of [
+    [STAIR_TREADS, STAIRCASE.x - STAIRCASE.width / 2],
+    [LOFT.steps, LOFT.stairX - LOFT.stairWidth / 2],
+    [LOFT.steps, LOFT.stairX + LOFT.stairWidth / 2],
+  ]) {
+    assert.ok(supported(edge, steps[0]) && supported(edge, steps.at(-1)));
+    steps.slice(1).forEach((step, i) => assert.ok(supported(edge, step) || supported(edge, steps[i])));
+  }
+  const [x, y, z] = STAIR_RAIL.path.at(-1);
+  assert.equal(y, LOFT.floor + STAIR_RAIL.height);
+  assert.ok(z > 3 && supported(x, { y: LOFT.floor, z }));
+});
