@@ -1,3 +1,4 @@
+import { BACK } from './footprint.js';
 /**
  * Centralized configuration for all interactive audio/poster features
  * 
@@ -147,7 +148,7 @@ export const INTERACTIVE_FEATURES = {
     // Backyard lamp post on the kitchen side (back-left corner of the yard)
     trigger: {
       component: 'LampPost',
-      position: [-7, 1.25, -7]
+      position: [-7, 1.25, BACK - 3]
     },
     audio: {
       // Five Dwight Schrute clips; useInteractiveAudio picks one at random on each click.

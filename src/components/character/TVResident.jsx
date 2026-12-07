@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { TV_RESIDENT } from '../../config/tvResident';
 import { CHARACTER_REVIEW_MODE } from '../../config/characterReview';
@@ -8,13 +8,6 @@ import { addResidentFormation, residentFormationDepth } from './residentFormatio
 
 // The GLB is already authored in metres with feet at local y=0 and facing +Z.
 export default function TVResident() {
-  const { camera, controls } = useThree();
-  useEffect(() => {
-    if (!controls || new URLSearchParams(window.location.search).get('view') !== 'sofa') return;
-    camera.position.set(4, 2.1, 3.6);
-    controls.target.set(1.5, .8, 1.2);
-    controls.update();
-  }, [camera, controls]);
   const { scene } = useGLTF(TV_RESIDENT.model);
   const resident = useResident();
   const root = useRef();

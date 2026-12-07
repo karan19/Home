@@ -1,3 +1,5 @@
+import { BACK, EAST, EXTRA_DEPTH, EXTRA_WIDTH } from './footprint.js';
+
 /**
  * Outside Coordinates Configuration
  * 
@@ -8,6 +10,12 @@
  */
 
 export const OUTSIDE = {
+  // Grow the yard to the east and rear, preserving the garden and front walk.
+  yard: {
+    position: [EXTRA_WIDTH / 2, -.3, -EXTRA_DEPTH / 2],
+    size: [16 + EXTRA_WIDTH, .1, 16 + EXTRA_DEPTH],
+    lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [EAST + 3, 7]],
+  },
   balcony: { 
     position: [0.9, 3, 4.5],
     materials: {
@@ -42,7 +50,7 @@ export const OUTSIDE = {
     }
   },
   car: {
-    position: [6.35, -0.15, 0],
+    position: [EAST + 2.35, -0.15, 0],
     rotation: 0,
     targetSize: 5,
     modelPath: '/Car/scene-draco.glb'
@@ -55,6 +63,4 @@ export const OUTSIDE = {
     targetSize: 2.0,
     modelPath: '/Gym/scene-draco.glb'
   }
-  // Note: Compound, FlyingPaper, and RolledNewspaper have internal animation logic
-  // and don't use static coordinates from this config
 };

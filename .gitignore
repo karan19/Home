@@ -7,3 +7,6 @@
 .DS_Store
 .env
 .env.*
+
+# Meshy task snapshots can contain expiring signed download URLs.
+/.meshy-output/

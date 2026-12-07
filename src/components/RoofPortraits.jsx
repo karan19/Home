@@ -1,3 +1,4 @@
+import { ROOF } from '../config/loft';
 import React, { Suspense, useEffect, useState } from 'react';
 import { INTERACTIVE_FEATURES } from '../config/interactiveFeatures';
 import AnimatedPoster from './interactive/AnimatedPoster';
@@ -27,7 +28,7 @@ export default function RoofPortraits() {
   }, []);
   return <group name="Roof_Portraits" userData={{ skipExport: true }}>
     <mesh position={[0, 6.41, 0]} rotation-x={-Math.PI / 2} raycast={() => null}>
-      <planeGeometry args={[8.6, 8.6]} />
+      <planeGeometry args={[ROOF.size[0], ROOF.size[2]]} />
       <meshBasicMaterial color="#e8e5da" toneMapped={false} />
     </mesh>
     <RoofQuotes portraitActive={Boolean(portrait?.active)} />

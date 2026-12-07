@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { MEDITATION_RESIDENT } from '../../config/meditationResident';
 import { CHARACTER_REVIEW_MODE } from '../../config/characterReview';
@@ -10,13 +10,6 @@ const FORMATION = {};
 
 // Authored cross-legged meditation pose, seated on the upstairs rug.
 export default function MeditationResident() {
-  const { camera, controls } = useThree();
-  useEffect(() => {
-    if (!controls || new URLSearchParams(window.location.search).get('view') !== 'meditation') return;
-    camera.position.set(1.4, 4.8, .2);
-    controls.target.set(-.5, 3.5, -2.5);
-    controls.update();
-  }, [camera, controls]);
   const { scene } = useGLTF(MEDITATION_RESIDENT.model);
   const resident = useResident();
   const root = useRef();

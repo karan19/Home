@@ -5,7 +5,7 @@ import { useInteractiveAudio } from '../../hooks/useInteractiveAudio';
 // transparent hit box wraps the backyard post on the kitchen side
 // (back-left corner) so clicking it plays a random Dwight Schrute clip,
 // following the same pattern as the Pillow hotspot for Steve Jobs.
-export default function LampPostHotspot({ position = [-7, 1.4, -7] }) {
+export default function LampPostHotspot({ position }) {
   const { toggle } = useInteractiveAudio('dwight');
   useEffect(() => () => { document.body.style.cursor = 'default'; }, []);
   return <mesh name="LampPost_Dwight_Hotspot" position={position} visible={true}

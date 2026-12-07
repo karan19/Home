@@ -5,9 +5,9 @@ import { useInteractiveAudio } from '../../../hooks/useInteractiveAudio';
 
 function PunchingBag({ position = [0, 3, 0] }) {
   const { toggle } = useInteractiveAudio('ali');
-  const { materials: mat, mount, chain, bag, animation } = FITNESS.punchingBag;
+  const { materials: mat, chain, bag, animation } = FITNESS.punchingBag;
   const bagRef = useRef();
-  const baseX = position[0];
+  const pivotY = chain.positionY + chain.height / 2;
 
   const handleClick = async (e) => {
     e.stopPropagation();
@@ -17,33 +17,26 @@ function PunchingBag({ position = [0, 3, 0] }) {
   useFrame((state) => {
     if (bagRef.current) {
       const swing = Math.sin(state.clock.elapsedTime * animation.speed) * animation.swingAmplitude;
-      bagRef.current.position.x = baseX + swing;
-      bagRef.current.rotation.z = swing * animation.rotationFactor;
+      bagRef.current.rotation.z = swing;
     }
   });
 
   return (
     <group 
       ref={bagRef} 
-      position={position}
+      position={[position[0], position[1] + pivotY, position[2]]}
       onClick={handleClick}
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
       onPointerOut={(e) => { e.stopPropagation(); document.body.style.cursor = 'default'; }}
     >
-      {/* Ceiling mount (touches ceiling at Y=6) */}
-      <mesh position={[0, mount.positionY, 0]} castShadow>
-        <cylinderGeometry args={[mount.radius, mount.radius, mount.height, mount.segments]} />
-        <meshStandardMaterial {...mat.mount} />
-      </mesh>
-
-      {/* Chain */}
-      <mesh position={[0, chain.positionY, 0]} castShadow>
+      {/* The chain swings from the underside of the loft slab. */}
+      <mesh position={[0, -chain.height / 2, 0]} castShadow>
         <cylinderGeometry args={[chain.radius, chain.radius, chain.height, chain.segments]} />
         <meshStandardMaterial {...mat.chain} />
       </mesh>
 
       {/* Main bag body with curved edges - smooth cylinder */}
-      <mesh position={[0, bag.positionY, 0]} castShadow receiveShadow>
+      <mesh position={[0, bag.positionY - pivotY, 0]} castShadow receiveShadow>
         <capsuleGeometry args={[bag.radius, bag.length, bag.capSegments, bag.radialSegments]} />
         <meshStandardMaterial {...mat.bag} />
       </mesh>

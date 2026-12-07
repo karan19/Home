@@ -1,3 +1,5 @@
+import { CENTER_X, CENTER_Z } from '../config/footprint';
+import Placement from './Placement';
 import { TVPlaybackProvider } from '../context/TVPlaybackContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
@@ -5,8 +7,11 @@ import Structure from './Structure';
 import AssetBoundary from './AssetBoundary';
 import * as THREE from 'three';
 import Stairs from './Stairs';
+import LoftStairs from './loft/LoftStairs';
+import CreativeLoft from './loft/CreativeLoft';
 import StairReader from './character/StairReader';
 import DeskTyper from './character/DeskTyper';
+import SoccerJuggler from './character/SoccerJuggler';
 import DipsResident from './character/DipsResident';
 import BookshelfResident from './character/BookshelfResident';
 import TVResident from './character/TVResident';
@@ -47,7 +52,7 @@ function House({
   const handleAssetReady = useCallback((id, ready) => {
     setLoaded(previous => previous[id] === ready ? previous : { ...previous, [id]: ready });
   }, []);
-  const allReady = Boolean(loaded.furniture && loaded.car && loaded.gym && loaded.resident && loaded.stairReader && loaded.deskTyper && loaded.dipsResident && loaded.bookshelfResident && loaded.tvResident && loaded.boxingResident && loaded.coffeeResident && loaded.cookingResident && loaded.islandResident && loaded.meditationResident && loaded.stargazer);
+  const allReady = Boolean(loaded.loft && loaded.furniture && loaded.car && loaded.gym && loaded.resident && loaded.stairReader && loaded.deskTyper && loaded.dipsResident && loaded.juggler && loaded.bookshelfResident && loaded.tvResident && loaded.boxingResident && loaded.coffeeResident && loaded.cookingResident && loaded.islandResident && loaded.meditationResident && loaded.stargazer);
   useEffect(() => {
     onModelReadyChange(allReady);
     return () => onModelReadyChange(false);
@@ -121,16 +126,19 @@ function House({
 
       {/* Stairs */}
       <Stairs />
-      <AssetBoundary id="stairReader" onReady={handleAssetReady}><StairReader /><StairReader placement="reading" /></AssetBoundary>
-      <AssetBoundary id="deskTyper" onReady={handleAssetReady}><DeskTyper /></AssetBoundary>
+      <LoftStairs />
+      <AssetBoundary id="loft" onReady={handleAssetReady}><CreativeLoft dayMode={dayMode} /></AssetBoundary>
+      <AssetBoundary id="stairReader" onReady={handleAssetReady}><StairReader /><Placement id="reading"><StairReader placement="reading" /></Placement></AssetBoundary>
+      <AssetBoundary id="deskTyper" onReady={handleAssetReady}><Placement id="desk"><DeskTyper /></Placement></AssetBoundary>
+      <AssetBoundary id="juggler" onReady={handleAssetReady}><SoccerJuggler /></AssetBoundary>
       <AssetBoundary id="dipsResident" onReady={handleAssetReady}><DipsResident /></AssetBoundary>
-      <AssetBoundary id="bookshelfResident" onReady={handleAssetReady}><BookshelfResident /></AssetBoundary>
-      <AssetBoundary id="tvResident" onReady={handleAssetReady}><TVResident /></AssetBoundary>
-      <AssetBoundary id="cookingResident" onReady={handleAssetReady}><CookingResident /></AssetBoundary>
-      <AssetBoundary id="islandResident" onReady={handleAssetReady}><IslandResident /></AssetBoundary>
-      <AssetBoundary id="meditationResident" onReady={handleAssetReady}><MeditationResident /></AssetBoundary>
+      <AssetBoundary id="bookshelfResident" onReady={handleAssetReady}><Placement id="bookshelf"><BookshelfResident /></Placement></AssetBoundary>
+      <AssetBoundary id="tvResident" onReady={handleAssetReady}><Placement id="sofa"><TVResident /></Placement></AssetBoundary>
+      <AssetBoundary id="cookingResident" onReady={handleAssetReady}><Placement id="cooking"><CookingResident /></Placement></AssetBoundary>
+      <AssetBoundary id="islandResident" onReady={handleAssetReady}><Placement id="island"><IslandResident /></Placement></AssetBoundary>
+      <AssetBoundary id="meditationResident" onReady={handleAssetReady}><Placement id="meditation"><MeditationResident /></Placement></AssetBoundary>
       <AssetBoundary id="stargazer" onReady={handleAssetReady}><Stargazer /></AssetBoundary>
-      <AssetBoundary id="coffeeResident" onReady={handleAssetReady}><CoffeeResident /></AssetBoundary>
+      <AssetBoundary id="coffeeResident" onReady={handleAssetReady}><Placement id="coffee"><CoffeeResident /></Placement></AssetBoundary>
       <AssetBoundary id="boxingResident" onReady={handleAssetReady}><BoxingResident /></AssetBoundary>
 
       {/* Furniture */}
@@ -154,7 +162,7 @@ function House({
       <RolledNewspaper />
 
       {/* Video Texture on Roof - Random video selected on page load */}
-      <RoofPortraits />
+      <group name="Roof_Media" position={[CENTER_X,3,CENTER_Z]}><RoofPortraits /></group>
 
       {/* Exterior assets */}
       {exteriorReady && (

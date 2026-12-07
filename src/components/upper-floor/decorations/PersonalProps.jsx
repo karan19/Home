@@ -1,3 +1,4 @@
+import Placement from '../../Placement';
 import React, { useEffect } from 'react';
 import { useGLTF, RoundedBox } from '@react-three/drei';
 import FittedModel from '../../FittedModel';
@@ -12,27 +13,33 @@ export default function PersonalProps() {
     <group position={bench.position} rotation-y={Math.PI / 2}>
       <FittedModel modelPath={bench.modelPath} modelSize={bench.modelSize} name="Garden_Bench" />
     </group>
-    <group position={blanket.position} rotation-y={-.10}>
-      <FittedModel modelPath={blanket.modelPath} modelSize={blanket.modelSize} name="Folded_Sofa_Throw" />
-    </group>
+    <Placement id="sofa">
+      <group position={blanket.position} rotation-y={-.10}>
+        <FittedModel modelPath={blanket.modelPath} modelSize={blanket.modelSize} name="Folded_Sofa_Throw" />
+      </group>
+    </Placement>
     <group position={dumbbells.position} rotation-y={Math.PI / 2}
       onClick={e => { e.stopPropagation(); void toggle(); }}
       onPointerOver={e => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { document.body.style.cursor = 'default'; }}>
       <FittedModel modelPath={dumbbells.modelPath} modelSize={dumbbells.modelSize} name="Dumbbell_Rack" />
     </group>
-    <group position={backpack.position} rotation-y={.3}>
-      <FittedModel modelPath={backpack.modelPath} modelSize={backpack.modelSize} name="Canvas_Backpack" />
-    </group>
-    <group position={lamp.position}>
-      <FittedModel modelPath={lamp.modelPath} modelSize={lamp.modelSize} name="Bedside_Lamp" />
-      <RoundedBox args={[.4,.035,.4]} radius={.015} position={[0,-.0175,0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#ad8b61" roughness={.8} />
-      </RoundedBox>
-      {[-.15,.15].flatMap(x=>[-.15,.15].map(z=><mesh key={`${x}-${z}`} position={[x,-.29,z]} castShadow>
-        <boxGeometry args={[.035,.52,.035]} /><meshStandardMaterial color="#98764f" roughness={.8} />
-      </mesh>))}
-    </group>
+    <Placement id="desk">
+      <group position={backpack.position} rotation-y={.3}>
+        <FittedModel modelPath={backpack.modelPath} modelSize={backpack.modelSize} name="Canvas_Backpack" />
+      </group>
+    </Placement>
+    <Placement id="coffee">
+      <group position={lamp.position}>
+        <FittedModel modelPath={lamp.modelPath} modelSize={lamp.modelSize} name="Bedside_Lamp" />
+        <RoundedBox args={[.4,.035,.4]} radius={.015} position={[0,-.0175,0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#ad8b61" roughness={.8} />
+        </RoundedBox>
+        {[-.15,.15].flatMap(x=>[-.15,.15].map(z=><mesh key={`${x}-${z}`} position={[x,-.29,z]} castShadow>
+          <boxGeometry args={[.035,.52,.035]} /><meshStandardMaterial color="#98764f" roughness={.8} />
+        </mesh>))}
+      </group>
+    </Placement>
   </group>;
 }
 useGLTF.preload(HOUSE_PROPS.bench.modelPath);

@@ -1,0 +1,8 @@
+{
+  "generator": "Meshy text-to-3d preview",
+  "taskId": "01a250c2-462a-777a-b377-be9b81990932",
+  "consumedCredits": 20,
+  "model": "wooden-player.glb",
+  "description": "Original carved game-piece head shared by all 22 figures. No player likenesses.",
+  "optimization": "glTF Transform simplify --ratio .0015 --error .02, 2322 triangles"
+}

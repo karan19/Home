@@ -1,3 +1,4 @@
+import Placement from './Placement';
 import { getFeatureConfig } from '../config/interactiveFeatures';
 import SportsMemorabilia from './interactive/SportsMemorabilia';
 import AnimatedPoster from './interactive/AnimatedPoster';
@@ -63,118 +64,85 @@ import BezosPost from './interactive/BezosPost';
 function Furniture() {
   return (
     <group name="Furniture">
+      <PersonalProps />
       <group name="Furniture_GroundLevel">
-        <group name="Kitchen">
-          {/* Kitchen Island with bar stools */}
-          <KitchenIsland position={KITCHEN.kitchenIsland.position} />
-          
-          {/* Kitchen counter with stove, sink, and toaster (behind island) */}
+        <Placement id="cooking">
           <Kitchen position={KITCHEN.kitchen.position} />
-          
-          {/* French door refrigerator (left side of cabinets) */}
           <Refrigerator position={KITCHEN.refrigerator.position} />
-        </group>
-        {/* Dwight Poster on back wall above the kitchen (appears when the backyard lamp post is clicked) */}
-        <DwightPoster />
-        <group name="Living">
-          {/* Sofa with rounded cushions */}
-          <Sofa position={LIVING_ROOM.sofa.position} />
-          
-          {/* Coffee table between sofa and TV */}
-          <CoffeeTable position={LIVING_ROOM.coffeeTable.position} />
-          
-          {/* TV Table with 4 legs */}
-          <TVTable position={ENTERTAINMENT.tvTable.position} />
-          
-          {/* TV on table (near front wall) */}
-          <TV position={ENTERTAINMENT.tv.position} rotation={ENTERTAINMENT.tv.rotation} />
-          
-          <WorldCupDisplay />
-          <SportsMemorabilia featureName="sachin" />
-          <AnimatedPoster featureName="sachin" />
-
-          {/* PlayStation console (on table) */}
-          <PlayStation position={ENTERTAINMENT.playstation.position} />
-          
-          {/* PS Controller (on coffee table) */}
-          <PSController position={ENTERTAINMENT.psController.position} rotation={ENTERTAINMENT.psController.rotation} />
-          
-          {/* Barcelona Crest on right wall */}
-          <BarcelonaCrest position={LIVING_ROOM.barcelonaCrest.position} rotation={LIVING_ROOM.barcelonaCrest.rotation} />
-          
-          {/* Messi Poster on right wall (appears when TV plays) */}
-          <MessiPoster />
-          
-          {/* Ali Poster on right wall (appears when punching bag is clicked) */}
-          <AliPoster />
-          
-          {/* Bookshelf in back-right corner, against back wall, facing TV */}
-          <Bookshelf position={LIVING_ROOM.bookshelf.position} rotation={LIVING_ROOM.bookshelf.rotation} />
-          
-          {/* Water cooler at K16 (pulled forward from back wall) */}
+        </Placement>
+        <Placement id="island">
+          <KitchenIsland position={KITCHEN.kitchenIsland.position} />
+        </Placement>
+        <Placement id="station">
           <WaterCooler position={KITCHEN.waterCooler.position} />
-          
-          {/* Coffee station table at I16 (pulled forward to avoid wall) */}
           <CoffeeStationTable position={KITCHEN.coffeeStationTable.position} />
-          
-          {/* Coffee machine on table at I16 */}
           <CoffeeMachine position={KITCHEN.coffeeMachine.position} />
-        </group>
+        </Placement>
+        <Placement id="sofa">
+          <Sofa position={LIVING_ROOM.sofa.position} />
+          <CoffeeTable position={LIVING_ROOM.coffeeTable.position} />
+          <TVTable position={ENTERTAINMENT.tvTable.position} />
+          <TV position={ENTERTAINMENT.tv.position} rotation={ENTERTAINMENT.tv.rotation} />
+          <WorldCupDisplay />
+          <PlayStation position={ENTERTAINMENT.playstation.position} />
+          <PSController position={ENTERTAINMENT.psController.position} rotation={ENTERTAINMENT.psController.rotation} />
+        </Placement>
+        <Placement id="bookshelf">
+          <Bookshelf position={LIVING_ROOM.bookshelf.position} rotation={LIVING_ROOM.bookshelf.rotation} />
+        </Placement>
+        <Placement id="rightWall">
+          <BarcelonaCrest position={LIVING_ROOM.barcelonaCrest.position} rotation={LIVING_ROOM.barcelonaCrest.rotation} />
+          <SportsMemorabilia featureName="sachin" />
+        </Placement>
       </group>
       <group name="Furniture_UpperLevel">
-        {/* Bed in back-right corner (where back wall meets right wall) */}
-        <PersonalProps />
-        <Bed position={BEDROOM.bed.position} rotation={BEDROOM.bed.rotation} />
-        
-        {/* Pillow on bed (clickable for Steve Jobs audio) */}
-        <Pillow position={BEDROOM.pillow.position} />
-        
-        {/* Jobs Poster on right wall (appears when pillow is clicked) */}
+        <Placement id="coffee">
+          <Bed position={BEDROOM.bed.position} rotation={BEDROOM.bed.rotation} />
+          <Pillow position={BEDROOM.pillow.position} />
+        </Placement>
+        <Placement id="desk">
+          <WorkDesk position={OFFICE.workDesk.position} rotation={OFFICE.workDesk.rotation} />
+        </Placement>
+        <Placement id="reading">
+          <AccentChair position={SEATING_AREA.accentChair1.position} rotation={SEATING_AREA.accentChair1.rotation} />
+          <SmallTable position={SEATING_AREA.smallTable.position} />
+          <AccentChair position={SEATING_AREA.accentChair2.position} rotation={SEATING_AREA.accentChair2.rotation} />
+          <ChessBoard />
+        </Placement>
+        <Placement id="meditation">
+          <Rug position={DECORATIONS.rug.position} width={DECORATIONS.rug.width} depth={DECORATIONS.rug.depth} />
+        </Placement>
+        <Placement id="clock">
+          <WallClock position={DECORATIONS.wallClock.position} scale={DECORATIONS.wallClock.scale} />
+        </Placement>
+        <Placement id="drawer">
+          <DrawerTable position={DECORATIONS.drawerTable.position} />
+          <BluetoothSpeaker position={DECORATIONS.bluetoothSpeaker.position} />
+          <SupplementBox />
+        </Placement>
+        <Placement id="rightWall">
+          <PunchingBag position={FITNESS.punchingBag.position} />
+          <SportsMemorabilia featureName="jordan" />
+        </Placement>
+        <Placement id="tennis">
+          <SportsMemorabilia featureName="federer" />
+        </Placement>
+        <PottedPlant position={DECORATIONS.pottedPlant1.position} height={DECORATIONS.pottedPlant1.height} rotation={DECORATIONS.pottedPlant1.rotation} />
+        <PottedPlant position={DECORATIONS.pottedPlant2.position} height={DECORATIONS.pottedPlant2.height} rotation={DECORATIONS.pottedPlant2.rotation} />
+      </group>
+      <group name="Wall_Portraits">
+        <DwightPoster />
+        <AnimatedPoster featureName="sachin" />
+        <MessiPoster />
+        <AliPoster />
         <JobsPoster />
-        
-        {/* Musk Poster on back wall (appears when MacBook is clicked) */}
         <MuskPoster />
-        
-        {/* Bezos Poster on the downstairs right wall (appears when the bookshelf is clicked) */}
         <BezosPost />
         <CarlsenPoster />
         <AnimatedPoster featureName="einstein" />
         <AnimatedPoster featureName="huberman" />
-        <SportsMemorabilia featureName="jordan" />
         {getFeatureConfig('jordan').poster.image && <AnimatedPoster featureName="jordan" />}
-        <SportsMemorabilia featureName="federer" />
         <AnimatedPoster featureName="federer" />
-        
-        {/* Work desk with MacBook, monitor, and chair (against left wall) */}
-        <WorkDesk position={OFFICE.workDesk.position} rotation={OFFICE.workDesk.rotation} />
-        
-        {/* Seating area on upper landing (chairs facing each other) */}
-        <AccentChair position={SEATING_AREA.accentChair1.position} rotation={SEATING_AREA.accentChair1.rotation} />
-        <SmallTable position={SEATING_AREA.smallTable.position} />
-        <AccentChair position={SEATING_AREA.accentChair2.position} rotation={SEATING_AREA.accentChair2.rotation} />
-        
-        {/* Chess set centered on the small table between the chairs. */}
-        <ChessBoard />
-        
-        {/* Potted plants (in square C1, side by side) */}
-        <PottedPlant position={DECORATIONS.pottedPlant1.position} height={DECORATIONS.pottedPlant1.height} rotation={DECORATIONS.pottedPlant1.rotation} />
-        <PottedPlant position={DECORATIONS.pottedPlant2.position} height={DECORATIONS.pottedPlant2.height} rotation={DECORATIONS.pottedPlant2.rotation} />
-        
-        {/* Rug on upper floor (covers D7, E7, D6, E6 - all 4 squares) */}
-        <Rug position={DECORATIONS.rug.position} width={DECORATIONS.rug.width} depth={DECORATIONS.rug.depth} />
-        
-        {/* Wall clock (at G11 on back wall, upper floor) */}
-        <WallClock position={DECORATIONS.wallClock.position} scale={DECORATIONS.wallClock.scale} />
-        
-        {/* Drawer table at A15 (upper floor, back-left corner) */}
-        <DrawerTable position={DECORATIONS.drawerTable.position} />
-        
-        {/* Bluetooth speaker on drawer table */}
-        <BluetoothSpeaker position={DECORATIONS.bluetoothSpeaker.position} />
-        <SupplementBox />
-        
-        {/* Punching bag at N2 (upper floor, front area) */}
-        <PunchingBag position={FITNESS.punchingBag.position} />
       </group>
     </group>
   );

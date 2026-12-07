@@ -1,16 +1,21 @@
 import React, { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
+import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z } from '../config/footprint';
+import { ROOF } from '../config/loft';
 import { useHousePalette } from '../context/HousePalette';
+
+// Outline of the chess floor and return landing in (x, -z) coordinates.
+// Extruding one surface avoids overlapping faces behind the chairs.
+const secondFloor = new THREE.Shape([
+  [-4, -BACK], [EAST, -BACK], [EAST, -3.8], [-2.2, -3.8], [-2.2, -.2],
+  [-4, -.2], [-4, 0], [-5.4, 0], [-5.4, .8], [-4, .8],
+].map(([x, y]) => new THREE.Vector2(x, y)));
+const slabOptions = { depth: .3, bevelEnabled: false };
 
 function Structure() {
   const palette = useHousePalette();
   // Memoize materials to prevent recreation on every render
   const materials = useMemo(() => ({
-    base: new THREE.MeshStandardMaterial({
-      color: palette.base,
-      roughness: 0.7,
-      metalness: 0.0
-    }),
     wall: new THREE.MeshStandardMaterial({
       color: palette.wall,
       roughness: 0.8,
@@ -24,11 +29,6 @@ function Structure() {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1
     }),
-    edge: new THREE.MeshStandardMaterial({
-      color: palette.stairs,
-      roughness: 0.4,
-      metalness: 0.0
-    }),
     roof: new THREE.MeshStandardMaterial({
       color: palette.roof,
       roughness: 0.7,
@@ -39,47 +39,44 @@ function Structure() {
 
   return (
     <group name="Structure">
-      {/* Foundation */}
-      <group name="Foundation">
-        {/* Base slab */}
-        <mesh position={[0, -0.1, 0]} receiveShadow material={materials.base}>
-          <boxGeometry args={[8, 0.2, 8]} />
-        </mesh>
-      </group>
-
       {/* Walls */}
       <group name="Walls">
         {/* Back wall */}
-        <mesh position={[0, 3, -4 + 0.125]} castShadow material={materials.wall}>
-          <boxGeometry args={[8, 6, 0.25]} />
+        <mesh position={[CENTER_X, 4.5, BACK + .125]} castShadow material={materials.wall}>
+          <boxGeometry args={[WIDTH, 9, .25]} />
         </mesh>
 
         {/* Right wall */}
-        <mesh position={[4 - 0.125, 3, 0]} castShadow material={materials.wall}>
-          <boxGeometry args={[0.25, 6, 8]} />
+        <mesh position={[EAST - .125, 4.5, CENTER_Z + .125]} castShadow material={materials.wall}>
+          <boxGeometry args={[.25, 9, DEPTH - .25]} />
         </mesh>
       </group>
 
       {/* Floors */}
       <group name="Floors">
-        {/* Ground floor - with realistic thickness */}
-        <mesh position={[0, -0.05, 0]} receiveShadow material={materials.hardwood}>
-          <boxGeometry args={[8, 0.3, 8]} />
+        {/* One continuous timber slab from the stair tower to the right wall.
+            The top stays at y=.1 and the bottom meets the lawn at y=-.25. */}
+        <mesh name="Ground_Floor" position={[CENTER_X, -.075, CENTER_Z]} receiveShadow material={materials.hardwood}>
+          <boxGeometry args={[WIDTH, .35, DEPTH]} />
         </mesh>
 
-        {/* Second floor - L-shaped with realistic thickness */}
-        <mesh position={[0, 2.85, -1.9]} receiveShadow material={materials.hardwood}>
-          <boxGeometry args={[8, 0.3, 4.2]} />
+        <mesh name="Second_Floor" position-y={2.7} rotation-x={-Math.PI / 2} receiveShadow material={materials.hardwood}>
+          <extrudeGeometry args={[secondFloor, slabOptions]} />
         </mesh>
-        <mesh position={[0.9, 2.85, 1.9]} receiveShadow material={materials.hardwood}>
-          <boxGeometry args={[6.2, 0.3, 3.8]} />
-        </mesh>
+      </group>
+
+      {/* New floor: solid main slab and a framed, precisely bounded stairwell. */}
+      <group name="Third_Floor_And_Stair_Tower">
+        <mesh position={[(EAST - 4) / 2,5.85,CENTER_Z]} receiveShadow material={materials.hardwood}><boxGeometry args={[EAST + 4,.3,DEPTH]}/></mesh>
+        <mesh position={[-4.7,5.85,BACK / 2]} receiveShadow material={materials.hardwood}><boxGeometry args={[1.4,.3,-BACK]}/></mesh>
+        <mesh position={[-4.7,5.85,3.5]} receiveShadow material={materials.hardwood}><boxGeometry args={[1.4,.3,1]}/></mesh>
+        {[BACK + .3, 3.7].map(z=><mesh key={z} position={[-5.3,4.37,z]} castShadow material={materials.wall}><boxGeometry args={[.2,9.25,.2]}/></mesh>)}
       </group>
 
       {/* Roof */}
       <group name="Roof">
-        <mesh position={[0, 6.2, 0]} castShadow receiveShadow={false} material={materials.roof}>
-          <boxGeometry args={[8.6, 0.4, 8.6]} />
+        <mesh position={ROOF.position} castShadow receiveShadow={false} material={materials.roof}>
+          <boxGeometry args={ROOF.size} />
         </mesh>
       </group>
     </group>

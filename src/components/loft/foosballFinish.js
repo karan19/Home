@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { players } from '../../config/foosball.js';
+
+export function kit({ side, keeper }) {
+  if (keeper) return side === 1 ? '#23ac69' : '#ff943d';
+  return side === 1 ? '#69c6fc' : '#152e60';
+}
+
+function paint(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+// Each little shirt uses a cell on this single atlas, on both chest and back.
+export function jerseyAtlas() {
+  return paint(1024, 512, ctx => {
+    players.forEach((player, index) => {
+      const argentina = player.side === 1;
+      const ink = player.keeper ? '#172238' : argentina ? '#0a2039' : '#ffdd91';
+      ctx.save();
+      ctx.translate((index % 8) * 128, Math.floor(index / 8) * 128);
+      ctx.fillStyle = kit(player);
+      ctx.fillRect(0, 0, 128, 128);
+      if (argentina && !player.keeper) {
+        ctx.fillStyle = '#fffdf7';
+        for (const x of [6, 54, 102]) ctx.fillRect(x, 0, 20, 128);
+      }
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(64, -5, 26, 0, Math.PI);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.font = '900 78px Arial, sans-serif';
+      ctx.fillText(String(player.number), 64, 95, 95);
+      ctx.fillRect(0, 116, 128, 4);
+      ctx.restore();
+    });
+  });
+}
+
+export function matchPlate() {
+  return paint(1536, 164, ctx => {
+    ctx.fillStyle = '#10252c';
+    ctx.fillRect(0, 0, 1536, 164);
+    ctx.strokeStyle = '#d4b47e';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(5, 5, 1526, 154);
+    ctx.fillStyle = '#83d4ff';
+    ctx.fillRect(50, 43, 119, 78);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(50, 69, 119, 26);
+    ctx.fillStyle = '#e9ac3d';
+    ctx.beginPath(); ctx.arc(110, 82, 10, 0, Math.PI * 2); ctx.fill();
+    ['#2354a1', 'white', '#ee4746'].forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(1366 + i * 40, 43, 40, 78);
+    });
+    ctx.fillStyle = '#fff4d6';
+    ctx.font = 'bold 86px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ARG', 292, 113);
+    ctx.fillText('FRA', 1244, 113);
+    ctx.fillStyle = '#ecc990';
+    ctx.font = 'bold 60px Georgia, serif';
+    ctx.fillText('LUSAIL   •   FINAL   •   2022', 768, 104, 680);
+  });
+}

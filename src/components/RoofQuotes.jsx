@@ -1,3 +1,4 @@
+import { ROOF } from '../config/loft';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useCursor } from '@react-three/drei';
@@ -59,7 +60,7 @@ function RoofRefresh({ disabled, onRefresh }) {
     return new CanvasTexture(canvas);
   }, []);
   useEffect(() => () => texture.dispose(), [texture]);
-  return <mesh name="Roof_Quote_Refresh" position={[3.6, 6.46, 3.6]} rotation-x={-Math.PI / 2}
+  return <mesh name="Roof_Quote_Refresh" position={[ROOF.size[0] / 2 - 1.4, 6.46, ROOF.size[2] / 2 - .7]} rotation-x={-Math.PI / 2}
     scale={hovered && !disabled ? 1.08 : 1}
     onPointerOver={event => { event.stopPropagation(); setHovered(true); }}
     onPointerOut={() => setHovered(false)}
@@ -141,7 +142,7 @@ export default function RoofQuotes({ portraitActive }) {
   return <group userData={{ skipExport: true }}>
     <mesh ref={mesh} visible={false} position={[0, 6.45, 0]} rotation-x={-Math.PI / 2}
     name="Forming_Roof_Quote" raycast={() => null} userData={{ skipExport: true }}>
-    <planeGeometry args={[7.6, 6.1]} />
+    <planeGeometry args={[8.5, 6.82]} />
     <meshBasicMaterial ref={material} map={display.texture} transparent
       depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-1} />
     </mesh>

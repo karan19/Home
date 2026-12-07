@@ -1,0 +1,12 @@
+{
+  "generator": "Meshy image-to-3d",
+  "taskId": "01a2508c-09d8-7137-9b7e-33ee006a27ad",
+  "consumedCredits": 30,
+  "referencePage": "https://www.1stdibs.com/furniture/tables/game-tables/elevate-customs-mantis-foosball-tables-solid-walnut-wood-in-5-made-usa/id-f_37363392/",
+  "referenceDesigner": "Elevate Customs, Mantis foosball table",
+  "projectFolder": ".meshy-output/20261207_044916_loft-foosball_01a2508c",
+  "model": "foosball.glb",
+  "preview": "preview.png",
+  "optimization": "Local glTF Transform 4.5.1; simplify ratio .08/error .002; 1024px WebP; uncompressed geometry",
+  "note": "AI-generated decorative interpretation; not an official product model or playable simulation."
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { COFFEE_RESIDENT } from '../../config/coffeeResident';
 import { CHARACTER_REVIEW_MODE } from '../../config/characterReview';
@@ -10,13 +10,6 @@ const FORMATION = {};
 
 // Seated coffee pose, fitted to the front corner of the bed.
 export default function CoffeeResident() {
-  const { camera, controls } = useThree();
-  useEffect(() => {
-    if (!controls || new URLSearchParams(window.location.search).get('view') !== 'coffee') return;
-    camera.position.set(4.6, 5.1, 1.2);
-    controls.target.set(2.3, 3.85, -2.1);
-    controls.update();
-  }, [camera, controls]);
   const { scene } = useGLTF(COFFEE_RESIDENT.model);
   const resident = useResident();
   const root = useRef();

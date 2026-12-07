@@ -1,11 +1,14 @@
 import React from 'react';
 
-const EDGES = [
-  { position: [0,6.34,4.306], size: [8.58,.025,.014] },
-  { position: [0,6.34,-4.306], size: [8.58,.025,.014] },
-  { position: [-4.306,6.34,0], size: [.014,.025,8.58] },
-  { position: [4.306,6.34,0], size: [.014,.025,8.58] },
-];
+import { ROOF } from '../../config/loft';
+
+const [x, y, z] = ROOF.position;
+const [width, height, depth] = ROOF.size;
+const stripY = y + height / 2 - .06;
+const EDGES = [-1, 1].flatMap(side => [
+  { position: [x, stripY, z + side * (depth / 2 + .006)], size: [width - .02, .025, .014] },
+  { position: [x + side * (width / 2 + .006), stripY, z], size: [.014, .025, depth - .02] },
+]);
 
 export default function RoofEdgeLighting({ active = false }) {
   return <group name="Roof_Edge_Lighting">

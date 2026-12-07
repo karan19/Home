@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { COOKING_RESIDENT } from '../../config/cookingResident';
 import { CHARACTER_REVIEW_MODE } from '../../config/characterReview';
@@ -10,13 +10,6 @@ const FORMATION = {};
 
 // Static cooking pose, facing the hob with grounded feet.
 export default function CookingResident() {
-  const { camera, controls } = useThree();
-  useEffect(() => {
-    if (!controls || new URLSearchParams(window.location.search).get('view') !== 'cooking') return;
-    camera.position.set(-.3, 2.5, -.5);
-    controls.target.set(-2.55, 1, -3);
-    controls.update();
-  }, [camera, controls]);
   const { scene } = useGLTF(COOKING_RESIDENT.model);
   const resident = useResident();
   const root = useRef();

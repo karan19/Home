@@ -1,0 +1,18 @@
+{
+  "generator": "Meshy image-to-3d",
+  "taskId": "01a2509b-ebc3-707a-b2ad-5d43b8ef5de2",
+  "consumedCredits": 30,
+  "referencePage": "https://dollondco.com/products/60-inch-vintage-style-nautical-telescope-with-wooden-stand",
+  "referenceDesigner": "Dollond & Co., nautical telescope",
+  "projectFolder": ".meshy-output/20261207_050545_loft-telescope_01a2509b",
+  "model": "telescope.glb",
+  "preview": "preview.png",
+  "optimization": {
+    "tool": "glTF Transform 4.5.1",
+    "ratio": 0.12,
+    "error": 0.001,
+    "textureSize": 1024,
+    "textureFormat": "webp"
+  },
+  "note": "AI-generated decorative interpretation; not an official product model."
+}

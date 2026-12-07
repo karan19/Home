@@ -1,0 +1,7 @@
+{
+  "source": "3DPortfolio/assets/characters/CH_Companion/exports/CH_Companion.glb",
+  "description": "Original Meshy campus companion and Blender-refined juggling animation from the user's portfolio.",
+  "clip": "SoccerJuggle",
+  "motion": "3DPortfolio/config/sports-motion.js and js/soccer-field.js",
+  "optimization": "Kept only SoccerJuggle, pruned unused data, reduced embedded textures to 1024 px."
+}

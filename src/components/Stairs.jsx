@@ -35,7 +35,7 @@ function Stairs() {
     );
 
     // Add riser (vertical panel between steps)
-    if (i < 11) {
+    if (riserHeight > 0) {
       const riserYPos = yPos + treadThickness / 2 + riserHeight / 2;
       const riserZPos = zPos - treadDepth / 2;
       

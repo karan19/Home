@@ -115,14 +115,12 @@ export const FITNESS = {
   punchingBag: { 
     position: [2.75, 3, 3.25],
     materials: {
-      mount: { color: 0x808080, metalness: 0.8, roughness: 0.3 },
       chain: { color: 0x606060, metalness: 0.9, roughness: 0.4 },
       bag: { color: 0xFF0000, roughness: 0.7, metalness: 0.1 }
     },
-    mount: { radius: 0.05, height: 0.1, segments: 16, positionY: 3.0 },
-    chain: { radius: 0.015, height: 1.1, segments: 8, positionY: 2.45 },
+    chain: { radius: 0.015, height: 0.8, segments: 8, positionY: 2.3 },
     bag: { radius: 0.175, length: 1.0, capSegments: 16, radialSegments: 32, positionY: 1.4 },
-    animation: { swingAmplitude: 0.05, speed: 0.5, rotationFactor: 0.3 }
+    animation: { swingAmplitude: 0.022, speed: 0.5 }
   }
 };
 

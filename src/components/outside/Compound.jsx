@@ -3,6 +3,14 @@ import { RoundedBox } from '@react-three/drei';
 import EveningLights from './EveningLights';
 import LampPostHotspot from './LampPostHotspot';
 import RepeatedMesh from '../RepeatedMesh';
+import { OUTSIDE } from '../../config/outsideCoordinates';
+import { EXTRA_DEPTH, EXTRA_WIDTH } from '../../config/footprint';
+
+const { yard } = OUTSIDE;
+const [lampX, lampZ] = yard.lamps[0];
+const stripes = [-6, -4, -2, 0, 2, 4, 6].map(x => [
+  x + Math.max(x, 0) * EXTRA_WIDTH / 6, -.24, yard.position[2],
+]);
 
 function Compound({ dayMode = false }) {
   // Simple toggle: ON = day (white), OFF = night (orange)
@@ -11,11 +19,11 @@ function Compound({ dayMode = false }) {
     <group name="Compound">
       <EveningLights active={!dayMode} />
       {/* Clickable backyard lamp post (kitchen side): Dwight Schrute audio */}
-      <LampPostHotspot />
+      <LampPostHotspot position={[lampX, 1.4, lampZ]} />
       {/* GROUND PLANE - Mixed surfaces */}
       {/* Grass areas - very light green with texture (lowered to prevent z-fighting) */}
-      <mesh position={[0, -0.3, 0]} receiveShadow>
-        <boxGeometry args={[16, 0.1, 16]} />
+      <mesh position={yard.position} receiveShadow>
+        <boxGeometry args={yard.size} />
         <meshStandardMaterial 
           color="#9eb38b"
           roughness={0.9} 
@@ -25,8 +33,8 @@ function Compound({ dayMode = false }) {
       </mesh>
 
       {/* Grass texture stripes (subtle ridges) */}
-      <RepeatedMesh name="Lawn_Stripes" args={[0.5, 0.005, 16]}
-        positions={[-6, -4, -2, 0, 2, 4, 6].map(x => [x, -0.24, 0])}
+      <RepeatedMesh name="Lawn_Stripes" args={[0.5, 0.005, yard.size[2]]}
+        positions={stripes}
         material={{color:'#91aa83',roughness:0.95}} receiveShadow />
 
       {/* Spaced stones leave the existing lawn visible between each step. */}
@@ -51,8 +59,8 @@ function Compound({ dayMode = false }) {
       </mesh>
 
       {/* Concrete patio around house entrance (shortened to not overlap walls) */}
-      <mesh position={[0, -0.18, -1]} receiveShadow>
-        <boxGeometry args={[10, 0.02, 4]} />
+      <mesh position={[yard.position[0], -0.18, -1 + yard.position[2]]} receiveShadow>
+        <boxGeometry args={[10 + EXTRA_WIDTH, 0.02, 4 + EXTRA_DEPTH]} />
         <meshStandardMaterial color="#CCCCCC" roughness={0.6} metalness={0} />
       </mesh>
 
@@ -93,10 +101,10 @@ function Compound({ dayMode = false }) {
 
       {/* LAMP POSTS (4 at corners of green field) */}
       <RepeatedMesh name="Lamp_Posts" shape="cylinder" args={[0.05, 0.05, 3, 8]}
-        positions={[[-7, 1.25, -7],[7, 1.25, -7],[-7, 1.25, 7],[7, 1.25, 7]]}
+        positions={yard.lamps.map(([x, z]) => [x, 1.25, z])}
         material={{color:'#35332e',roughness:0.4,metalness:0.6}} castShadow />
       <RepeatedMesh name="Lamp_Fixtures" args={[0.2, 0.2, 0.2]}
-        positions={[[-7, 2.75, -7],[7, 2.75, -7],[-7, 2.75, 7],[7, 2.75, 7]]}
+        positions={yard.lamps.map(([x, z]) => [x, 2.75, z])}
         material={{color:lightColor,emissive:lightColor,emissiveIntensity:dayMode ? 0 : 1.2,roughness:0.2}} />
 
     </group>

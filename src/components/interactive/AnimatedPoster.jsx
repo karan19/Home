@@ -1,3 +1,5 @@
+import { useOffset } from '../Placement';
+import { EXTRA_WIDTH, EXTRA_DEPTH } from '../../config/footprint';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -6,8 +8,20 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { portraitSvgLoader } from './portraitSvgLoader';
 import { getFeatureConfig } from '../../config/interactiveFeatures';
 
+const posterGroups = {
+  messi: 'sofa', ali: 'rightWall', jobs: 'coffee', dwight: 'cooking',
+  musk: 'desk', bezos: 'bookshelf', carlsen: 'reading', einstein: 'clock',
+  huberman: 'drawer', jordan: 'rightWall', sachin: 'rightWall', federer: 'tennis',
+};
+
 function AnimatedPoster({ featureName, placement, active }) {
   const config = getFeatureConfig(featureName);
+  const [dx, , dz] = useOffset(posterGroups[featureName]);
+  const [x, y, z] = config.poster.position ?? [0, 0, 0];
+  // Follow the trigger along the wall, while keeping the projection flush.
+  const wallPosition = config.poster.wall === 'right'
+    ? [x + EXTRA_WIDTH, y, z + dz]
+    : [x + dx, y, z - EXTRA_DEPTH];
   const svg = useLoader(portraitSvgLoader, config.poster.image);
   const groupRef = useRef();
   const fillRef = useRef();
@@ -108,7 +122,7 @@ function AnimatedPoster({ featureName, placement, active }) {
     groupRef.current.visible = true;
   });
 
-  return <group ref={groupRef} name={`Portrait_${featureName}`} position={placement?.position ?? config.poster.position}
+  return <group ref={groupRef} name={`Portrait_${featureName}`} position={placement?.position ?? wallPosition}
     rotation={placement?.rotation ?? config.poster.rotation} visible={false} userData={{ skipExport: true }}>
     <lineSegments geometry={artwork.outline} raycast={() => null}>
       <lineBasicMaterial ref={strokeRef} color="#252923" transparent opacity={0} depthWrite={false} toneMapped={false} />

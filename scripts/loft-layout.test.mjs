@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { LOFT, LOFT_FURNITURE, OVERVIEW } from '../src/config/loft.js';
+import { BACK, EAST } from '../src/config/footprint.js';
+test('return stair has equal risers and joins the new floor', () => {
+  let last = 3;
+  for (const step of LOFT.steps) {
+    assert.equal(step.y-last,.25);
+    assert.ok(step.z-LOFT.treadDepth/2 >= 0);
+    assert.ok(step.z+LOFT.treadDepth/2 <= 3);
+    last=step.y;
+  }
+  assert.equal(last, LOFT.floor);
+  assert.ok(LOFT.stairX-LOFT.stairWidth/2 >= LOFT.west);
+  assert.ok(LOFT.stairX+LOFT.stairWidth/2 < -4);
+  assert.equal(4-(LOFT.steps.at(-1).z+LOFT.treadDepth/2),1);
+});
+test('all loft model references exist locally', () => {
+ const source=readFileSync(new URL('../src/components/loft/CreativeLoft.jsx',import.meta.url),'utf8');
+ for(const [,asset] of source.matchAll(/modelPath="([^"]+)"/g)) assert.ok(existsSync(new URL(`../public${asset}`,import.meta.url)),asset);
+});
+test('overview includes the taller structure',()=>{
+ assert.ok(OVERVIEW.position[1]>LOFT.floor+3);
+ assert.ok(OVERVIEW.target[1]>4);
+});
+
+test('configured loft models fit on the floor and clear the stair opening', async () => {
+  const { LOFT_OBJECTS } = await import('../src/config/loft.js');
+  for (const item of Object.values(LOFT_OBJECTS)) {
+    const bytes = readFileSync(new URL(`../public${item.modelPath}`, import.meta.url));
+    const doc = JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+    assert.equal(doc.nodes.length,1,'bounds check expects the optimized single-node model');
+    const accessor = doc.accessors[doc.meshes[0].primitives[0].attributes.POSITION];
+    const dimensions = accessor.max.map((max,i)=>max-accessor.min[i]);
+    const scale = item.targetSize/Math.max(...dimensions);
+    const halfX = (Math.abs(Math.cos(item.rotation))*dimensions[0]+Math.abs(Math.sin(item.rotation))*dimensions[2])*scale/2;
+    const halfZ = (Math.abs(Math.sin(item.rotation))*dimensions[0]+Math.abs(Math.cos(item.rotation))*dimensions[2])*scale/2;
+    assert.ok(item.position[0]-halfX > -3.8,'clear stairwell');
+    assert.ok(item.position[0]+halfX < EAST - .25,'clear side wall');
+    assert.ok(item.position[2]-halfZ > BACK + .25,'clear back wall');
+    assert.ok(item.position[2]+halfZ < 3.8,'clear open floor edge');
+    assert.equal(item.position[1],0,'grounded on loft floor');
+  }
+});
+
+test('loft keeps room to walk around the games rug and between the work areas', () => {
+  const { foosball, feeding, listening, sketching } = LOFT_FURNITURE;
+  assert.ok(foosball[0] - 1.85 > -4 + .9, 'clear the stair landing');
+  assert.ok(foosball[2] - 1.7 > feeding[2] + 1 + .9, 'walk past the feeding steps');
+  assert.ok(sketching[0] - .4 > foosball[0] + 1.85 + .9, 'walk past the workbench');
+  assert.ok(listening[0] - 1.25 > feeding[0] + .945 + .9, 'separate the wall displays');
+  assert.ok(feeding[2] - .305 > BACK + .25 && listening[2] - .3 > BACK + .25);
+  assert.ok(sketching[0] + .4 < EAST - .25);
+});

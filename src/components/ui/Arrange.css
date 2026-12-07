@@ -1,0 +1,38 @@
+.arrange-toggle, #arrange-panel button, #arrange-panel select {
+  cursor: pointer;
+  font: inherit;
+  color: #354338;
+  background: transparent;
+  border: 1px solid #aab3a4;
+  border-radius: 7px;
+  padding: 7px 12px;
+}
+.arrange-toggle[aria-expanded=true], #arrange-panel header button {
+  background: #425746;
+  color: white;
+}
+#arrange-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: min(275px, calc(100vw - 28px));
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f4f1e8fa;
+  box-shadow: 0 5px 20px #15231925;
+  display: grid;
+  gap: 12px;
+  max-height: calc(100dvh - 145px);
+  overflow: auto;
+}
+#arrange-panel header, #arrange-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#arrange-panel strong { font-size: 14px; }
+#arrange-panel input { width: 100%; margin: 5px 0 0; accent-color: #425746; }
+#arrange-panel output { font-variant-numeric: tabular-nums; }
+#arrange-panel button:disabled { opacity: .5; cursor: default; }
