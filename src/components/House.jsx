@@ -30,7 +30,6 @@ import RoofPortraits from './RoofPortraits';
 import Balcony from './outside/Balcony';
 import Compound from './outside/Compound';
 import RoofEdgeLighting from './outside/RoofEdgeLighting';
-import FlyingPaper from './outside/FlyingPaper';
 import RolledNewspaper from './outside/RolledNewspaper';
 import Car from './outside/Car';
 import Gym from './outside/Gym';
@@ -118,7 +117,7 @@ function House({
   return (
     <ResidentProvider><TVPlaybackProvider><group ref={setGroupRef} name="House">
       {/* Compound: Fence, Ground, Trees, Lights */}
-      <Compound dayMode={dayMode} />
+      <Compound dayMode={dayMode} mailReady={allReady} />
 
       {/* Structure: Foundation, Walls, Floors, Roof */}
       <Structure />
@@ -154,9 +153,6 @@ function House({
 
       {/* Interactive Elements - Doors and shared scene controls */}
       <InteractiveElements />
-
-      {/* Flying Paper Animation */}
-      <FlyingPaper />
 
       {/* Rolled Newspaper */}
       <RolledNewspaper />

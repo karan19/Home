@@ -131,7 +131,7 @@ The loft has no audio assignments yet. The five movable groups below are also av
 | Garden bench | Front-left lawn, −3.40, 5.80 | Carl Sagan on how small the Earth looks from a distance |
 | Red mailbox and flag | Front-left boundary, −1.90, 7.45 | A personal voice letter to your future self |
 | Rolled newspaper | At the front step in the morning | A journalist on changing their mind after checking a story |
-| Flying letter | Timed daytime delivery near the front boundary | Use the stationary mailbox. The flight still targets the old mailbox position. |
+| Flying letter | Slides into the red mailbox to the left of the path | Use the stationary mailbox so the trigger remains available between deliveries. |
 | Five stepping stones, four path lights and lawn | Front centre, from the door toward the street | Keep clear. The path already leads visitors to the door. |
 | Three other corner lamp posts | Front-left, front-right and back-right | Potential personal memories for each corner. The back-left lamp already plays Dwight. |
 | Gym bollard | Beside the outdoor workout area | Keep clear. Use the exercise station instead. |

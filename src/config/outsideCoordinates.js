@@ -16,6 +16,11 @@ export const OUTSIDE = {
     size: [16 + EXTRA_WIDTH, .1, 16 + EXTRA_DEPTH],
     lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [EAST + 3, 7]],
   },
+  mailbox: {
+    position: [-1.9, -.25, 7.45],
+    height: 1.3, depth: .35,
+    slotWidth: .245, slotHeight: .026, slotOffset: .035,
+  },
   balcony: { 
     position: [0.9, 3, 4.5],
     materials: {

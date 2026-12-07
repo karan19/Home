@@ -1,3 +1,4 @@
+import { OUTSIDE } from '../config/outsideCoordinates';
 import { OVERVIEW, loftPoint } from '../config/loft';
 import { EXTRA_WIDTH, CENTER_Z } from '../config/footprint';
 import { useOffset } from './Placement';
@@ -53,13 +54,17 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   }, [gl, resetCamera]);
 
   useEffect(() => {
-    if (!['loft', 'aquarium', 'final', 'railing'].includes(preview)) return;
+    if (!['loft', 'aquarium', 'final', 'railing', 'mail'].includes(preview)) return;
     // Only restore the saved layout on entry. Let users move items without
     // dragging the camera along with the furniture.
     const point = (x, y, z) => loftPoint(furniture, x, y, z).map((v, i) => v + initialOffset.current[i]);
     const timer = setTimeout(() => {
       let eye = [-10, 9.4, 14], target = [EXTRA_WIDTH / 2, 7.1, CENTER_Z];
-      if (preview === 'railing') {
+      if (preview === 'mail') {
+        const { position: [x, y, z], height } = OUTSIDE.mailbox;
+        eye = [x + .88, y + height + .55, z + 1.22];
+        target = [x, y + height + .04, z + .12];
+      } else if (preview === 'railing') {
         eye = [-13.25, 4.85, 5.8];
         target = [-3.85, 3.55, 1.5];
       } else if (preview === 'aquarium') {

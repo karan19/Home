@@ -1,18 +1,19 @@
 import React from 'react';
 import { RoundedBox } from '@react-three/drei';
+import FlyingPaper from './FlyingPaper';
 import EveningLights from './EveningLights';
 import LampPostHotspot from './LampPostHotspot';
 import RepeatedMesh from '../RepeatedMesh';
 import { OUTSIDE } from '../../config/outsideCoordinates';
 import { EXTRA_DEPTH, EXTRA_WIDTH } from '../../config/footprint';
 
-const { yard } = OUTSIDE;
+const { yard, mailbox } = OUTSIDE;
 const [lampX, lampZ] = yard.lamps[0];
 const stripes = [-6, -4, -2, 0, 2, 4, 6].map(x => [
   x + Math.max(x, 0) * EXTRA_WIDTH / 6, -.24, yard.position[2],
 ]);
 
-function Compound({ dayMode = false }) {
+function Compound({ dayMode = false, mailReady = false }) {
   // Simple toggle: ON = day (white), OFF = night (orange)
   const lightColor = '#ffe0ac';
   return (
@@ -67,7 +68,7 @@ function Compound({ dayMode = false }) {
 
 
       {/* MAILBOX (at edge of green grass, facing outward) */}
-      <group name="Mailbox" position={[-1.9, -0.25, 7.45]} rotation={[0, Math.PI, 0]}>
+      <group name="Mailbox" position={mailbox.position}>
         {/* Post */}
         <mesh position={[0, 0.6, 0]} castShadow>
           <cylinderGeometry args={[0.04, 0.04, 1.2, 8]} />
@@ -75,16 +76,30 @@ function Compound({ dayMode = false }) {
         </mesh>
 
         {/* Mailbox body */}
-        <mesh position={[0, 1.3, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.3, 0.2, 0.15]} />
+        <mesh position={[0, mailbox.height, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.3, 0.2, mailbox.depth]} />
           <meshStandardMaterial color="#CC0000" roughness={0.4} metalness={0.2} />
         </mesh>
 
         {/* Mailbox door (front) */}
-        <mesh position={[0, 1.3, 0.076]} castShadow>
+        <mesh position={[0, mailbox.height, mailbox.depth / 2 + .001]} castShadow>
           <boxGeometry args={[0.28, 0.18, 0.002]} />
           <meshStandardMaterial color="#AA0000" roughness={0.4} metalness={0.2} />
         </mesh>
+
+        {/* The paper and the dark opening share the same street-facing origin.
+            The front panel occludes the part of the sheet already inside. */}
+        <group name="Mail_Slot" position={[0, mailbox.height + mailbox.slotOffset, mailbox.depth / 2 + .003]}>
+          <mesh>
+            <boxGeometry args={[mailbox.slotWidth, mailbox.slotHeight, .002]} />
+            <meshStandardMaterial color="#310f0f" roughness={.85} />
+          </mesh>
+          <mesh position={[0, mailbox.slotHeight / 2 + .004, .001]} castShadow>
+            <boxGeometry args={[mailbox.slotWidth + .014, .008, .016]} />
+            <meshStandardMaterial color="#cc2824" roughness={.45} />
+          </mesh>
+          {mailReady && <FlyingPaper />}
+        </group>
 
         {/* Flag */}
         <mesh position={[0.16, 1.35, 0]} castShadow>
