@@ -1,3 +1,6 @@
+import ReplayButton from './components/stadium/ReplayButton';
+import './components/stadium/stadium.css';
+import { TableReplayContext } from './components/loft/TableReplayContext';
 import Arrange from './components/ui/Arrange';
 import { PlacementContext } from './components/Placement';
 import { loadLayout, layoutKey, placementOffsets } from './config/furnitureLayout';
@@ -41,6 +44,7 @@ function RendererSettings({ toneMapExposure }) {
 }
 
 function App() {
+  const [table, setTable] = useState(null);
   const [edits, setEdits] = useState(loadLayout);
   const offsets = React.useMemo(() => placementOffsets(edits), [edits]);
   useEffect(() => {
@@ -183,6 +187,7 @@ function App() {
   return (
     <HousePaletteContext.Provider value={HOUSE_PALETTES[paletteId]}>
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
+      <TableReplayContext.Provider value={setTable}>
       <Canvas
         shadows="soft"
         dpr={[1, quality.dpr]}
@@ -300,9 +305,18 @@ function App() {
           </PlacementContext.Provider>
         </Suspense>
       </Canvas>
+      </TableReplayContext.Provider>
       <LoadingScreen sceneReady={modelReady} />
 
-      <div style={{position:'absolute',bottom:14,left:14,padding:8,borderRadius:12,background:'#f4f1e8ee',color:'#3d493e',font:'12px system-ui',display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',maxWidth:'calc(100vw - 28px)'}}>
+      {table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
+        <ReplayButton icon={table.ended ? 'again' : table.paused ? 'play' : 'pause'}
+          label={table.ended ? 'Replay goal' : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
+        <ReplayButton icon="next" label="Next goal" onClick={table.next}>Next goal</ReplayButton>
+        <span className="divider" aria-hidden="true"/>
+        <ReplayButton icon={table.closeUp ? 'table' : 'zoom'} label={table.closeUp ? 'Full table' : 'Follow ball'}
+          aria-pressed={table.closeUp} onClick={table.zoom}/>
+        <ReplayButton icon="exit" label="Return to house" onClick={()=>{table.stop();sceneActions?.resetCamera();}}/>
+      </div> : <div className="house-navigation" style={{position:'absolute',bottom:14,padding:8,borderRadius:12,background:'#f4f1e8ee',color:'#3d493e',font:'12px system-ui',display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',maxWidth:'calc(100vw - 28px)'}}>
         <div role="group" aria-label="Drag action" style={{display:'flex',gap:4}}>
           {['rotate','move'].map(mode=><button key={mode} type="button" aria-pressed={navigationMode===mode}
             onClick={()=>setNavigationMode(mode)}
@@ -310,10 +324,10 @@ function App() {
             {mode==='rotate'?'Rotate':'Move'}
           </button>)}
         </div>
-        <Arrange edits={edits} onChange={setEdits} />
+        {showDevTools && <Arrange edits={edits} onChange={setEdits} />}
         <span>Drag to {navigationMode} · Scroll to zoom</span>
         <button type="button" onClick={()=>sceneActions?.resetCamera()} style={{border:0,background:'transparent',color:'#354338',cursor:'pointer',padding:7}}>Reset view</button>
-      </div>
+      </div>}
       {showDevTools && metrics && <output data-testid="scene-metrics" data-metrics={JSON.stringify(metrics)} style={{position:'absolute',left:16,bottom:16,color:'#fff',background:'#222b',padding:'6px 10px',borderRadius:8,font:'11px monospace',pointerEvents:'none'}}>{qualityName} · {metrics.frameMs} ms · {metrics.calls} draws · DPR {metrics.dpr}</output>}
       {showDevTools && <SceneToolbar
         paletteId={paletteId}

@@ -1,0 +1,568 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3072" height="2304" viewBox="0 0 5120 3456" preserveAspectRatio="none" font-family="Arial, Helvetica, sans-serif" font-weight="700">
+  <defs>
+    <linearGradient id="foil" x2="0.75" y2="1">
+      <stop stop-color="#896027"/><stop offset=".5" stop-color="#c39344"/><stop offset="1" stop-color="#80501b"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="1" y2="0">
+      <stop stop-color="#d7eeeb"/><stop offset=".58" stop-color="#82c8cb"/><stop offset="1" stop-color="#408996"/>
+    </linearGradient>
+    <linearGradient id="binding" x2="0" y2="1">
+      <stop stop-opacity=".34"/><stop offset=".08" stop-opacity="0"/>
+      <stop offset=".2" stop-color="white" stop-opacity=".09"/><stop offset=".48" stop-opacity="0"/>
+      <stop offset=".9" stop-opacity=".04"/><stop offset="1" stop-opacity=".36"/>
+    </linearGradient>
+    <pattern id="folds" width="1280" height="192" patternUnits="userSpaceOnUse">
+      <rect width="1280" height="192" fill="url(#binding)"/>
+    </pattern>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="7" fill="#b48741"/>
+    </pattern>
+  </defs>
+
+  <!-- Spines run from head to tail, one 192 px strip per binding. -->
+  <rect width="1280" height="192" fill="#fffaf0"/>
+  <circle cx="106" cy="96" r="61" fill="url(#dots)"/>
+  <text x="192" y="131" font-size="103" fill="url(#foil)" textLength="675" lengthAdjust="spacingAndGlyphs">Atomic Habits</text>
+  <text x="911" y="113" fill="#25242a" font-size="50" textLength="326" lengthAdjust="spacingAndGlyphs">JAMES CLEAR</text>
+
+  <g transform="translate(0 192)">
+    <rect width="1280" height="192" fill="#fffef9"/>
+    <path fill="#db4438" d="M51 98 Q104 1 157 98 Q138 86 123 98 Q103 85 86 98 Q70 86 51 98"/>
+    <path fill="none" stroke="#134f53" stroke-width="6" d="M104 49v84q0 23-18 10"/>
+    <text x="184" y="121" fill="#006a70" font-size="77" textLength="674" lengthAdjust="spacingAndGlyphs">The Unusual <tspan fill="#cc3029">Billionaires</tspan></text>
+    <text x="901" y="89" fill="#163537" font-size="49" letter-spacing="4">SAURABH</text>
+    <text x="901" y="139" fill="#163537" font-size="49">MUKHERJEA</text>
+  </g>
+
+  <g transform="translate(0 384)">
+    <rect width="1280" height="192" fill="#d63a28"/>
+    <path d="M52 97Q163 -29 275 97Q163 222 52 97" fill="#fff0cf"/>
+    <circle cx="163" cy="97" r="60" fill="#181718"/><circle cx="181" cy="79" r="13" fill="#fff0cf"/>
+    <text x="310" y="151" fill="#191615" font-size="154" letter-spacing="7" textLength="386" lengthAdjust="spacingAndGlyphs">1984</text>
+    <text x="751" y="118" font-size="67" fill="#fff3d9" textLength="475" lengthAdjust="spacingAndGlyphs">George Orwell</text>
+  </g>
+
+  <g transform="translate(0 576)">
+    <rect width="1280" height="192" fill="url(#sea)"/>
+    <g fill="none" stroke="#165261" stroke-width="4">
+      <ellipse cx="115" cy="96" rx="71" ry="26"/>
+      <ellipse cx="115" cy="96" rx="71" ry="26" transform="rotate(60 115 96)"/>
+      <ellipse cx="115" cy="96" rx="71" ry="26" transform="rotate(-60 115 96)"/>
+    </g>
+    <circle cx="115" cy="96" r="11" fill="#fff"/>
+    <text x="215" y="115" font-family="Georgia, serif" font-weight="400" font-size="64" fill="#103344" textLength="656" lengthAdjust="spacingAndGlyphs">BECOMING SUPERNATURAL</text>
+    <text x="902" y="115" fill="#fff" font-size="56" textLength="336" lengthAdjust="spacingAndGlyphs">Dr Joe Dispenza</text>
+  </g>
+
+  <g transform="translate(0 768)">
+    <rect width="1280" height="192" fill="#141524"/>
+    <text x="55" y="132" font-size="106" textLength="768" lengthAdjust="spacingAndGlyphs" fill="#edef35">HUSTLE <tspan fill="#fff">&amp;</tspan><tspan fill="#41dbfa"> FLOAT</tspan></text>
+    <text x="875" y="113" fill="#fff" font-size="48" textLength="345" lengthAdjust="spacingAndGlyphs">RAHAF HARFOUSH</text>
+  </g>
+
+  <g transform="translate(0 960)">
+    <rect width="1280" height="192" fill="#25262a"/>
+    <g fill="none" stroke="#ed503a" stroke-width="5">
+      <circle cx="104" cy="96" r="63"/><ellipse cx="104" cy="96" rx="30" ry="63"/>
+      <path d="M41 96h126M51 64h106M51 128h106"/>
+    </g>
+    <text x="204" y="68" font-size="35" letter-spacing="3" fill="#fff9e3">PRINCIPLES FOR DEALING WITH</text>
+    <text x="200" y="144" font-size="78" fill="#ff5039" textLength="710" lengthAdjust="spacingAndGlyphs">THE CHANGING WORLD ORDER</text>
+    <text x="952" y="118" font-size="62" fill="#fff" textLength="282" lengthAdjust="spacingAndGlyphs">RAY DALIO</text>
+  </g>
+
+  <g transform="translate(0 1152)" fill="#181616">
+    <rect width="1280" height="192" fill="#fffef7"/>
+    <circle cx="115" cy="96" r="65" fill="#ffcd16"/>
+    <text x="215" y="121" font-size="77" letter-spacing="-2" textLength="672" lengthAdjust="spacingAndGlyphs">The Minimalist Entrepreneur</text>
+    <text x="931" y="112" font-size="50" textLength="300" lengthAdjust="spacingAndGlyphs">Sahil Lavingia</text>
+  </g>
+  <rect width="1280" height="1344" fill="url(#folds)"/>
+
+  <!-- Exposed jacket of the top book, with a paper swatch at right. -->
+  <rect y="1344" width="1280" height="704" fill="#fffef7"/>
+  <g transform="translate(350 1696) rotate(-90)" text-anchor="middle" fill="#171619">
+    <circle r="301" cy="-13" fill="#ffcd16"/>
+    <text y="-127" font-size="61">The</text>
+    <text y="-28" font-size="99" letter-spacing="-4">Minimalist</text>
+    <text y="74" font-size="94" letter-spacing="-5">Entrepreneur</text>
+    <text y="256" font-size="43">Sahil Lavingia</text>
+  </g>
+  <rect x="860" y="1500" width="310" height="310" fill="#e8d8b7"/>
+
+  <!-- Second shelf. Keep a clear strip at the head of each binding for the boards. -->
+  <g transform="translate(1280 0)">
+    <rect width="1280" height="192" fill="#fffdf6"/>
+    <path d="M55 92l42 42 74-95" fill="none" stroke="#cf3329" stroke-width="24"/>
+    <text x="210" y="121" font-size="79" fill="#211f1d" textLength="671" lengthAdjust="spacingAndGlyphs">The Checklist <tspan fill="#cb3022">Manifesto</tspan></text>
+    <text x="917" y="115" font-size="55" fill="#00626b" textLength="322" lengthAdjust="spacingAndGlyphs">Atul Gawande</text>
+
+    <g transform="translate(0 192)">
+      <rect width="1280" height="192" fill="#fffefb"/>
+      <g fill="#1b579b">
+        <circle cx="73" cy="106" r="10"/><circle cx="108" cy="106" r="10"/>
+        <circle cx="73" cy="141" r="10"/><circle cx="108" cy="141" r="10"/>
+        <circle cx="155" cy="50" r="14" fill="#d39b24"/>
+        <text x="212" y="134" font-size="115" font-family="Georgia, serif" textLength="454" lengthAdjust="spacingAndGlyphs">Outliers</text>
+      </g>
+      <text x="714" y="119" font-size="71" font-family="Georgia, serif" fill="#182b46" textLength="519" lengthAdjust="spacingAndGlyphs">Malcolm Gladwell</text>
+    </g>
+
+    <g transform="translate(0 384)">
+      <rect width="1280" height="192" fill="#ff652c"/>
+      <path fill="#074fb8" d="M50 50h117v69h-42l-32 30v-30H50z"/>
+      <text x="201" y="129" font-size="97" fill="#171614" textLength="608" lengthAdjust="spacingAndGlyphs">CARELESS PEOPLE</text>
+      <text x="853" y="117" font-size="63" fill="#201812" textLength="382" lengthAdjust="spacingAndGlyphs">Sarah Wynn-Williams</text>
+    </g>
+
+    <g transform="translate(0 576)">
+      <rect width="1280" height="192" fill="#006ab0"/>
+      <path d="M52 132l103-85m-72 0h72v72" fill="none" stroke="#fff" stroke-width="16"/>
+      <text x="198" y="126" font-size="89" fill="#fff" textLength="611" lengthAdjust="spacingAndGlyphs">The Startup of <tspan fill="#ffe77a">You</tspan></text>
+      <g fill="#fff" font-size="54">
+        <text x="872" y="84" textLength="340" lengthAdjust="spacingAndGlyphs">Reid Hoffman</text>
+        <text x="872" y="143" textLength="340" lengthAdjust="spacingAndGlyphs">Ben Casnocha</text>
+      </g>
+    </g>
+
+    <g transform="translate(0 768)">
+      <rect width="1280" height="192" fill="#fffef5"/>
+      <rect x="49" y="0" width="144" height="192" fill="url(#foil)"/>
+      <text x="120" y="119" fill="white" text-anchor="middle" font-size="69">10<tspan font-size="29" dy="-27">TH</tspan></text>
+      <text x="233" y="125" font-size="84" fill="#164878" textLength="612" lengthAdjust="spacingAndGlyphs">The Personal <tspan font-weight="900">MBA</tspan></text>
+      <text x="884" y="117" font-size="59" fill="#1b2736" textLength="351" lengthAdjust="spacingAndGlyphs">Josh Kaufman</text>
+    </g>
+
+    <g transform="translate(0 960)">
+      <rect width="1280" height="192" fill="#0c244b"/>
+      <text x="51" y="122" font-size="78" font-family="Georgia, serif" font-style="italic" fill="#ffd94e" textLength="291" lengthAdjust="spacingAndGlyphs">Matt Haig</text>
+      <path d="M401 42l8 45 32 9-32 9-8 45-9-45-32-9 32-9z" fill="#ffe265"/>
+      <text x="460" y="122" font-size="77" letter-spacing="3" fill="#faf6d7" textLength="696" lengthAdjust="spacingAndGlyphs">THE MIDNIGHT LIBRARY</text>
+      <path d="M1241 131a48 48 0 1 1 0-79 43 43 0 0 0 0 79" fill="#ffe265"/>
+    </g>
+
+    <g transform="translate(0 1152)">
+      <rect width="1280" height="192" fill="#54bb7a"/>
+      <g transform="translate(111 96) rotate(17)">
+        <rect x="-56" y="-56" width="112" height="112" rx="17" fill="#112821"/>
+        <g fill="#fffde9"><circle cx="-30" cy="-30" r="10"/><circle r="10"/><circle cx="30" cy="30" r="10"/></g>
+      </g>
+      <text x="203" y="122" fill="#081f18" font-size="80" font-family="Georgia, serif" textLength="642" lengthAdjust="spacingAndGlyphs">Fooled by Randomness</text>
+      <text x="882" y="88" fill="#0b291d" font-size="50" textLength="336" lengthAdjust="spacingAndGlyphs">NASSIM NICHOLAS</text>
+      <text x="882" y="145" fill="#0b291d" font-size="56" letter-spacing="6">TALEB</text>
+    </g>
+
+    <g transform="translate(0 1344)">
+      <rect width="1280" height="192" fill="#fc7022"/>
+      <text x="51" y="124" font-size="87" fill="#151616" textLength="857" lengthAdjust="spacingAndGlyphs"><tspan fill="white">SO GOOD</tspan> THEY CAN’T IGNORE YOU</text>
+      <text x="946" y="115" font-size="60" fill="#21150e" textLength="292" lengthAdjust="spacingAndGlyphs">Cal Newport</text>
+    </g>
+
+    <g transform="translate(0 1536)">
+      <rect width="1280" height="192" fill="#fff8df"/>
+      <g fill="none" stroke="#025eab" stroke-width="10">
+        <path d="M47 64h51l44 64h47M47 128h51l44-64h47"/>
+        <path d="M166 45l23 19-23 19m0 26 23 19-23 19"/>
+      </g>
+      <text x="222" y="122" font-size="83" fill="#065c9b" textLength="622" lengthAdjust="spacingAndGlyphs">Algorithms to Live By</text>
+      <g fill="#123353" font-size="52">
+        <text x="889" y="84" textLength="342" lengthAdjust="spacingAndGlyphs">Brian Christian</text>
+        <text x="889" y="143" textLength="312" lengthAdjust="spacingAndGlyphs">Tom Griffiths</text>
+      </g>
+    </g>
+
+    <g transform="translate(0 1728)">
+      <rect width="1280" height="192" fill="#fffdf6"/>
+      <g fill="none" stroke="#317646" stroke-width="7">
+        <circle cx="101" cy="96" r="58"/><circle cx="101" cy="96" r="43"/>
+        <path d="M117 78q-5-11-18-9c-25 4-20 25 2 27s24 25 1 27q-13 1-19-10m18-54v74"/>
+      </g>
+      <text x="191" y="123" font-family="Georgia,serif" font-size="82" fill="#181d1e" textLength="678" lengthAdjust="spacingAndGlyphs">The Psychology of <tspan fill="#236238">Money</tspan></text>
+      <text x="899" y="116" fill="#22201e" font-size="59" textLength="335" lengthAdjust="spacingAndGlyphs">Morgan Housel</text>
+    </g>
+
+    <g transform="translate(0 1920)">
+      <rect width="1280" height="192" fill="#ff883c"/>
+      <path d="M44 95h47m0-48v98m0-98h72m-72 98h72" stroke="#2b2231" fill="none" stroke-width="8"/>
+      <circle cx="164" cy="47" r="18" fill="#fff8eb"/><circle cx="164" cy="145" r="18" fill="#231b28"/>
+      <text x="219" y="126" fill="#1a1b20" font-size="92" textLength="640" lengthAdjust="spacingAndGlyphs">THINKING IN <tspan fill="#fffdf0">BETS</tspan></text>
+      <text x="923" y="119" fill="#241c26" font-size="67" textLength="299" lengthAdjust="spacingAndGlyphs">Annie Duke</text>
+    </g>
+
+    <g transform="translate(0 2112)">
+      <rect width="1280" height="192" fill="#151b26"/>
+      <g fill="#96ccdc" stroke="#fff9eb" stroke-width="6">
+        <circle cx="90" cy="96" r="43"/><circle cx="182" cy="96" r="43"/>
+      </g>
+      <path fill="#285357" d="M51 105l30-30 47 36q-39 50-77-6m93-2 31-35 44 41q-42 54-75-6"/>
+      <text x="258" y="127" font-size="88" textLength="607" lengthAdjust="spacingAndGlyphs" fill="#ffa049">The Scout Mindset</text>
+      <text x="919" y="118" font-size="63" fill="#fff9ef" textLength="300" lengthAdjust="spacingAndGlyphs">Julia Galef</text>
+    </g>
+
+    <g transform="translate(0 2304)">
+      <rect width="1280" height="192" fill="#f4bc34"/>
+      <g stroke="#2e241a" fill="none"><path d="M56 27h1168M56 165h1168" stroke-width="4"/><path d="M56 36h1168M56 156h1168" stroke-width="2"/></g>
+      <text x="65" y="122" font-family="Georgia,serif" fill="#221d19" font-size="79" textLength="750" lengthAdjust="spacingAndGlyphs">Poor Charlie’s Almanack</text>
+      <path d="M857 65l10 23 22 8-22 8-10 23-9-23-22-8 22-8z" fill="#49331f"/>
+      <text x="906" y="112" fill="#241b15" font-family="Georgia,serif" font-size="52" textLength="305" lengthAdjust="spacingAndGlyphs">Charlie Munger</text>
+    </g>
+
+    <g transform="translate(0 2496)">
+      <rect width="1280" height="192" fill="#181717"/>
+      <g stroke="#eac579" fill="none" stroke-width="8" stroke-linejoin="round">
+        <path d="M52 41v107h130M59 130l35-55 26 33 56-69"/>
+      </g>
+      <text x="205" y="122" fill="#fffae9" font-size="78" textLength="628" lengthAdjust="spacingAndGlyphs">A MAN FOR ALL MARKETS</text>
+      <text x="879" y="115" fill="#eac579" font-size="56" textLength="359" lengthAdjust="spacingAndGlyphs">Edward O. Thorp</text>
+    </g>
+
+    <g transform="translate(0 2688)">
+      <rect width="1280" height="192" fill="#daebbf"/>
+      <circle cx="116" cy="96" r="57" fill="none" stroke="#2c6547" stroke-width="7"/>
+      <path d="M116 45l8 43 35 8-35 9-8 42-9-42-35-9 35-8z" fill="#276038"/>
+      <text x="209" y="121" fill="#145734" font-family="Georgia,serif" font-size="76" textLength="655" lengthAdjust="spacingAndGlyphs">The Most Important Thing</text>
+      <text x="904" y="116" fill="#152e25" font-size="56" textLength="322" lengthAdjust="spacingAndGlyphs">Howard Marks</text>
+    </g>
+
+    <g transform="translate(0 2880)">
+      <rect width="1280" height="192" fill="#fffcf3"/>
+      <path d="M47 38h109v116H47z" fill="#161d23"/>
+      <path d="M95 107l70-70m-50 0h50v50" stroke="#28bfae" stroke-width="15" fill="none"/>
+      <text x="204" y="129" font-family="Georgia,serif" fill="#15181c" font-size="101" textLength="614" lengthAdjust="spacingAndGlyphs">The Outsiders</text>
+      <path d="M865 30v132" stroke="#01998c" stroke-width="10"/>
+      <text x="907" y="116" fill="#074b48" font-size="60" textLength="328" lengthAdjust="spacingAndGlyphs">William Thorndike</text>
+    </g>
+
+    <g transform="translate(0 3072)">
+      <rect width="1280" height="192" fill="#111b21"/>
+      <path d="M45 22h1190M45 170h1190" stroke="#deb35e" stroke-width="6"/>
+      <path fill="#28ac89" d="M117 36l66 60-66 60-66-60z"/>
+      <path fill="#ffe09d" d="M117 66l33 30-33 30-33-30z"/>
+      <text x="212" y="123" font-family="Georgia,serif" fill="#fffbe9" font-size="81" textLength="648" lengthAdjust="spacingAndGlyphs">The Dhandho Investor</text>
+      <text x="899" y="115" font-size="58" fill="#f5cd7a" textLength="325" lengthAdjust="spacingAndGlyphs">Mohnish Pabrai</text>
+    </g>
+
+    <g transform="translate(0 3264)">
+      <rect width="1280" height="192" fill="#064448"/>
+      <g fill="none" stroke="#8cd9a9">
+        <ellipse cx="120" cy="96" rx="72" ry="34" transform="rotate(-33 120 96)" stroke-width="9"/>
+        <ellipse cx="120" cy="96" rx="72" ry="34" transform="rotate(33 120 96)" stroke-width="4"/>
+      </g>
+      <text x="226" y="129" font-size="95" fill="#fffef4" textLength="577" lengthAdjust="spacingAndGlyphs">THE HALO EFFECT</text>
+      <text x="848" y="117" font-size="65" fill="#bcf7ce" textLength="380" lengthAdjust="spacingAndGlyphs">Phil Rosenzweig</text>
+    </g>
+    <rect width="1280" height="3456" fill="url(#folds)"/>
+  </g>
+
+  <!-- Third shelf -->
+  <g transform="translate(2560 0)">
+
+    <g transform="translate(0 0)">
+      <rect width="1280" height="192" fill="#f77735"/>
+      <g fill="none" stroke="#fff5d8" stroke-width="8">
+        <circle cx="92" cy="74" r="36"/><circle cx="137" cy="74" r="36"/>
+        <circle cx="92" cy="118" r="36"/><circle cx="137" cy="118" r="36"/>
+      </g>
+      <g font-family="Georgia, serif" fill="#201616">
+        <text x="217" y="84" font-size="65" textLength="590" lengthAdjust="spacingAndGlyphs">The Art of Doing </text><text x="217" y="148" font-size="67" textLength="590" lengthAdjust="spacingAndGlyphs">Science and Engineering</text>
+      </g>
+      <path d="M849 37v118" stroke="#6b321c" stroke-width="4"/>
+      <text x="891" y="116" font-size="59" fill="#2c170f" textLength="339" lengthAdjust="spacingAndGlyphs">Richard Hamming</text>
+    </g>
+    <g transform="translate(0 192)">
+      <rect width="1280" height="192" fill="#fffef5"/>
+      <g fill="none" stroke-width="10">
+        <ellipse cx="87" cy="96" rx="31" ry="49" stroke="#da4f42" transform="rotate(30 87 96)"/>
+        <ellipse cx="117" cy="96" rx="31" ry="49" stroke="#e8a42c" transform="rotate(30 117 96)"/>
+        <ellipse cx="147" cy="96" rx="31" ry="49" stroke="#078778" transform="rotate(30 147 96)"/>
+      </g>
+      <text x="217" y="126" font-size="90" fill="#122738" textLength="622" lengthAdjust="spacingAndGlyphs">Thinking in Systems</text>
+      <text x="878" y="116" font-size="60" fill="#175e56" textLength="349" lengthAdjust="spacingAndGlyphs">Donella Meadows</text>
+    </g>
+    <g transform="translate(0 384)">
+      <rect width="1280" height="192" fill="#ffda30"/>
+      <g fill="none" stroke="#be3524" stroke-width="12" stroke-linejoin="round">
+        <path d="M81 140q-38-29-8-75h83q31 46-7 75zM68 67L46 45l18 62M151 72c54-42 54 51 10 47M85 48h55m-28 0V31"/>
+      </g>
+      <text x="218" y="124" font-size="85" fill="#151513" textLength="704" lengthAdjust="spacingAndGlyphs">The Design of Everyday Things</text>
+      <text x="961" y="116" font-size="60" fill="#38210c" textLength="267" lengthAdjust="spacingAndGlyphs">Don Norman</text>
+    </g>
+    <g transform="translate(0 576)">
+      <rect width="1280" height="192" fill="#132e56"/>
+      <circle cx="117" cy="96" r="65" fill="#fff6e5"/>
+      <circle cx="117" cy="96" r="48" fill="#de3b35"/>
+      <circle cx="117" cy="96" r="30" fill="#fff6e5"/>
+      <circle cx="117" cy="96" r="14" fill="#de3b35"/>
+      <text x="221" y="139" font-size="123" fill="#fff9e9" letter-spacing="5" textLength="523" lengthAdjust="spacingAndGlyphs">THE GOAL</text>
+      <rect x="782" y="44" width="9" height="104" fill="#f34d41"/>
+      <text x="833" y="86" font-size="54" fill="#fffef5" textLength="395" lengthAdjust="spacingAndGlyphs">Eliyahu Goldratt</text>
+      <text x="833" y="143" font-size="54" fill="#fffef5" textLength="240" lengthAdjust="spacingAndGlyphs">&amp; Jeff Cox</text>
+    </g>
+    <g transform="translate(0 768)">
+      <rect width="1280" height="192" fill="#fcfbf2"/>
+      <path d="M50 150V106h43V74h42V38h43v112z" fill="#e5531b"/>
+      <path d="M50 150h128" stroke="#172226" stroke-width="9"/>
+      <text x="212" y="124" font-size="85" fill="#171b1c" textLength="615" lengthAdjust="spacingAndGlyphs">HOW <tspan fill="#d84716">BIG THINGS</tspan> GET DONE</text>
+      <text x="870" y="85" font-size="53" fill="#171b1c" textLength="358" lengthAdjust="spacingAndGlyphs">Bent Flyvbjerg</text>
+      <text x="870" y="142" font-size="53" fill="#171b1c" textLength="350" lengthAdjust="spacingAndGlyphs">Dan Gardner</text>
+    </g>
+    <g transform="translate(0 960)">
+      <rect width="1280" height="192" fill="#c4dae0"/>
+      <g fill="none" stroke="#183849" stroke-width="8">
+        <path d="M50 96l32-56h66l32 56-32 56H82z"/>
+        <circle cx="115" cy="96" r="32"/>
+      </g>
+      <text x="216" y="125" font-family="Georgia, serif" font-size="88" fill="#112a41" textLength="649" lengthAdjust="spacingAndGlyphs">To Engineer Is Human</text>
+      <text x="907" y="116" font-size="61" fill="#183849" textLength="324" lengthAdjust="spacingAndGlyphs">Henry Petroski</text>
+    </g>
+    <g transform="translate(0 1152)">
+      <rect width="1280" height="192" fill="#211e1b"/>
+      <g fill="none" stroke="#e4c17d" stroke-width="8">
+        <rect x="65" y="50" width="94" height="92" rx="6"/>
+        <path d="M83 30v20m29-20v20m29-20v20M83 142v20m29-20v20m29-20v20M44 70h21M44 96h21M44 122h21m94-52h21m-21 26h21m-21 26h21"/>
+      </g>
+      <rect x="91" y="76" width="42" height="40" fill="#ec8142"/>
+      <text x="210" y="123" font-size="83" font-family="Georgia, serif" fill="#ffeac1" textLength="702" lengthAdjust="spacingAndGlyphs">The Soul of a New Machine</text>
+      <text x="946" y="117" font-size="62" fill="#ff9d57" textLength="283" lengthAdjust="spacingAndGlyphs">Tracy Kidder</text>
+    </g>
+    <g transform="translate(0 1344)">
+      <rect width="1280" height="192" fill="#434453"/>
+      <g fill="none" stroke-width="14">
+        <path d="M53 143V91a60 60 0 0 1 120 0v52" stroke="#f4908f"/>
+        <path d="M77 143V91a36 36 0 0 1 72 0v52" stroke="#ffe098"/>
+        <path d="M101 143V91a12 12 0 0 1 24 0v52" stroke="#7ae8e5"/>
+      </g>
+      <text x="213" y="128" font-size="96" fill="#fffaf1" font-family="Georgia, serif" textLength="591" lengthAdjust="spacingAndGlyphs">The Dream Machine</text>
+      <text x="845" y="116" font-size="60" fill="#f6e2bd" textLength="382" lengthAdjust="spacingAndGlyphs">M. Mitchell Waldrop</text>
+    </g>
+    <g transform="translate(0 1536)">
+      <rect width="1280" height="192" fill="#fa5c49"/>
+      <path d="M53 44h110v33H86v76H53z" fill="#242342"/>
+      <path d="M99 90h78v63H99z" fill="#ffbd52"/>
+      <circle cx="138" cy="121" r="19" fill="#242342"/>
+      <text x="213" y="127" font-size="96" fill="#18152c" textLength="655" lengthAdjust="spacingAndGlyphs">Working in Public</text>
+      <text x="907" y="118" font-size="63" fill="#23182b" textLength="321" lengthAdjust="spacingAndGlyphs">Nadia Eghbal</text>
+    </g>
+    <g transform="translate(0 1728)">
+      <rect width="1280" height="192" fill="#f7f4e9"/>
+      <g stroke="#1c4861" fill="none" stroke-width="7">
+        <path d="M56 160V48h115v112M47 49h133M47 101h133M56 49l57 52 58-52M56 101l57 53 58-53M113 48v108"/>
+      </g>
+      <rect x="86" y="28" width="55" height="15" fill="#ed6c2c"/>
+      <text x="207" y="144" font-size="138" fill="#171c1d" letter-spacing="9" textLength="487" lengthAdjust="spacingAndGlyphs">BUILD</text>
+      <text x="756" y="123" font-size="78" fill="#17465c" textLength="473" lengthAdjust="spacingAndGlyphs">Tony Fadell</text>
+    </g>
+    <g transform="translate(0 1920)">
+      <rect width="1280" height="192" fill="#143f63"/>
+      <g stroke="#fff4d9" fill="none" stroke-width="8">
+        <rect x="72" y="34" width="79" height="124" rx="13"/>
+        <path d="M96 50h31m-24 91h16M89 98l17 16 31-38"/>
+      </g>
+      <text x="190" y="124" fill="#fffaf0" font-size="89" textLength="632" lengthAdjust="spacingAndGlyphs">Creative Selection</text>
+      <rect x="859" y="26" width="373" height="140" fill="#fff4d9"/>
+      <text x="881" y="116" font-size="60" fill="#143f63" textLength="329" lengthAdjust="spacingAndGlyphs">Ken Kocienda</text>
+    </g>
+    <g transform="translate(0 2112)">
+      <rect width="1280" height="192" fill="#c92032"/>
+      <path d="M106 29l13 50 53 17-53 14-13 52-15-52-50-14 50-17z" fill="#fff6d8"/>
+      <circle cx="157" cy="48" r="14" fill="#21172a"/>
+      <text x="203" y="133" font-family="Georgia, serif" font-size="108" fill="#fff9ee" textLength="606" lengthAdjust="spacingAndGlyphs">Creativity, Inc.</text>
+      <text x="868" y="86" font-size="56" fill="#fff8eb" textLength="340" lengthAdjust="spacingAndGlyphs">Ed Catmull</text>
+      <text x="868" y="145" font-size="56" fill="#fff8eb" textLength="361" lengthAdjust="spacingAndGlyphs">Amy Wallace</text>
+    </g>
+    <g transform="translate(0 2304)">
+      <rect width="1280" height="192" fill="#18181b"/>
+      <path d="M49 135l51-78h24l-51 78zm48 0 51-78h24l-51 78z" fill="#f04234"/>
+      <text x="204" y="138" font-size="122" fill="#eccc8e" letter-spacing="3" textLength="605" lengthAdjust="spacingAndGlyphs">SHOE DOG</text>
+      <text x="865" y="119" font-size="69" fill="#efd49b" textLength="359" lengthAdjust="spacingAndGlyphs">PHIL KNIGHT</text>
+    </g>
+    <g transform="translate(0 2496)">
+      <rect width="1280" height="192" fill="#24232a"/>
+      <path d="M52 37h42v42h35V37h42v118h-42v-43H94v43H52z" fill="#f97b3c"/>
+      <text x="207" y="123" font-size="81" fill="#ff9049" textLength="705" lengthAdjust="spacingAndGlyphs">THE HARD THING ABOUT HARD THINGS</text>
+      <text x="951" y="115" font-size="59" fill="#81cdeb" textLength="275" lengthAdjust="spacingAndGlyphs">Ben Horowitz</text>
+    </g>
+    <g transform="translate(0 2688)">
+      <rect width="1280" height="192" fill="#ffdd2c"/>
+      <circle cx="90" cy="96" r="40" stroke="#1e2330" stroke-width="14" fill="none"/>
+      <path d="M150 64l21-14v92" fill="none" stroke-width="15" stroke="#00559c"/>
+      <text x="212" y="130" font-size="104" fill="#171c2d" textLength="542" lengthAdjust="spacingAndGlyphs">ZERO <tspan fill="#165797">TO ONE</tspan></text>
+      <text x="822" y="85" font-size="56" fill="#161d30" textLength="327" lengthAdjust="spacingAndGlyphs">Peter Thiel</text>
+      <text x="822" y="144" font-size="56" fill="#161d30" textLength="400" lengthAdjust="spacingAndGlyphs">Blake Masters</text>
+    </g>
+    <g transform="translate(0 2880)">
+      <rect width="1280" height="192" fill="#bb1d61"/>
+      <path d="M51 41h128v89h-55l-44 30v-30H51z" fill="#fff9ea"/>
+      <circle cx="86" cy="85" r="9" fill="#ba1b5d"/><circle cx="115" cy="85" r="9" fill="#ba1b5d"/><circle cx="144" cy="85" r="9" fill="#ba1b5d"/>
+      <text x="213" y="129" font-size="99" fill="#fff" textLength="602" lengthAdjust="spacingAndGlyphs">The Mom Test</text>
+      <text x="871" y="119" fill="#ffedc9" font-size="68" textLength="355" lengthAdjust="spacingAndGlyphs">Rob Fitzpatrick</text>
+    </g>
+    <g transform="translate(0 3072)">
+      <rect width="1280" height="192" fill="#1438a1"/>
+      <path d="M50 148v-29h30V89h30V59h30V30h32v118z" fill="#ffb153"/>
+      <path d="M52 36h26v26H52z" fill="#fffceb"/>
+      <text x="210" y="123" font-family="monospace" font-size="82" fill="#fffefa" textLength="669" lengthAdjust="spacingAndGlyphs">The Making of Prince of Persia</text>
+      <text x="912" y="116" font-size="61" fill="#ffe4bc" textLength="317" lengthAdjust="spacingAndGlyphs">Jordan Mechner</text>
+    </g>
+    <g transform="translate(0 3264)">
+      <rect width="1280" height="192" fill="#deba83"/>
+      <g fill="none" stroke="#392920" stroke-width="8" stroke-linejoin="round">
+        <path d="M55 63l59-29 59 29v67l-59 29-59-29zM55 63l59 30 59-30m-59 30v66M85 48l59 30v28"/>
+      </g>
+      <text x="212" y="124" fill="#211c17" font-size="85" textLength="684" lengthAdjust="spacingAndGlyphs">The Everything Store</text>
+      <text x="937" y="117" font-size="66" fill="#29221c" textLength="292" lengthAdjust="spacingAndGlyphs">Brad Stone</text>
+    </g>
+    <rect width="1280" height="3456" fill="url(#folds)"/>
+  </g>
+
+  <!-- Top shelf -->
+  <g transform="translate(3840 0)">
+
+    <g transform="translate(0 0)">
+      <rect width="1280" height="192" fill="#0b666a"/>
+      <circle cx="114" cy="77" r="42" fill="#f3cf75"/>
+      <path d="M40 122l49-62 28 36 26-19 50 45z" fill="#163746"/>
+      <path d="M50 132h130m-106 15h83" stroke="#afdbd3" stroke-width="7"/>
+      <text x="220" y="124" font-family="Georgia, serif" font-size="84" fill="#fff6db" textLength="648" lengthAdjust="spacingAndGlyphs">Four Thousand Weeks</text>
+      <text x="899" y="116" font-size="55" fill="#c0ece6" textLength="332" lengthAdjust="spacingAndGlyphs">Oliver Burkeman</text>
+    </g>
+    <g transform="translate(0 192)">
+      <rect width="1280" height="192" fill="#19222b"/>
+      <path d="M47 74q32-7 66 17 18-44 77-49-40 17-70 83-19-37-73-51z" fill="#ecc372"/>
+      <path d="M80 146h78" fill="none" stroke="#ecc372" stroke-width="5"/>
+      <text x="213" y="123" font-family="Georgia, serif" font-size="81" fill="#fff9ee" textLength="665" lengthAdjust="spacingAndGlyphs">Man’s Search for Meaning</text>
+      <text x="910" y="116" font-size="58" fill="#f2d79b" textLength="320" lengthAdjust="spacingAndGlyphs">Viktor E. Frankl</text>
+    </g>
+    <g transform="translate(0 384)">
+      <rect width="1280" height="192" fill="#fffdf7"/>
+      <path d="M56 139Q45 49 181 34q-10 103-79 103l12-21-28 18z" fill="#59a3bc"/>
+      <path d="M47 157l110-97" stroke="#1d536c" stroke-width="7"/>
+      <text x="213" y="124" font-size="80" font-family="Georgia, serif" fill="#15252e" textLength="698" lengthAdjust="spacingAndGlyphs">When Breath Becomes Air</text>
+      <text x="946" y="115" font-size="61" fill="#1b5c75" textLength="284" lengthAdjust="spacingAndGlyphs">Paul Kalanithi</text>
+    </g>
+    <g transform="translate(0 576)">
+      <rect width="1280" height="192" fill="#e9e5d8"/>
+      <g fill="none" stroke="#181714" stroke-width="7">
+        <circle cx="120" cy="96" r="56"/>
+        <path d="M46 96h148"/>
+      </g>
+      <text x="240" y="124" font-size="83" font-family="Georgia, serif" letter-spacing="3" fill="#201e1a" textLength="639" lengthAdjust="spacingAndGlyphs">THE CREATIVE ACT</text>
+      <text x="961" y="117" font-size="62" font-family="Georgia, serif" fill="#201e1a" textLength="259" lengthAdjust="spacingAndGlyphs">Rick Rubin</text>
+    </g>
+    <g transform="translate(0 768)">
+      <rect width="1280" height="192" fill="#241d23"/>
+      <g fill="none" stroke="#e85138" stroke-width="10">
+        <path d="M46 73q38-44 76 0t76 0M46 102q38-44 76 0t76 0M46 131q38-44 76 0t76 0"/>
+      </g>
+      <text x="234" y="142" font-family="Georgia, serif" font-style="italic" font-size="142" fill="#f8d183" textLength="345" lengthAdjust="spacingAndGlyphs">Flow</text>
+      <text x="642" y="119" font-size="69" fill="#fff9ed" textLength="585" lengthAdjust="spacingAndGlyphs">Mihaly Csikszentmihalyi</text>
+    </g>
+    <g transform="translate(0 960)">
+      <rect width="1280" height="192" fill="#124c32"/>
+      <circle cx="111" cy="96" r="63" fill="#e1eb56"/>
+      <path d="M67 50q67 43 3 93m86-92q-67 43-3 93" stroke="#fffbdf" fill="none" stroke-width="9"/>
+      <text x="202" y="122" font-size="78" fill="#fffcf2" textLength="653" lengthAdjust="spacingAndGlyphs">The Inner Game of <tspan fill="#e1eb56">Tennis</tspan></text>
+      <text x="887" y="114" font-size="55" fill="#f4eedb" textLength="345" lengthAdjust="spacingAndGlyphs">W. Timothy Gallwey</text>
+    </g>
+    <g transform="translate(0 1152)">
+      <rect width="1280" height="192" fill="#e3541c"/>
+      <path d="M55 37h120v118H55zM55 96h120M80 37v118M150 37v118M80 69h70m-70 54h70m-35-54v54" fill="none" stroke="#fff4da" stroke-width="6"/>
+      <text x="229" y="144" font-size="139" letter-spacing="9" fill="#fff" textLength="420" lengthAdjust="spacingAndGlyphs">OPEN</text>
+      <text x="715" y="123" font-size="85" fill="#281a19" textLength="511" lengthAdjust="spacingAndGlyphs">ANDRE AGASSI</text>
+    </g>
+    <g transform="translate(0 1344)">
+      <rect width="1280" height="192" fill="#fffef7"/>
+      <circle cx="113" cy="84" r="54" fill="#d82c2e"/>
+      <path d="M45 144c48-41 68 18 133-46" fill="none" stroke="#171e22" stroke-width="12"/>
+      <text font-size="66"><tspan x="213" y="84" fill="#121a22" textLength="623" lengthAdjust="spacingAndGlyphs">What I Talk About When</tspan> <tspan x="213" y="149" fill="#b22322" textLength="541" lengthAdjust="spacingAndGlyphs">I Talk About Running</tspan></text>
+      <text x="880" y="117" font-size="60" fill="#121a22" textLength="350" lengthAdjust="spacingAndGlyphs">Haruki Murakami</text>
+    </g>
+    <g transform="translate(0 1536)">
+      <rect width="1280" height="192" fill="#f0dfb8"/>
+      <g transform="translate(111 95) rotate(31)">
+        <path d="M-25-9Q-23-42 0-67Q23-42 25-9V31H-25Z" fill="#ab382d"/>
+        <path d="M-25 1l-23 39 23-9m50-30 23 39-23-9M-11 44L0 70l11-26z" fill="#293b44"/>
+        <circle cy="-14" r="11" fill="#fff5d3"/>
+      </g>
+      <text x="207" y="130" font-family="Georgia, serif" font-size="94" fill="#30271b" textLength="618" lengthAdjust="spacingAndGlyphs">The Last Lecture</text>
+      <text x="865" y="89" font-size="62" fill="#833126" textLength="363" lengthAdjust="spacingAndGlyphs">Randy Pausch</text>
+      <text x="865" y="143" font-size="40" fill="#433b30" textLength="363" lengthAdjust="spacingAndGlyphs">with Jeffrey Zaslow</text>
+    </g>
+    <g transform="translate(0 1728)">
+      <rect width="1280" height="192" fill="#b32720"/>
+      <path d="M51 41l50 53-50 55m129-108-49 53 49 55M101 94h30" fill="none" stroke="#ffe385" stroke-width="8"/>
+      <circle cx="101" cy="94" r="10" fill="#fff"/>
+      <circle cx="131" cy="94" r="10" fill="#fff"/>
+      <text x="205" y="122" font-size="81" fill="#fff" textLength="702" lengthAdjust="spacingAndGlyphs">Surely You’re Joking, <tspan fill="#ffe488">Mr. Feynman!</tspan></text>
+      <text x="942" y="86" font-size="53" fill="#ffe7ca" textLength="222" lengthAdjust="spacingAndGlyphs">RICHARD P.</text>
+      <text x="942" y="144" font-size="62" fill="#fff" textLength="288" lengthAdjust="spacingAndGlyphs">FEYNMAN</text>
+    </g>
+    <g transform="translate(0 1920)">
+      <rect width="1280" height="192" fill="#382459"/>
+      <path d="M60 157l52-122h45l-52 122z" fill="#ee5438"/>
+      <path d="M114 157l52-122h24l-52 122z" fill="#f1b1cb"/>
+      <text x="213" y="121" font-size="75" fill="#fff" textLength="693" lengthAdjust="spacingAndGlyphs">THE ANTHROPOCENE REVIEWED</text>
+      <text x="944" y="117" font-size="63" fill="#ffccdd" textLength="288" lengthAdjust="spacingAndGlyphs">John Green</text>
+    </g>
+    <g transform="translate(0 2112)">
+      <rect width="1280" height="192" fill="#087e81"/>
+      <path d="M46 38q56 21 69 55 13-34 70-55-9 48-55 66l-5 40h-20l-5-40Q55 86 46 38" fill="#facf68"/>
+      <path d="M58 57l43 38m70-38-43 38" stroke="#087e81" stroke-width="5"/>
+      <text x="216" y="127" font-family="Georgia, serif" font-size="88" fill="#fff" textLength="673" lengthAdjust="spacingAndGlyphs">Why Fish Don’t Exist</text>
+      <text x="929" y="117" font-size="64" fill="#ffe49e" textLength="298" lengthAdjust="spacingAndGlyphs">Lulu Miller</text>
+    </g>
+    <g transform="translate(0 2304)">
+      <rect width="1280" height="192" fill="#131942"/>
+      <g stroke="#6be0ce" fill="none" stroke-width="6">
+        <path d="M48 130q64-108 128 0M48 98q64-108 128 0M48 162q64-108 128 0"/>
+        <circle cx="113" cy="67" r="8" fill="#f5df89"/>
+      </g>
+      <text x="220" y="130" font-size="99" letter-spacing="6" fill="#75ead9" textLength="594" lengthAdjust="spacingAndGlyphs">EXHALATION</text>
+      <text x="866" y="120" font-size="77" font-family="Georgia, serif" fill="#fff5e9" textLength="356" lengthAdjust="spacingAndGlyphs">Ted Chiang</text>
+    </g>
+    <g transform="translate(0 2496)">
+      <rect width="1280" height="192" fill="#fffdf3"/>
+      <g fill="#4367ae">
+        <ellipse cx="110" cy="56" rx="19" ry="28"/><ellipse cx="110" cy="136" rx="19" ry="28"/>
+        <ellipse cx="70" cy="96" rx="28" ry="19"/><ellipse cx="150" cy="96" rx="28" ry="19"/>
+        <circle cx="110" cy="96" r="20" fill="#eeb041"/>
+      </g>
+      <text x="211" y="125" font-size="88" font-family="Georgia, serif" font-style="italic" fill="#224881" textLength="668" lengthAdjust="spacingAndGlyphs">Flowers for Algernon</text>
+      <text x="919" y="115" font-size="57" fill="#282933" textLength="309" lengthAdjust="spacingAndGlyphs">Daniel Keyes</text>
+    </g>
+    <g transform="translate(0 2688)">
+      <rect width="1280" height="192" fill="#1d497b"/>
+      <g stroke="#fff1cc" fill="none" stroke-width="6">
+        <circle cx="111" cy="96" r="60"/><ellipse cx="111" cy="96" rx="28" ry="60"/>
+        <path d="M51 96h120M61 62h100M61 130h100"/>
+      </g>
+      <text x="207" y="125" font-size="85" font-family="Georgia, serif" fill="#fff3cc" textLength="635" lengthAdjust="spacingAndGlyphs">BRAVE NEW WORLD</text>
+      <text x="895" y="116" font-size="60" fill="#fff3cc" textLength="330" lengthAdjust="spacingAndGlyphs">Aldous Huxley</text>
+    </g>
+    <g transform="translate(0 2880)">
+      <rect width="1280" height="192" fill="#101522"/>
+      <circle cx="124" cy="92" r="48" fill="#d76032"/>
+      <ellipse cx="124" cy="92" rx="85" ry="18" transform="rotate(-32 124 92)" stroke="#f9cf7d" fill="none" stroke-width="6"/>
+      <path d="M63 32l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="white"/>
+      <text x="228" y="128" font-size="94" fill="#efbd6d" textLength="654" lengthAdjust="spacingAndGlyphs">PROJECT HAIL MARY</text>
+      <text x="925" y="120" font-size="72" fill="#fff8e5" textLength="301" lengthAdjust="spacingAndGlyphs">Andy Weir</text>
+    </g>
+    <g transform="translate(0 3072)">
+      <rect width="1280" height="192" fill="#251e1a"/>
+      <g stroke="#e2b373" fill="none" stroke-width="5">
+        <circle cx="113" cy="96" r="65"/><circle cx="113" cy="96" r="43"/><circle cx="113" cy="96" r="21"/>
+        <g fill="#ffdeb0"><circle cx="48" cy="96" r="9"/><circle cx="113" cy="53" r="9"/><circle cx="134" cy="96" r="9"/></g>
+      </g>
+      <text x="213" y="123" font-size="77" font-family="Georgia, serif" fill="#ffd189" textLength="704" lengthAdjust="spacingAndGlyphs">The Three-Body Problem</text>
+      <text x="971" y="117" font-size="67" fill="#fffdeb" textLength="252" lengthAdjust="spacingAndGlyphs">Liu Cixin</text>
+    </g>
+    <g transform="translate(0 3264)">
+      <rect width="1280" height="192" fill="#f4e8ce"/>
+      <circle cx="111" cy="96" r="61" stroke="#ac7242" stroke-width="6" fill="none"/>
+      <path d="M111 43v12m53 41h-12m-41 53v-12M58 96h12m13-23 28 23 21-37" stroke="#835132" fill="none" stroke-width="7"/>
+      <text x="211" y="124" font-family="Georgia, serif" font-size="82" fill="#183d6f" textLength="657" lengthAdjust="spacingAndGlyphs">The Remains of the Day</text>
+      <text x="906" y="114" font-size="55" fill="#9e3227" textLength="326" lengthAdjust="spacingAndGlyphs">Kazuo Ishiguro</text>
+    </g>
+    <rect width="1280" height="3456" fill="url(#folds)"/>
+  </g>
+</svg>

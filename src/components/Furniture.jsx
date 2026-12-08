@@ -61,7 +61,7 @@ import CarlsenPoster from './interactive/CarlsenPoster';
 import MuskPoster from './interactive/MuskPoster';
 import BezosPost from './interactive/BezosPost';
 
-function Furniture() {
+function Furniture({ dayMode }) {
   return (
     <group name="Furniture">
       <PersonalProps />
@@ -88,7 +88,7 @@ function Furniture() {
           <PSController position={ENTERTAINMENT.psController.position} rotation={ENTERTAINMENT.psController.rotation} />
         </Placement>
         <Placement id="bookshelf">
-          <Bookshelf position={LIVING_ROOM.bookshelf.position} rotation={LIVING_ROOM.bookshelf.rotation} />
+          <Bookshelf dayMode={dayMode} position={LIVING_ROOM.bookshelf.position} rotation={LIVING_ROOM.bookshelf.rotation} />
         </Placement>
         <Placement id="rightWall">
           <BarcelonaCrest position={LIVING_ROOM.barcelonaCrest.position} rotation={LIVING_ROOM.barcelonaCrest.rotation} />

@@ -141,7 +141,7 @@ function House({
       <AssetBoundary id="boxingResident" onReady={handleAssetReady}><BoxingResident /></AssetBoundary>
 
       {/* Furniture */}
-      <AssetBoundary id="furniture" onReady={handleAssetReady}><Furniture /></AssetBoundary>
+      <AssetBoundary id="furniture" onReady={handleAssetReady}><Furniture dayMode={dayMode} /></AssetBoundary>
 
       <AssetBoundary id="resident" onReady={handleAssetReady}><LofiResident /></AssetBoundary>
 

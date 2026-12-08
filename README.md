@@ -86,10 +86,14 @@ The sofa, corner bookshelf, bed, two accent chairs, and two plants load textured
 | Asset | File | Triangles | Download size | Total Meshy credits |
 | --- | --- | ---: | ---: | ---: |
 | Sofa | `public/models/sofa/sofa.glb` | 9,224 | 3.1 MB | 35 |
-| Bookshelf | `public/models/bookshelf/bookshelf.glb` | 6,474 | 2.7 MB | 30 |
+| Bookshelf (empty cabinet) | `public/models/bookshelf/bookshelf.glb` | 573 | 34 KB | 30 |
 | Bed | `public/models/bed/bed.glb` | 9,791 | 4.2 MB | 30 |
 | Accent chair (used twice) | `public/models/chair/chair.glb` | 5,512 | 4.2 MB | 30 |
 | Plant (used twice) | `public/models/plant/plant.glb` | 4,087 | 3.2 MB | 30 |
+
+The cabinet retains its original outer frame with the built-in placeholder books removed. The four shelf surfaces are 0.126, 0.524, 0.945 and 1.360 metres above the base. The titles and dimensions live in `src/components/ground-floor/living-room/shelfBooks.js`, with matching spine artwork in `public/models/bookshelf/spines.svg`. Open `?view=books&row=all` to inspect the cabinet.
+
+Select a book to reveal its entry from `readingNotes.js` on the back wall. Select another spine to change the note or tap the note or selected book to return to your previous view. The wooden frame keeps its existing audio interaction.
 
 The sofa was remeshed from 315,628 triangles. The bookshelf targeted 10,000 triangles during initial generation. Embedded data maps are at most 1,024 pixels. Bed and chair color maps retain 2,048 pixels and linear minification to avoid bleeding between their dense UV islands; the other color maps are 1,024 pixels. Base colors use JPEG and data maps use PNG. The texture step verifies that non-image buffers remain byte-for-byte unchanged.
 

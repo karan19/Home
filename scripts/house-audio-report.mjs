@@ -29,7 +29,7 @@ const reader = [readerX + .125, 0, readerZ];
 // Curated click locations. Anchors come from the rendered components rather
 // than legacy poster coordinates. The upstairs reader is a second Bezos target.
 const rows = [
-  ['Ground', 'Bookshelf', 'Back-right corner, against the rear wall', 'bezos', 'Jeff Bezos', 'bookshelf', LIVING_ROOM.bookshelf.position],
+  ['Ground', 'Wooden bookshelf frame', 'Back-right corner, against the rear wall', 'bezos', 'Jeff Bezos', 'bookshelf', LIVING_ROOM.bookshelf.position],
   ['Ground', 'Cricket bat and ball', 'Right wall, between the shelf and crest', 'sachin', 'Sachin Tendulkar', 'rightWall'],
   ['Ground', 'Barça crest', 'Right wall beside the sofa', 'barca', 'FC Barcelona anthem', 'rightWall', LIVING_ROOM.barcelonaCrest.position],
   ['Ground', 'TV screen and frame', 'Front-right, facing the sofa', 'messi', 'Lionel Messi', 'sofa', ENTERTAINMENT.tv.position],

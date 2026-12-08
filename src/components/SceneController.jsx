@@ -1,4 +1,6 @@
 import { OUTSIDE } from '../config/outsideCoordinates';
+import { LIVING_ROOM } from '../config/groundFloorCoordinates';
+import { shelves } from './ground-floor/living-room/shelfBooks';
 import { OVERVIEW, loftPoint } from '../config/loft';
 import { EXTRA_WIDTH, CENTER_Z } from '../config/footprint';
 import { useOffset } from './Placement';
@@ -15,12 +17,14 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   const { camera, gl } = useThree();
   const tvView = useRef(false);
   const preview = new URLSearchParams(window.location.search).get('view');
-  const furniture = preview === 'final' ? 'foosball' : 'feeding';
+  const furniture = preview === 'books' ? 'bookshelf' : 'feeding';
   const offset = useOffset(furniture);
   const initialOffset = useRef(offset);
 
   const resetCamera = useCallback(() => {
+    window.dispatchEvent(new Event('house-view-reset'));
     tvView.current = false;
+    camera.zoom = 1;
     camera.position.set(...INITIAL_CAMERA_POSITION);
     camera.lookAt(...INITIAL_CAMERA_TARGET);
     camera.updateProjectionMatrix();
@@ -54,13 +58,21 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   }, [gl, resetCamera]);
 
   useEffect(() => {
-    if (!['loft', 'aquarium', 'final', 'railing', 'mail'].includes(preview)) return;
+    if (!['loft', 'aquarium', 'railing', 'mail', 'books'].includes(preview)) return;
     // Only restore the saved layout on entry. Let users move items without
     // dragging the camera along with the furniture.
     const point = (x, y, z) => loftPoint(furniture, x, y, z).map((v, i) => v + initialOffset.current[i]);
     const timer = setTimeout(() => {
       let eye = [-10, 9.4, 14], target = [EXTRA_WIDTH / 2, 7.1, CENTER_Z];
-      if (preview === 'mail') {
+      if (preview === 'books') {
+        const [x, y, z] = LIVING_ROOM.bookshelf.position.map((v, i) => v + initialOffset.current[i]);
+        const row = shelves[Number(new URLSearchParams(window.location.search).get('row')) - 1];
+        const cy = row ? LIVING_ROOM.bookshelf.floorOffset + row.base + .155 : 1;
+        const distance = row ? Math.max(.47, 1.01 / camera.aspect) : Math.max(2.16, 1.18 / camera.aspect);
+        target = [x, y + cy, z + .12];
+        eye = [target[0] - distance * .08, target[1] + distance * .1, target[2] + distance];
+        if (controlsRef.current) controlsRef.current.minDistance = .32;
+      } else if (preview === 'mail') {
         const { position: [x, y, z], height } = OUTSIDE.mailbox;
         eye = [x + .88, y + height + .55, z + 1.22];
         target = [x, y + height + .04, z + .12];
@@ -70,11 +82,6 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
       } else if (preview === 'aquarium') {
         eye = point(-.73, 1.48, 2.43);
         target = point(0, .91, 0);
-      } else if (preview === 'final') {
-        // Look across the numbered shirts, keeping the lens below the roof.
-        const distance = Math.max(1, 1.44 / camera.aspect);
-        eye = point(.95 * distance, 2.05, 1.4 * distance);
-        target = point(0, .89, 0);
       }
       camera.position.set(...eye);
       camera.lookAt(...target);
@@ -114,7 +121,7 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
         const materials = [object.material].flat();
         return object.isMesh && materials.some(m=>m && m.visible && m.opacity > .1);
       });
-      if (!hit) return;
+      if (!hit || hit.object.name === 'Bookshelf_Books') return;
       tvView.current = false;
       const direction = camera.position.clone().sub(controls.target).normalize();
       controls.target.copy(hit.point);

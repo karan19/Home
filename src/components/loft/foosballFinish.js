@@ -17,30 +17,44 @@ function paint(width, height, draw) {
   return texture;
 }
 
-// Each little shirt uses a cell on this single atlas, on both chest and back.
+// A figure keeps its slot on the original rod when a substitute comes on.
+// Only substitutions preceding one of the six goals are needed here.
+const substitutions = {
+  ARG: { 11: [64, 8], 26: [98, 4], 7: [102, 5], 9: [102, 22], 20: [116, 6] },
+  FRA: { 11: [41, 12], 9: [41, 26], 22: [71, 25], 7: [71, 20], 14: [96, 13], 4: [113, 24] },
+};
+
+export function shirtAt({ team, number }, minute) {
+  const sub = substitutions[team][number];
+  return sub && minute >= sub[0] ? sub[1] : number;
+}
+
+// Reuse one texture across replays. Each cell covers both chest and back.
 export function jerseyAtlas() {
-  return paint(1024, 512, ctx => {
-    players.forEach((player, index) => {
-      const argentina = player.side === 1;
-      const ink = player.keeper ? '#172238' : argentina ? '#0a2039' : '#ffdd91';
-      ctx.save();
-      ctx.translate((index % 8) * 128, Math.floor(index / 8) * 128);
-      ctx.fillStyle = kit(player);
-      ctx.fillRect(0, 0, 128, 128);
-      if (argentina && !player.keeper) {
-        ctx.fillStyle = '#fffdf7';
-        for (const x of [6, 54, 102]) ctx.fillRect(x, 0, 20, 128);
-      }
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(64, -5, 26, 0, Math.PI);
-      ctx.fill();
-      ctx.textAlign = 'center';
-      ctx.font = '900 78px Arial, sans-serif';
-      ctx.fillText(String(player.number), 64, 95, 95);
-      ctx.fillRect(0, 116, 128, 4);
-      ctx.restore();
-    });
+  return paint(1024, 512, ctx => drawShirts(ctx, 0));
+}
+
+function drawShirts(ctx, minute) {
+  players.forEach((player, index) => {
+    const argentina = player.side === 1;
+    const ink = player.keeper ? '#172238' : argentina ? '#0a2039' : '#ffdd91';
+    ctx.save();
+    ctx.translate((index % 8) * 128, Math.floor(index / 8) * 128);
+    ctx.fillStyle = kit(player);
+    ctx.fillRect(0, 0, 128, 128);
+    if (argentina && !player.keeper) {
+      ctx.fillStyle = '#fffdf7';
+      for (const x of [6, 54, 102]) ctx.fillRect(x, 0, 20, 128);
+    }
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(64, -5, 26, 0, Math.PI);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.font = '900 78px Arial, sans-serif';
+    ctx.fillText(String(shirtAt(player, minute)), 64, 95, 95);
+    ctx.fillRect(0, 116, 128, 4);
+    ctx.restore();
   });
 }
 

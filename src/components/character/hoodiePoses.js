@@ -26,7 +26,13 @@ export function poseHoodie(geometry, pose) {
     const arm = smooth(y, .85, .905) * (1 - smooth(y, 1.09, 1.19));
     const right = arm * smooth(z, .048, .149) * (1 - smooth(x, .035, .15));
     const left = arm * smooth(x, .123, .198) * smooth(z, -.125, .028);
-    if (pose === 'feeding') {
+    if (pose === 'passing') {
+      // Relax the hands away from the hob and out to the sides for balance.
+      turn(rightElbow, Y, -.58 * right);
+      turn(rightElbow, X, .59 * right);
+      turn(leftElbow, Y, .32 * left);
+      turn(leftElbow, X, .42 * left);
+    } else if (pose === 'feeding') {
       // Lift the food with the right forearm. The head, neck and hood remain
       // exactly as authored, with the resting hand clear of the front glass.
       turn(rightElbow, X, -.82 * right);

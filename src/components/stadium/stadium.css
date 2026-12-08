@@ -1,0 +1,99 @@
+.stadium-view {
+  --gold:#f6d48b;
+  --gutter:clamp(14px,3.3vw,38px);
+  position:fixed; inset:0; z-index:10010; color:#fff; outline:none;
+  background:#081324; font:600 14px/1 system-ui,sans-serif; cursor:default;
+}
+.stadium-view:after {
+  position:absolute; content:''; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,#030b1c63,transparent 21%,transparent 76%,#030a1766);
+}
+.match-score,.match-controls,.exit-stadium { position:absolute; z-index:1; }
+.match-score {
+  top:max(var(--gutter),env(safe-area-inset-top)); left:var(--gutter);
+  filter:drop-shadow(0 3px 8px #04142640); font-variant-numeric:tabular-nums;
+}
+.match-scoreline {
+  display:flex; height:38px; align-items:stretch; background:#111b2b;
+  letter-spacing:.055em; border-radius:6px 6px 6px 0; overflow:hidden;
+}
+.match-scoreline > * { display:flex; align-items:center; justify-content:center; }
+.match-scoreline span { width:67px; gap:7px; font-weight:750; }
+.match-scoreline span:before { content:''; display:block; width:5px; height:17px; border-radius:1px; }
+.arg-side:before { background:linear-gradient(#79ccf6 33%,white 33% 66%,#79ccf6 66%); }
+.fra-side:before { background:linear-gradient(#215ace 33%,white 33% 66%,#f8495b 66%); }
+.match-scoreline strong { color:#151f2e; background:#fffaf0; font-size:21px; width:63px; letter-spacing:.06em; }
+.match-scoreline time { font-size:14px; padding:0 13px; background:#621936; }
+.match-caption {
+  width:fit-content; background:#111b2beb; text-transform:uppercase; font-size:10px;
+  color:var(--gold); letter-spacing:.16em; padding:7px 13px; border-radius:0 0 5px 5px;
+  font-weight:750; white-space:pre;
+}
+.match-caption.is-goal { color:#1b1d26; background:var(--gold); }
+:is(.stadium-view,.table-controls) button {
+  background:transparent; border:0; color:inherit; cursor:pointer; font:inherit;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border-radius:24px; height:39px; min-width:39px; padding:0 10px; white-space:nowrap;
+}
+.stadium-view .exit-stadium {
+  top:max(var(--gutter),env(safe-area-inset-top)); right:var(--gutter);
+  background:#0e1828d9; border:1px solid #ffffff47;
+}
+.match-controls {
+  left:50%; transform:translateX(-50%); bottom:max(22px,env(safe-area-inset-bottom));
+  display:flex; align-items:center; gap:4px; padding:6px; border-radius:32px;
+  background:#0d1525e8; backdrop-filter:blur(15px); border:1px solid #ffffff38;
+  box-shadow:0 4px 18px #08122438; font-size:13px;
+}
+.match-controls .divider { height:18px; width:1px; background:#ffffff4d; }
+.match-controls input {
+  --progress:0%;
+  margin:0 9px 0 3px; cursor:pointer; width:clamp(90px,16vw,235px);
+  height:32px; appearance:none; background:transparent; accent-color:white;
+}
+.match-controls input::-webkit-slider-runnable-track {
+  height:4px; border-radius:5px; background:linear-gradient(90deg,var(--gold) var(--progress),#ffffff4a var(--progress));
+}
+.match-controls input::-webkit-slider-thumb {
+  appearance:none; width:11px; height:11px; margin-top:-3.5px; background:white; border-radius:100%;
+}
+.match-controls input::-moz-range-track { background:#ffffff4a; height:4px; }
+.match-controls input::-moz-range-progress { background:var(--gold); }
+:is(.stadium-view,.table-controls) button:hover { background:#314258; }
+:is(.stadium-view,.table-controls) :focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+@media(max-width:560px) {
+  .match-scoreline { height:34px; font-size:12px; }
+  .match-scoreline span { width:55px; }
+  .match-scoreline strong { width:51px; font-size:18px; }
+  .match-scoreline time { font-size:12px; padding:0 9px; }
+  .match-controls button span { display:none; }
+  .match-controls { gap:0; font-size:12px; }
+  .match-controls input { width:clamp(55px,24vw,120px); }
+}
+@media(max-width:360px) {
+  .match-controls .next-goal { font-size:0; gap:0; }
+}
+
+.table-controls {
+  --gold:#f6d48b;
+  color:#fff;
+  font:600 13px/1 system-ui,sans-serif;
+}
+@media(max-width:400px) {
+  .table-controls button { padding:0 5px; font-size:12px; min-width:34px; gap:4px; }
+}
+.table-controls button[aria-pressed=true] { color: var(--gold); background:#314258; }
+@media(max-width:345px) {
+  .table-controls button[aria-label="Next goal"] { font-size:0; gap:0; }
+}
+
+.house-navigation { left:14px; }
+/* Keep the first rod reachable on short landscape displays. */
+@media (max-height:540px) and (orientation:landscape) {
+  .table-controls, .house-navigation { left:auto; right:12px; transform:none; }
+  .table-controls { bottom:10px; }
+  .house-navigation > span { display:none; }
+}
+@media (max-height:540px) and (orientation:landscape) and (max-width:670px) {
+  .table-controls button[aria-label="Next goal"] { font-size:0; gap:0; }
+}

@@ -1,10 +1,10 @@
 import { footballGeometry } from '../../utils/footballGeometry';
-import { players, rods } from '../../config/foosball';
+import { BALL_RADIUS, PITCH_Y } from './goalReplay';
+import { players } from '../../config/foosball';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
-const WIDTH = 1.48, DEPTH = .79, HEIGHT = .9171;
-const BALL_X = .008, BALL_Z = .043, RADIUS = .018;
+const WIDTH = 1.48, DEPTH = .79;
 
 function pitchTexture() {
   const canvas = document.createElement('canvas');
@@ -66,46 +66,38 @@ function pitchTexture() {
     }
     ctx.restore();
   }
-  // The overhead light is unshadowed. Paint the tiny contact shadows at
-  // pitch resolution so moving the camera doesn't cause shadow-map shimmer.
-  for (const { x } of rods) {
-    const strip = ctx.createLinearGradient(x - .029, 0, x + .029, 0);
-    strip.addColorStop(0, 'rgba(3,17,13,0)');
-    strip.addColorStop(.5, 'rgba(3,17,13,.19)');
-    strip.addColorStop(1, 'rgba(3,17,13,0)');
-    ctx.fillStyle = strip;
-    ctx.fillRect(x - .029, -DEPTH / 2, .058, DEPTH);
-  }
-  for (const { x, z } of players) {
-    const shade = ctx.createRadialGradient(x, z, .008, x, z, .053);
-    shade.addColorStop(0, 'rgba(3,17,13,.74)');
-    shade.addColorStop(1, 'rgba(3,17,13,0)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(x - .054, z - .054, .108, .108);
-  }
-  const shadow = ctx.createRadialGradient(BALL_X, BALL_Z, 0, BALL_X, BALL_Z, .028);
-  shadow.addColorStop(0, 'rgba(4,21,14,.72)');
-  shadow.addColorStop(1, 'rgba(4,21,14,0)');
-  ctx.fillStyle = shadow;
-  ctx.fillRect(BALL_X - .03, BALL_Z - .03, .06, .06);
-
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
 }
 
-export default function FoosballPitch() {
+export default function FoosballPitch({ ballRef, shadowsRef }) {
   const turf = useMemo(pitchTexture, []);
-  const ball = useMemo(() => footballGeometry(RADIUS), []);
-  useEffect(() => () => { turf.dispose(); ball.dispose(); }, [turf, ball]);
-  return <group position-y={HEIGHT} name="Foosball_Pitch">
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
+  const ball = useMemo(() => footballGeometry(BALL_RADIUS, true), []);
+  const shadow = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const shade = ctx.createRadialGradient(32, 32, 3, 32, 32, 32);
+    shade.addColorStop(0, 'rgba(3,17,13,.78)');
+    shade.addColorStop(1, 'rgba(3,17,13,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+  useEffect(() => () => { turf.dispose(); ball.dispose(); shadow.dispose(); }, [turf, ball, shadow]);
+  return <group name="Foosball_Pitch">
+    <mesh position-y={PITCH_Y} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[WIDTH, DEPTH]} />
       <meshStandardMaterial map={turf} roughness={.92} />
     </mesh>
-    <mesh name="Match_Ball" position={[BALL_X, RADIUS, BALL_Z]} geometry={ball} castShadow receiveShadow>
+    <mesh ref={ballRef} name="Match_Ball" geometry={ball} castShadow receiveShadow>
       <meshStandardMaterial vertexColors roughness={.56} />
     </mesh>
+    <instancedMesh ref={shadowsRef} args={[undefined, undefined, players.length + 1]} frustumCulled={false}>
+      <planeGeometry />
+      <meshBasicMaterial map={shadow} transparent depthWrite={false} />
+    </instancedMesh>
   </group>;
 }

@@ -11,7 +11,7 @@ Use the front door as your reference. Stand on the lawn facing into the house. T
 
 | Floor | Click this | Where to look | X, Z (m) | Association | Clips | Visual |
 |---|---|---|---:|---|---:|---|
-| Ground | Bookshelf | Back-right corner, against the rear wall | 4.45, -4.75 | Jeff Bezos | 1 | right wall + roof |
+| Ground | Wooden bookshelf frame | Back-right corner, against the rear wall | 4.45, -4.75 | Jeff Bezos | 1 | right wall + roof |
 | Ground | Cricket bat and ball | Right wall, between the shelf and crest | 4.68, -0.25 | Sachin Tendulkar | 1 | right wall + roof |
 | Ground | Barça crest | Right wall beside the sofa | 4.90, 1.00 | FC Barcelona anthem | 1 | roof |
 | Ground | TV screen and frame | Front-right, facing the sofa | 2.16, 3.70 | Lionel Messi | 1 | right wall + roof |
@@ -116,7 +116,7 @@ The loft has no audio assignments yet. The five movable groups below are also av
 | Record player, record, tonearm and console | Rear-right, 3.05, −4.50 | A. R. Rahman on the creative process |
 | Two speakers | Either end of the record console | Rick Rubin on listening. Alternatively share the record player’s collection. |
 | Two abstract pictures | Rear wall above the console | An artist describing the choice of one shape or colour |
-| Argentina–France foosball table, rug, figures, rods, ball, goals, beads and plaque | Centre-left, −0.93, −0.22 | Lionel Scaloni at the Argentina end and Didier Deschamps at the France end. Prefer the two ends over 22 tiny player targets. |
+| Argentina–France foosball table, rug, figures, rods, ball, goals, beads and plaque | Centre-left, −0.93, −0.22 | Click the first gold handle to raise the miniature stadium and play a shuffled goal from the 2022 final. Click it again to fold the stadium away. Use Follow ball for a close-up of the silent tabletop replay. The two ends could feature Lionel Scaloni and Didier Deschamps. |
 | Drawing bench, shelf and wall slats | Right side, 4.10, −0.55 | Dieter Rams on deciding what to remove from a design |
 | Sketchpad, pencil cup, pencils and lidded box | On the drawing bench | Hayao Miyazaki on drawing from observation |
 | Work lamp | End of the drawing bench | A maker’s recollection of finishing a first prototype |
@@ -137,7 +137,7 @@ The loft has no audio assignments yet. The five movable groups below are also av
 | Gym bollard | Beside the outdoor workout area | Keep clear. Use the exercise station instead. |
 | Red sports car | Right side of the house, 7.55, 0.00 | Ayrton Senna on concentration or Niki Lauda on judgment |
 | Back exterior wall | Behind the kitchen, near the phone pose | A personal story about a call that changed a decision |
-| Back lawn | Behind the rear wall, near the juggling spot | Keep the lawn clear. The juggling ball is the natural target. |
+| Back lawn | Behind the rear wall, near the wall passes | Keep the lawn clear. The football is the natural target. |
 | Roof surface, quote refresh icon and edge lights | Above the loft | Keep clear. The roof cycles through 100 lines and mirrors active visuals. Refresh already changes the line. |
 
 ### Resident activities
@@ -163,7 +163,7 @@ The normal rotation shows one resident at a time for five seconds after formatio
 | Stargazing | Yard, garden bench | 0 | Use the bench |
 | Checking a phone behind the house | Yard, against the rear wall | 0 | A personal voice message |
 | Checking a phone beside the car | Yard, between car and house | 0 | A separate road-trip memory |
-| Juggling a football | Back lawn, 1.6 m behind the rear wall | 0 | Ronaldinho on playing for joy. The ball disappears with the player. |
+| Stepping into alternating left- and right-footed wall passes | Back lawn, 2.15 m behind the rear wall | 0 | Ronaldinho on playing for joy. The ball disappears with the player. |
 
 ## File register
 

@@ -7,8 +7,7 @@ import { kit } from './foosballFinish.js';
 const ebony = '#20232a', brass = '#e1b471', walnut = '#804832', cream = '#fff9e9';
 const pair = [-1, 1];
 
-// Batch the stationary parts by finish instead of rendering every cuff,
-// bearing and bead as a separate object.
+// Batch by finish and pivot instead of rendering every cuff and bead separately.
 function batch() {
   const pieces = [];
   function add(shape, color, x, y, z) {
@@ -58,15 +57,35 @@ function cabinet(body, metal) {
   }
 }
 
-function hardware(body, metal) {
+// The first grip slides independently of the batched shafts and cabinet.
+function replayGrip() {
+  const grip = batch();
+  grip.rod('#c7d3dc', 0, 0, -.17, .008, .18);
+  grip.rod('#edae45', 0, 0, 0, .03, .196);
+  for (const sign of pair) {
+    grip.rod(ebony, 0, 0, sign * .084, .0306, .013);
+    grip.rod('#ffe19b', 0, 0, sign * .094, .031, .008);
+    for (let i = 1; i <= 3; i++) grip.rod('#ab6426', 0, 0, sign * i * .019, .0304, .002);
+  }
+  grip.rod(ebony, 0, 0, .099, .023, .004);
+  grip.rod('#76cefb', 0, 0, .102, .015, .003);
+  return grip.finish();
+}
+
+function hardware(body, metal, shafts) {
   for (const { x, side } of rods) {
-    metal.rod('#c7d3dc', x, rodHeight, side * .035, .008, 1.1);
+    // Only the section over the pitch retracts during a replay. Leave both
+    // exterior sections connecting the grips and end stops to the bearings.
+    shafts.rod('#c7d3dc', x, rodHeight, 0, .008, .79);
+    if (x !== rods[0].x) metal.rod('#c7d3dc', x, rodHeight, side * .49, .008, .19);
+    metal.rod('#c7d3dc', x, rodHeight, -side * .455, .008, .12);
     for (const sign of pair) {
       metal.rod(brass, x, rodHeight, sign * .446, .023, .008);
       body.rod(ebony, x, rodHeight, sign * .45, .015, .012);
       body.rod(ebony, x, rodHeight, sign * .385, .015, .019);
     }
     body.rod(ebony, x, rodHeight, -side * .52, .012, .022);
+    if (x === rods[0].x) continue;
     body.rod(ebony, x, rodHeight, side * gripCenter, .025, .196);
     for (const z of [.566, .741]) metal.rod(brass, x, rodHeight, side * z, .0254, .006);
     body.rod(side === 1 ? '#76cefb' : '#2f5798', x, rodHeight, side * .753, .019, .004);
@@ -99,12 +118,34 @@ function uniform(body, player, index) {
   return shirt.translate(x, .994, z);
 }
 
+// The rigid wooden figure and its atlas-mapped shirt share one player bone.
+function bindPlayer(geometry, index) {
+  const count = geometry.attributes.position.count;
+  const indices = new Uint16Array(count * 4);
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count * 4; i += 4) {
+    indices[i] = index;
+    weights[i] = 1;
+  }
+  geometry.setAttribute('skinIndex', new T.BufferAttribute(indices, 4));
+  geometry.setAttribute('skinWeight', new T.BufferAttribute(weights, 4));
+  return geometry;
+}
+
 export function tableParts() {
-  const body = batch(), metal = batch();
+  const body = batch(), metal = batch(), shafts = batch();
   cabinet(body, metal);
-  hardware(body, metal);
-  const shirts = mergeGeometries(players.map((player, i) => uniform(body, player, i)));
-  return { body: body.finish(), metal: metal.finish(), shirts };
+  hardware(body, metal, shafts);
+  const figures = [], shirts = [];
+  players.forEach((player, i) => {
+    const figure = batch();
+    shirts.push(bindPlayer(uniform(figure, player, i), i));
+    figures.push(bindPlayer(figure.finish(), i));
+  });
+  return {
+    body: body.finish(), metal: metal.finish(), shafts: shafts.finish(), handle: replayGrip(),
+    figures: mergeGeometries(figures), shirts: mergeGeometries(shirts),
+  };
 }
 
 // The source toy faces +Z. Paint the relief once in model space and instance

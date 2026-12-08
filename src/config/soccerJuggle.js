@@ -1,24 +1,15 @@
 import { BACK } from './footprint.js';
+import { COOKING_RESIDENT } from './cookingResident.js';
 
-// Original 3DPortfolio CH_Companion SoccerJuggle clip, in local metres.
-// Each position is the ball centre at a shoe contact, including the loop seam.
-export const JUGGLE_CONTACTS = [
-  [-0.2258722, 0.3159915, 0.2871747],
-  [0.2350973, 0.3156306, 0.2763201],
-  [-0.2258721, 0.3154086, 0.2862481],
-  [0.2350974, 0.3162095, 0.2772503],
-  [-0.2258721, 0.3154086, 0.2862481],
-  [0.2350973, 0.3156306, 0.2763201],
-  [-0.2258722, 0.3159915, 0.2871747],
-];
-export const JUGGLE_SECONDS = 4.166666666666667;
 export const BALL_RADIUS = .11;
+export const PASS_SECONDS = 1.25;
 
-// Face out into the yard. Keep the player and close-up relative to the rear wall.
-const x = -1.2, z = BACK - 1.6;
+// Keep the existing ?view=juggle link and roaming slot. The resident faces +Z.
+const x = -1.2, z = BACK - 2.15;
 export const JUGGLER = {
-  label: 'Juggling behind the house',
-  model: '/models/soccer-juggler/juggle.glb',
-  position: [x, -.25, z], heading: Math.PI - .62,
-  camera: [x - .42, 1.04, z - 2.82], target: [x + .07, .59, z - .09],
+  label: 'Ground passes behind the house',
+  model: COOKING_RESIDENT.model,
+  position: [x, -.25, z], heading: 0,
+  camera: [x - 2.67, 1.31, z - 1.36], target: [x, .46, z + .72],
 };
+export const WALL_CONTACT_Z = BACK - z - BALL_RADIUS;

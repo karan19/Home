@@ -1,36 +1,30 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import { AnimationMixer, MeshStandardMaterial } from 'three';
-import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { JUGGLER, BALL_RADIUS } from '../../config/soccerJuggle';
+import { Shadow, useGLTF } from '@react-three/drei';
+import { MeshStandardMaterial } from 'three';
+import { JUGGLER, BALL_RADIUS, WALL_CONTACT_Z } from '../../config/soccerJuggle';
 import { CHARACTER_REVIEW_MODE } from '../../config/characterReview';
 import { useResident } from '../../context/ResidentContext';
 import { footballGeometry } from '../../utils/footballGeometry';
-import { prepareJuggleClip, sampleJuggle } from './juggleMotion';
+import { rigPasser, samplePass } from './juggleMotion';
 import { addResidentFormation, residentFormationDepth } from './residentFormation';
 
-// The clip's planted shoe is 18 mm above its local origin.
-const soleOffset = -.018;
 const ballFormation = { field: '(vResidentPosition.y + .32) / 1.78' };
 
 export default function SoccerJuggler() {
-  const { scene, animations } = useGLTF(JUGGLER.model);
+  const { scene } = useGLTF(JUGGLER.model);
   const resident = useResident();
   const root = useRef(), ball = useRef(), elapsed = useRef(0);
+  const wallShade = useRef(), grassShade = useRef(), playerShade = useRef();
   const amount = useMemo(() => ({ value: 0 }), []);
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const { actor, body, mixer, geometry, material, depth } = useMemo(() => {
-    const actor = cloneSkeleton(scene);
-    const body = actor.getObjectByName('CompanionBody');
-    body.material = addResidentFormation(body.material.clone(), amount);
-    body.material.roughness = .9;
-    body.material.metalness = 0;
+  const { body, pose, geometry, material, depth } = useMemo(() => {
+    const { body, pose } = rigPasser(scene.children[0]);
+    addResidentFormation(body.material, amount);
     body.customDepthMaterial = residentFormationDepth(amount);
     body.castShadow = true;
-    body.frustumCulled = false;
     return {
-      actor, body, mixer: new AnimationMixer(actor),
+      body, pose,
       geometry: footballGeometry(BALL_RADIUS, true),
       material: addResidentFormation(new MeshStandardMaterial({ vertexColors: true, roughness: .7 }), amount, ballFormation),
       depth: residentFormationDepth(amount, ballFormation),
@@ -38,12 +32,8 @@ export default function SoccerJuggler() {
   }, [scene, amount]);
 
   useEffect(() => {
-    const source = animations.find(clip => clip.name === 'SoccerJuggle');
-    mixer.clipAction(prepareJuggleClip(source)).play();
-    mixer.setTime(0);
     return () => {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(actor);
+      body.geometry.dispose();
       body.material.dispose();
       body.customDepthMaterial.dispose();
       body.skeleton.dispose();
@@ -51,7 +41,7 @@ export default function SoccerJuggler() {
       material.dispose();
       depth.dispose();
     };
-  }, [actor, animations, body, mixer, geometry, material, depth]);
+  }, [body, geometry, material, depth]);
 
   useFrame((_, delta) => {
     const state = resident.current;
@@ -65,18 +55,27 @@ export default function SoccerJuggler() {
     if (!reducedMotion && (elapsed.current > 0 || amount.value >= .999)) {
       elapsed.current += Math.min(delta, .1);
     }
-    const t = elapsed.current;
-    mixer.setTime(sampleJuggle(t, ball.current.position));
-    ball.current.rotation.set(4 * t, 1.3 * t, .6 * t);
+    const hips = pose(samplePass(elapsed.current, ball.current));
+    const { x, y, z } = ball.current.position;
+
+    // Contact cues in the shade of the house, where sunlight doesn't reach.
+    const gap = WALL_CONTACT_Z - z;
+    wallShade.current.position.set(x, y, WALL_CONTACT_Z + BALL_RADIUS - .003);
+    wallShade.current.material.opacity = .48 * Math.max(0, 1 - gap / .5) ** 2 * amount.value;
+    grassShade.current.position.set(x, .003, z);
+    grassShade.current.material.opacity = .46 * amount.value;
+    playerShade.current.position.set(hips.x, .002, hips.z);
+    playerShade.current.material.opacity = .24 * amount.value;
   });
 
   return <group ref={root} name="Lawn_Juggler" visible={false} position={JUGGLER.position}
     rotation-y={JUGGLER.heading} dispose={null} userData={{ skipExport: true }}>
-    <group position-y={soleOffset}>
-      <primitive object={actor} />
-      <mesh ref={ball} name="Practice_Ball" geometry={geometry} material={material}
-        customDepthMaterial={depth} castShadow />
-    </group>
+    <Shadow ref={grassShade} scale={.32} />
+    <Shadow ref={playerShade} scale={[.92, .59, 1]} position={[0, .002, -.08]} />
+    <Shadow ref={wallShade} rotation-x={0} scale={.26} />
+    <primitive object={body} />
+    <mesh ref={ball} name="Practice_Ball" geometry={geometry} material={material}
+      customDepthMaterial={depth} castShadow />
   </group>;
 }
 useGLTF.preload(JUGGLER.model);
