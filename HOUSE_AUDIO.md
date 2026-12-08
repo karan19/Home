@@ -137,7 +137,7 @@ The loft has no audio assignments yet. The five movable groups below are also av
 | Gym bollard | Beside the outdoor workout area | Keep clear. Use the exercise station instead. |
 | Red sports car | Right side of the house, 7.55, 0.00 | Ayrton Senna on concentration or Niki Lauda on judgment |
 | Back exterior wall | Behind the kitchen, near the phone pose | A personal story about a call that changed a decision |
-| Front-right lawn | Between the walk and the car | Keep the lawn clear. The juggling ball is the natural target. |
+| Back lawn | Behind the rear wall, near the juggling spot | Keep the lawn clear. The juggling ball is the natural target. |
 | Roof surface, quote refresh icon and edge lights | Above the loft | Keep clear. The roof cycles through 100 lines and mirrors active visuals. Refresh already changes the line. |
 
 ### Resident activities
@@ -163,7 +163,7 @@ The normal rotation shows one resident at a time for five seconds after formatio
 | Stargazing | Yard, garden bench | 0 | Use the bench |
 | Checking a phone behind the house | Yard, against the rear wall | 0 | A personal voice message |
 | Checking a phone beside the car | Yard, between car and house | 0 | A separate road-trip memory |
-| Juggling a football | Yard, front-right lawn | 0 | Ronaldinho on playing for joy. The ball disappears with the player. |
+| Juggling a football | Back lawn, 1.6 m behind the rear wall | 0 | Ronaldinho on playing for joy. The ball disappears with the player. |
 
 ## File register
 

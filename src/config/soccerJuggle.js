@@ -1,3 +1,5 @@
+import { BACK } from './footprint.js';
+
 // Original 3DPortfolio CH_Companion SoccerJuggle clip, in local metres.
 // Each position is the ball centre at a shoe contact, including the loop seam.
 export const JUGGLE_CONTACTS = [
@@ -12,9 +14,11 @@ export const JUGGLE_CONTACTS = [
 export const JUGGLE_SECONDS = 4.166666666666667;
 export const BALL_RADIUS = .11;
 
+// Face out into the yard. Keep the player and close-up relative to the rear wall.
+const x = -1.2, z = BACK - 1.6;
 export const JUGGLER = {
-  label: 'Juggling on the lawn',
+  label: 'Juggling behind the house',
   model: '/models/soccer-juggler/juggle.glb',
-  position: [3.55, -.25, 6.04], heading: -.62,
-  camera: [3.97, 1.04, 8.86], target: [3.48, .59, 6.13],
+  position: [x, -.25, z], heading: Math.PI - .62,
+  camera: [x - .42, 1.04, z - 2.82], target: [x + .07, .59, z - .09],
 };

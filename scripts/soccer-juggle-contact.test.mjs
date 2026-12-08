@@ -4,6 +4,8 @@ import test from 'node:test';
 import { AnimationMixer, Triangle, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BALL_RADIUS, JUGGLER, JUGGLE_SECONDS } from '../src/config/soccerJuggle.js';
+import { BACK } from '../src/config/footprint.js';
+import { OUTSIDE } from '../src/config/outsideCoordinates.js';
 import { prepareJuggleClip, sampleJuggle } from '../src/components/character/juggleMotion.js';
 
 async function loadPlayer() {
@@ -29,15 +31,23 @@ test('each juggling arc clears the animated mesh and lands on the alternating sh
   const vertices = Array.from({ length: body.geometry.attributes.position.count }, () => new Vector3());
   const ball = new Vector3(), nearest = new Vector3(), triangle = new Triangle();
   const samplesPerTouch = 24;
+  const rearEdge = OUTSIDE.yard.position[2] - OUTSIDE.yard.size[2] / 2;
+  const sin = Math.sin(JUGGLER.heading), cos = Math.cos(JUGGLER.heading);
+  const worldZ = p => JUGGLER.position[2] - sin * p.x + cos * p.z;
+  assert.ok(JUGGLER.camera[2] < JUGGLER.position[2], 'preview looks from the backyard');
   for (let frame = 0; frame <= 6 * samplesPerTouch; frame++) {
     const seconds = JUGGLE_SECONDS * frame / (6 * samplesPerTouch);
     mixer.setTime(sampleJuggle(seconds, ball));
     scene.updateMatrixWorld(true);
-    let floor = Infinity;
+    let floor = Infinity, minZ = worldZ(ball) - BALL_RADIUS, maxZ = worldZ(ball) + BALL_RADIUS;
     for (let i = 0; i < vertices.length; i++) {
       body.getVertexPosition(i, vertices[i]).applyMatrix4(body.matrixWorld);
       floor = Math.min(floor, vertices[i].y);
+      const z = worldZ(vertices[i]);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
     }
+    assert.ok(minZ > rearEdge && maxZ < BACK, 'player and ball must stay on the lawn behind the wall');
     // The source clip lifts both soles up to 7 mm during the weight transfer.
     assert.ok(floor >= .017 && floor < .026, 'planted sole must stay at the authored ground offset');
 
