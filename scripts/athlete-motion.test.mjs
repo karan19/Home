@@ -1,3 +1,4 @@
+import { shootout } from '../src/components/loft/shootout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Matrix4, PerspectiveCamera, Vector3 } from 'three';
@@ -100,7 +101,7 @@ test('a planted foot holds its pitch position during a running stride', () => {
 
 test('miniature runs keep their distance from each other and the cabinet', () => {
   const points = players.map(() => new Vector3());
-  for (const goal of goals) {
+  for (const goal of [...goals, ...shootout]) {
     for (let t = 0; t < goal.goalTime + 1.9; t += .02) {
       for (const [i, point] of points.entries()) {
         tableMotion.playerAt(goal, i, t, point).multiplyScalar(FIGURE_SCALE);
@@ -115,7 +116,7 @@ test('the tabletop close-up keeps every pass and shot in frame, including portra
   const origin = new Vector3(.42, 6, -.8), target = new Vector3(), ball = new Vector3();
   for (const aspect of [.45, 1, 16/9]) {
     const camera = new PerspectiveCamera(50, aspect, .1, 1000);
-    for (const goal of goals) {
+    for (const goal of [...goals, ...shootout]) {
       for (let t = 0; t <= goal.goalTime + .55; t += .02) {
         frameCloseUp(camera, target, origin, goal, t);
         camera.updateMatrixWorld();
@@ -127,4 +128,22 @@ test('the tabletop close-up keeps every pass and shot in frame, including portra
       }
     }
   }
+});
+
+test('shootout boots and the saving glove reach the ball', () => {
+  const model = squads(), animate = createMotion(tableMotion), shadows = contacts();
+  for (const goal of shootout) {
+    for (const save of goal.result === 'SAVE' ? [false,true] : [false]) {
+      const time = save ? goal.goalTime : goal.touches[1][0];
+      for (let frame=30;frame>=0;frame--) animate(model,shadows,goal,time-frame/60);
+      const ball = tableMotion.ballAt(goal,time,new Vector3());
+      const index = players.findIndex(p => save ? p.keeper && p.side !== goal.team :
+        p.side === goal.team && p.number === goal.scorer);
+      const distance = Math.min(...model.rigs[index].limbs.map(limb =>
+        (save ? new Vector3(0,-.35,0).applyMatrix4(limb.forearm.matrixWorld)
+          : new Vector3(0,-.022,.175).applyMatrix4(limb.foot.matrixWorld)).distanceTo(ball)));
+      assert.ok(distance < .205, 'Kick ' + goal.kick + (save ? ' glove ' : ' boot ') + distance);
+    }
+  }
+  model.dispose();
 });

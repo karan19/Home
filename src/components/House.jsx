@@ -4,6 +4,7 @@ import { TVPlaybackProvider } from '../context/TVPlaybackContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
 import Structure from './Structure';
+import FloorContacts from './FloorContacts';
 import AssetBoundary from './AssetBoundary';
 import * as THREE from 'three';
 import Stairs from './Stairs';
@@ -42,6 +43,7 @@ const EXTERIOR_DELAY_MS = 900;
 function House({
   dayMode = false,
   interiorShadows = true,
+  contactResolution = 512,
   modelRef,
   onModelReadyChange = () => {},
   onPolyCountUpdate = () => {}
@@ -121,6 +123,7 @@ function House({
 
       {/* Structure: Foundation, Walls, Floors, Roof */}
       <Structure />
+      {allReady && <FloorContacts house={groupRef} resolution={contactResolution} />}
       <RoofEdgeLighting active={!dayMode} />
 
       {/* Stairs */}

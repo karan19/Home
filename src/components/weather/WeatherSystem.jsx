@@ -1,49 +1,13 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Sky } from '@react-three/drei';
 import NightSky from './NightSky';
 import { createPrecipitation, advancePrecipitation } from './precipitation';
-
-/**
- * Weather System Component
- * 
- * Features:
- * - Dynamic sky with realistic sun position
- * - Rain particle system
- * - Seasonal variations
- * - Day/night cycle support
- */
 
 function WeatherSystem({ 
   dayMode = true,
   weather = 'clear' // 'clear', 'rain', 'snow'
 }) {
   const points = useRef();
-
-  // Sky configuration based on day/night
-  const skyConfig = useMemo(() => {
-    if (dayMode) {
-      return {
-        sunPosition: [100, 20, 100],
-        turbidity: 8,
-        rayleigh: 1,
-        mieCoefficient: 0.005,
-        mieDirectionalG: 0.8,
-        elevation: 2,
-        azimuth: 180
-      };
-    } else {
-      return {
-        sunPosition: [100, -20, 100],
-        turbidity: 10,
-        rayleigh: 0.5,
-        mieCoefficient: 0.005,
-        mieDirectionalG: 0.8,
-        elevation: -2,
-        azimuth: 180
-      };
-    }
-  }, [dayMode]);
 
   const particles = useMemo(() => createPrecipitation(weather), [weather]);
 
@@ -55,14 +19,6 @@ function WeatherSystem({
 
   return (
     <group name="Weather_System">
-      {/* Dynamic Sky */}
-      {dayMode && <Sky
-        distance={450000}
-        sunPosition={skyConfig.sunPosition}
-        inclination={0}
-        azimuth={0.25}
-        {...skyConfig}
-      />}
       {!dayMode && weather === 'clear' && <NightSky />}
 
       {particles && (

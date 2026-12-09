@@ -70,7 +70,7 @@ export const getCurrentHour = (isDevelopment = false) => {
   }
   // Otherwise use real time
   const now = new Date();
-  return now.getHours() + now.getMinutes() / 60;
+  return now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
 };
 
 /**

@@ -28,13 +28,15 @@ function makeDisplay() {
   function update(seconds, replay) {
     const goal = seconds >= replay.goalTime;
     const score = goal ? replay.after : replay.before;
-    const clock = Math.floor(replay.clock + Math.max(0, Math.min(seconds, replay.goalTime)));
+    const clock = replay.kick ? -2 * replay.kick + Number(goal) : Math.floor(replay.clock + Math.max(0, Math.min(seconds, replay.goalTime)));
     if (lastClock === clock && lastScore === score) return;
     lastClock = clock;
     lastScore = score;
     box(navy, 0, 0, 1200, 164);
     box(goal ? gold : '#163950', 0, 0, 228, 164);
-    label(goal ? `GOAL ${replay.minute}′` : '▶ REPLAY', 114, 40, goal ? navy : ivory);
+    const result = replay.kick ? (goal ? replay.result : replay.team === 1 ? 'ARG' : 'FRA') :
+      goal ? `GOAL ${replay.minute}′` : '▶ REPLAY';
+    label(result, 114, 40, goal ? navy : ivory);
     box('#80cdff', 259, 53, 81, 57);
     box(ivory, 259, 72, 81, 19);
     box('#e3ab3d', 294, 76, 11, 11);
@@ -44,7 +46,8 @@ function makeDisplay() {
     label('FRA', 773, 59, ivory);
     ['#3154af', ivory, '#ef4558'].forEach((color, i) => box(color, 860 + 27 * i, 53, 27, 57));
     box('#416074', 971, 35, 3, 94);
-    label(`${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`, 1085, clock >= 6000 ? 55 : 62, gold);
+    if (replay.kick) label(replay.kick === 8 && goal ? 'FINAL' : `PK ${replay.kick}/8`, 1085, 48, gold);
+    else label(`${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`, 1085, clock >= 6000 ? 55 : 62, gold);
     texture.needsUpdate = true;
   }
   return { texture, update };

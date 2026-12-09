@@ -1,6 +1,7 @@
 import React from 'react';
 
 const icons = {
+  goal: 'M2 15V5h20v10M2 10h20M7 5v8m5-8v6m5-6v8M15 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   zoom: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5M7.5 10h6m-3-3v6',
   play: 'M7 4l12 8-12 8z',
   pause: 'M8 5v14m8-14v14',

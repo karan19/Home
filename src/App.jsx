@@ -6,7 +6,7 @@ import { PlacementContext } from './components/Placement';
 import { loadLayout, layoutKey, placementOffsets } from './config/furnitureLayout';
 import { OVERVIEW } from './config/loft';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import House from './components/House';
@@ -22,7 +22,9 @@ import SceneToolbar from './components/ui/SceneToolbar';
 import SettingsPanel from './components/ui/SettingsPanel';
 import CoordinateExplorer from './components/CoordinateExplorer';
 import LoadingScreen from './components/LoadingScreen';
-import { TIME_BASED_CONFIG, isDayTime } from './config/timeBasedSettings';
+import { TIME_BASED_CONFIG, getCurrentHour } from './config/timeBasedSettings';
+import { cycleHour, previewHour, sunlight } from './config/sunlight';
+import Sunlight from './components/Sunlight';
 
 // Configure Draco decoder globally
 useGLTF.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
@@ -32,16 +34,6 @@ const getRandomNightWeather = () => {
   if (!options.length) return 'clear';
   return options[Math.floor(Math.random() * options.length)];
 };
-
-function RendererSettings({ toneMapExposure }) {
-  const { gl } = useThree();
-
-  useEffect(() => {
-    gl.toneMappingExposure = toneMapExposure;
-  }, [gl, toneMapExposure]);
-
-  return null;
-}
 
 function App() {
   const [table, setTable] = useState(null);
@@ -68,7 +60,6 @@ function App() {
   
   const [settings, setSettings] = useState({
     showGrid: showDevTools, // Keep the normal house view free of development helpers
-    dayMode: isDayTime(isDevelopment), // Auto-detect based on time
     weather: 'clear',
     enabled: true,
     masterVolume: 0.7,
@@ -127,34 +118,15 @@ function App() {
     }
   }, [exportStatus, sceneActions, modelReady]);
 
-  // Auto-update day/night mode based on time (real or simulated)
-  useEffect(() => {
-    const updateDayNight = () => {
-      const isDay = isDayTime(isDevelopment);
-      setSettings(prev => (
-        prev.dayMode === isDay ? prev : { ...prev, dayMode: isDay }
-      ));
-    };
-    
-    // Initial update
-    updateDayNight();
-    
-    // Check every minute (for real time updates)
-    const interval = setInterval(updateDayNight, 60000);
-    return () => clearInterval(interval);
-  }, [isDevelopment]);
-
-  // Force re-render when settings change (for time simulation)
-  useEffect(() => {
-    const isDay = isDayTime(isDevelopment);
-    setSettings(prev => (
-      prev.dayMode === isDay ? prev : { ...prev, dayMode: isDay }
-    ));
-  }, [settings._timeChanged, isDevelopment]);
+  const time = new URLSearchParams(window.location.search).get('time');
+  const cycle = isDevelopment && time === 'cycle';
+  const preview = cycle ? cycleHour(0) : previewHour(time);
+  const [dayMode, setDayMode] = useState(() => sunlight(preview ?? getCurrentHour(isDevelopment)).day);
 
   // Auto-update weather at night (random rain/snow)
   useEffect(() => {
-    if (!settings.dayMode && TIME_BASED_CONFIG.nightWeather.enabled) {
+    if (preview !== null) return;
+    if (!dayMode && TIME_BASED_CONFIG.nightWeather.enabled) {
       // It's night time - set random weather
       setSettings(prev => ({ ...prev, weather: getRandomNightWeather() }));
       
@@ -164,25 +136,16 @@ function App() {
       }, TIME_BASED_CONFIG.nightWeather.changeIntervalMinutes * 60 * 1000);
       
       return () => clearInterval(interval);
-    } else if (settings.dayMode) {
+    } else if (dayMode) {
       // It's day time - clear weather
       setSettings(prev => (
         prev.weather === 'clear' ? prev : { ...prev, weather: 'clear' }
       ));
     }
-  }, [settings.dayMode]);
+  }, [dayMode, preview]);
 
-  // Dynamic lighting based on day/night mode from settings
-  const eveningPreview = new URLSearchParams(window.location.search).get('time') === 'evening';
-  const dayMode = eveningPreview ? false : settings.dayMode ?? isDayTime(isDevelopment);
   const showGrid = settings.showGrid !== undefined ? settings.showGrid : showDevTools;
-  
-  const ambientIntensity = dayMode ? 0.45 : 0.18;
-  const mainLightIntensity = dayMode ? 2.0 : 0.45;
-  const secondaryLightIntensity = dayMode ? 0.65 : 0.15;
-  const hemisphereIntensity = dayMode ? 0.75 : 0.25;
-  const backgroundColor = dayMode ? '#C8B4D4' : '#202c40';
-  const toneMapExposure = dayMode ? 1.0 : 0.85;
+
 
   return (
     <HousePaletteContext.Provider value={HOUSE_PALETTES[paletteId]}>
@@ -201,7 +164,6 @@ function App() {
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: toneMapExposure,
           outputColorSpace: THREE.SRGBColorSpace
         }}
       >
@@ -210,7 +172,6 @@ function App() {
 
         <Suspense fallback={null}>
           <PlacementContext.Provider value={offsets}>
-          <RendererSettings toneMapExposure={toneMapExposure} />
           <SceneController
             controlsRef={controlsRef}
             modelRef={modelRef}
@@ -234,30 +195,8 @@ function App() {
             target={OVERVIEW.target}
           />
 
-          {/* Scene Background */}
-          <color attach="background" args={[backgroundColor]} />
-
-          {/* Lighting */}
-          <ambientLight intensity={ambientIntensity} />
-          <directionalLight
-            key={quality.shadowSize}
-            position={[-3, 12, 12]}
-            intensity={mainLightIntensity}
-            color="#fff1dd"
-            castShadow
-            shadow-mapSize-width={quality.shadowSize}
-            shadow-mapSize-height={quality.shadowSize}
-            shadow-camera-left={-10} // Tightened frustum
-            shadow-camera-right={10}
-            shadow-camera-top={10}
-            shadow-camera-bottom={-10}
-            shadow-camera-near={0.5}
-            shadow-camera-far={40}
-            shadow-bias={-0.0002}
-            shadow-normalBias={0.02}
-          />
-          <directionalLight position={[8, 5, 8]} color="#e2eaff" intensity={secondaryLightIntensity} />
-          <hemisphereLight args={['#f3f5ff', '#8d7960', hemisphereIntensity]} />
+          <Sunlight preview={preview} cycle={cycle && modelReady} shadowSize={quality.shadowSize}
+            onDayChange={setDayMode} />
 
           {/* Grid Helper */}
           {showGrid && <gridHelper args={[20, 20, 0x888888, 0xcccccc]} />}
@@ -266,6 +205,7 @@ function App() {
           <House
             dayMode={dayMode}
             interiorShadows={quality.interiorShadows}
+            contactResolution={qualityName === 'Low' ? 384 : 768}
             modelRef={modelRef}
             onModelReadyChange={handleModelReadyChange}
             onPolyCountUpdate={setPolyCount}
@@ -286,7 +226,7 @@ function App() {
           {/* Weather System - Sky, Rain, Snow */}
           <WeatherSystem 
             dayMode={dayMode}
-            weather={eveningPreview ? 'clear' : settings.weather}
+            weather={preview !== null ? 'clear' : settings.weather}
           />
 
           {/* Spatial Audio System - Ambient sounds (DISABLED - See AUDIO_SETUP_GUIDE.md) */}
@@ -310,8 +250,11 @@ function App() {
 
       {table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
         <ReplayButton icon={table.ended ? 'again' : table.paused ? 'play' : 'pause'}
-          label={table.ended ? 'Replay goal' : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
+          label={table.ended ? (table.kick ? 'Replay shootout' : 'Replay goal') : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
         <ReplayButton icon="next" label="Next goal" onClick={table.next}>Next goal</ReplayButton>
+        <ReplayButton icon="goal" label="Penalty shootout" aria-pressed={!!table.kick} onClick={table.shootout}>
+          {table.kick ? (table.ended ? table.finalScore : `PK ${table.kick}/8`) : 'Shootout'}
+        </ReplayButton>
         <span className="divider" aria-hidden="true"/>
         <ReplayButton icon={table.closeUp ? 'table' : 'zoom'} label={table.closeUp ? 'Full table' : 'Follow ball'}
           aria-pressed={table.closeUp} onClick={table.zoom}/>

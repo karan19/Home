@@ -83,7 +83,7 @@
   .table-controls button { padding:0 5px; font-size:12px; min-width:34px; gap:4px; }
 }
 .table-controls button[aria-pressed=true] { color: var(--gold); background:#314258; }
-@media(max-width:345px) {
+@media(max-width:395px) {
   .table-controls button[aria-label="Next goal"] { font-size:0; gap:0; }
 }
 

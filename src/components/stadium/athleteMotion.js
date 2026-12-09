@@ -42,7 +42,7 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
     for (let i=0;i<players.length;i++) {
       const p=players[i], rig=squads.rigs[i], state=phases[i];
       const {root,trunk,head,scale}=rig;
-      const attack=p.side===goal.side;
+      const attack=p.side===(goal.team ?? goal.side);
       const saving=p.keeper && !attack;
       const scorer=attack && p.number===goal.scorer;
       playerAt(goal,i,t,position);
@@ -73,12 +73,13 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
 
       const dive=saving?smoothstep(t,goal.diveStart,goal.diveStart+(goal.minute === 80 ? .42 : .51)):0;
       const prep=saving?windowAt(t,goal.diveStart-.76,goal.diveStart-.28,goal.diveStart,goal.diveStart+.3):0;
-      const cheer=scorer?smoothstep(t,goal.goalTime+.06,goal.goalTime+.61):0;
-      const leap=header ? .16*action : scorer ? .21*windowAt(t-goal.goalTime,.28,.57,.59,.9):0;
+      const celebrate=scorer && goal.scored!==false;
+      const cheer=celebrate?smoothstep(t,goal.goalTime+.06,goal.goalTime+.61):0;
+      const leap=header ? .16*action : celebrate ? .21*windowAt(t-goal.goalTime,.28,.57,.59,.9):0;
       const focus=saving?0:smoothstep(effectiveSpeed,.36,2.4);
       let desired=atan2(lerp(sin(toBall),dx/(hypot(dx,dz)||1),focus),
         lerp(cos(toBall),dz/(hypot(dx,dz)||1),focus));
-      if (saving) desired=p.side*PI/2;
+      if (saving) desired=-goal.side*PI/2;
       let footSign=1, reach=.37, height=.085;
       if (contact) {
         playerAt(goal,i,contact[0],boot);
@@ -172,9 +173,9 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
       }
       // The two saves contact different heights. Orient the nearest glove
       // toward the interception point, keeping the upper arm at full length.
-      if (saving && (goal.minute===108 || goal.minute===80)) {
+      if (saving && (goal.minute===108 || goal.minute===80 || goal.result==='SAVE')) {
         const rebound=goal.minute===108;
-        const targetTime=rebound?4.27:goal.goalTime-.047;
+        const targetTime=rebound?4.27:goal.goalTime-(goal.kick ? 0 : .047);
         const weight=windowAt(t-targetTime,-.22,-.03,.014,.26);
         if (weight>0) {
           const limb=rig.limbs[rebound || miniature ? 1 : 0];

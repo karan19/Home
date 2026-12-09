@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Bone, MathUtils, Matrix4, Skeleton, Vector3 } from 'three';
 import { players, rods, gripCenter, rodHeight } from '../../config/foosball';
 import { TableReplayContext } from './TableReplayContext';
+import { shootout, advanceKick } from './shootout';
 import FoosballBase from './FoosballBase';
 import FoosballPitch from './FoosballPitch';
 import ReplayScore from './ReplayScore';
@@ -113,16 +114,17 @@ export default function FinalTable() {
   function updateDock() {
     const state = playback.current;
     setTable({
+      shootout: () => playTable(shootout[0]), kick: state.goal.kick, finalScore: shootout.at(-1).after,
       paused: state.paused, ended: state.seconds == null, closeUp: state.closeUp, stop,
       zoom() {
         state.closeUp = !state.closeUp;
-        if (state.seconds == null && state.closeUp) return playTable(state.goal);
+        if (state.seconds == null && state.closeUp) return playTable(state.goal.kick ? shootout[0] : state.goal);
         if (state.closeUp) followBall(state);
         else frameTable(camera, controls, root.current.getWorldPosition(center), true);
         updateDock();
       },
       toggle() {
-        if (state.seconds == null) return playTable(state.goal);
+        if (state.seconds == null) return playTable(state.goal.kick ? shootout[0] : state.goal);
         state.paused = !state.paused;
         updateDock();
       },
@@ -132,7 +134,8 @@ export default function FinalTable() {
 
   function playTable(goal) {
     setLoaded(true);
-    Object.assign(playback.current, {goal, seconds:START, folding:null, focused:true, paused:false, dirty:true});
+    const seconds = playback.current.blend === 1 ? 0 : START;
+    Object.assign(playback.current, {goal, seconds, folding:null, focused:true, paused:false, dirty:true});
     if (controls && !playback.current.closeUp) frameTable(camera, controls, root.current.getWorldPosition(center), true);
     updateDock();
   }
@@ -199,6 +202,7 @@ export default function FinalTable() {
       if (state.folding >= state.goal.end) state.seconds = state.folding = null;
     } else if (state.seconds != null && !state.paused && squad.current) {
       state.seconds += Math.min(delta, .1);
+      if (advanceKick(state)) updateDock();
       if (state.seconds >= state.goal.end) {
         state.seconds = null;
         if (state.closeUp) {

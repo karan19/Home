@@ -83,7 +83,7 @@ export default function TableGoals({ playback }) {
     root.current.visible = size > .001;
     root.current.scale.y = size;
     const elapsed = seconds == null ? -1 : seconds - goal.goalTime - .265;
-    const active = elapsed >= 0 && elapsed < 1.2;
+    const active = goal.scored !== false && elapsed >= 0 && elapsed < 1.2;
     if (!active && !moving.current) return;
     if (active) ballAt(goal, goal.goalTime + .265, parts.hit);
     ripple(parts, goal.side, active ? elapsed : -1);

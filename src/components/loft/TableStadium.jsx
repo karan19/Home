@@ -31,7 +31,7 @@ function Tier({ playback, index }) {
       MathUtils.lerp(index ? .87 : .955, 1, amount));
     const elapsed = seconds - goal.goalTime;
     const cheer = MathUtils.smoothstep(elapsed, .02, .26) * (1 - MathUtils.smoothstep(elapsed, 1.3, 2.32));
-    crowd.update(seconds, cheer, goal.side);
+    crowd.update(seconds, cheer, goal.kick ? (goal.scored ? goal.team : -goal.team) : goal.side);
   });
 
   return <group name={index ? 'Upper_stand' : 'Lower_stand'} ref={root} visible={false}>

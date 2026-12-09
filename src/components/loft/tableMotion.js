@@ -29,7 +29,7 @@ function miniaturePlayer(goal, index, t, out) {
   playerAt(goal, index, t, out);
   out.y = 0;
   const player = players[index];
-  if (goal.touches.length === 5 && !player.keeper) {
+  if (!goal.kick && goal.touches.length === 5 && !player.keeper) {
     // Reserve a run-up lane for penalties. Spread the waiting players
     // around the arc while retaining their order and post-kick runs.
     const strike = goal.touches[1][0];
