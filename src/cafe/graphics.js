@@ -10,7 +10,18 @@ export function paint(kind) {
   function label(s,y,font,x=512,col='#ffedc3',align='center'){
     c.textAlign=align;c.fillStyle=col;c.font=font;c.fillText(s,x,y);
   }
-  if(kind==='brand'){
+  if(kind==='album'){
+    rect(0,0,w,h,'#ffe7b9');
+    c.fillStyle='#c65a34';
+    c.beginPath();c.arc(524,422,312,0,Math.PI*2);c.fill();
+    for(let i=0;i<3;i++){
+      c.fillStyle=['#ecae53','#347167','#163e37'][i];
+      c.beginPath();c.moveTo(0,900);
+      for(let x=0;x<=1024;x+=2)c.lineTo(x,490+i*80+100*Math.sin(i*3+x*.005));
+      c.lineTo(1024,900);c.fill();
+    }
+    label('S O U N D S    O F    1 9',982,'bold 47px Helvetica',512,'#163e37');
+  }else if(kind==='brand'){
     label('Chapter 19',228,'italic 204px Georgia');
     label('C O F F E E     H O U S E',329,'bold 38px Helvetica');
     for(const x of [126,777])rect(x,313,121,4,'#ffce85');

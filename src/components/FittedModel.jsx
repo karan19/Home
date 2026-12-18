@@ -3,7 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
 // Fit imported furniture to its configured footprint without changing cached assets.
-function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name }) {
+function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name, tint }) {
   const { scene } = useGLTF(modelPath);
 
   const model = useMemo(() => {
@@ -19,13 +19,28 @@ function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name }
     clone.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
     clone.traverse((object) => {
       if (object.isMesh) {
+        if (tint) {
+          const shade = material => {
+            const copy = material.clone();
+            copy.color.multiply(new THREE.Color(tint));
+            copy.roughness = .53;
+            return copy;
+          };
+          object.material = Array.isArray(object.material) ? object.material.map(shade) : shade(object.material);
+        }
         object.castShadow = true;
         object.receiveShadow = true;
       }
     });
     fitted.add(clone);
     return fitted;
-  }, [scene, modelSize, targetSize, name]);
+  }, [scene, modelSize, targetSize, name, tint]);
+
+  React.useEffect(() => () => {
+    if (tint) model.traverse(object => {
+      if (object.isMesh) [object.material].flat().forEach(material => material.dispose());
+    });
+  }, [model, tint]);
 
   // Clones share the loader's cached geometry and textures; preserve those on unmount.
   return <primitive object={model} position={[0, floorOffset, 0]} dispose={null} />;
