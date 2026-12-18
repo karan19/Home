@@ -1,3 +1,4 @@
+import { useFinishes } from '../../context/Finishes';
 import React, { useState, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
@@ -22,8 +23,10 @@ function Door({
   swingDirection = 'left', // 'left' or 'right'
   doorColor = 0x8B7355,
   handleColor = 0xC0C0C0,
+  automatic = false,
   id = 'door'
 }) {
+  const { veneer } = useFinishes();
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const doorRef = useRef();
@@ -31,17 +34,14 @@ function Door({
   const currentRotation = useRef(0);
 
   // Smooth door animation
-  useFrame(() => {
-    if (doorRef.current) {
-      // Lerp towards target rotation for smooth animation
-      currentRotation.current = THREE.MathUtils.lerp(
-        currentRotation.current,
-        targetRotation.current,
-        0.1 // Animation speed
-      );
-      
-      doorRef.current.rotation.y = currentRotation.current;
-    }
+  useFrame(({camera},delta) => {
+    if (!doorRef.current) return;
+    const p=camera.position;
+    const near=p.y<2.6 && Math.abs(p.x-position[0])<1.32 && Math.abs(p.z-position[2])<2.2;
+    const openAngle=(swingDirection==='left'?-1:1)*Math.PI/2;
+    const target=automatic ? (near ? openAngle : 0) : targetRotation.current;
+    currentRotation.current=THREE.MathUtils.damp(currentRotation.current,target,automatic?12:6,delta);
+    doorRef.current.rotation.y=currentRotation.current;
   });
 
   const handleClick = (e) => {
@@ -90,38 +90,28 @@ function Door({
             onPointerOut={handlePointerOut}
           >
             <meshStandardMaterial
+              map={veneer}
               color={isHovered ? new THREE.Color(doorColor).multiplyScalar(1.1) : doorColor}
               roughness={0.6}
               metalness={0.1}
             />
           </RoundedBox>
 
-          {/* Door handle - opposite side from hinge */}
-          <group position={[
-            swingDirection === 'left' ? -0.15 : -width + 0.15,
-            height / 2,
-            depth / 2 + 0.02
-          ]}>
-            {/* Handle base (cylinder) */}
-            <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-              <cylinderGeometry args={[0.015, 0.015, 0.12, 12]} />
-              <meshStandardMaterial
-                color={handleColor}
-                roughness={0.3}
-                metalness={0.8}
-              />
+          {[-1,1].map(side=><group key={side}
+            position={[(swingDirection==='left'?1:-1)*(width-.105),height/2,side*depth/2]}>
+            <mesh position-z={side*.012} rotation-x={Math.PI/2}>
+              <cylinderGeometry args={[.038,.038,.024,32]}/>
+              <meshStandardMaterial color={handleColor} roughness={.32} metalness={.84}/>
             </mesh>
-            
-            {/* Handle knob */}
-            <mesh position={[0.06, 0, 0]} castShadow>
-              <sphereGeometry args={[0.02, 12, 12]} />
-              <meshStandardMaterial
-                color={handleColor}
-                roughness={0.3}
-                metalness={0.8}
-              />
+            <mesh position-z={side*.038} rotation-x={Math.PI/2}>
+              <cylinderGeometry args={[.013,.013,.054,20]}/>
+              <meshStandardMaterial color={handleColor} roughness={.32} metalness={.84}/>
             </mesh>
-          </group>
+            <RoundedBox args={[.14,.024,.028]} radius={.008}
+              position={[swingDirection==='left'?-.057:.057,0,side*.065]}>
+              <meshStandardMaterial color={handleColor} roughness={.29} metalness={.84}/>
+            </RoundedBox>
+          </group>)}
 
           {/* Door panels (decorative) */}
           {[
@@ -131,7 +121,7 @@ function Door({
             <mesh key={i} position={pos}>
               <boxGeometry args={[width * 0.7, height * 0.3, 0.01]} />
               <meshStandardMaterial
-                color={new THREE.Color(doorColor).multiplyScalar(0.95)}
+                map={veneer} color={new THREE.Color(doorColor).multiplyScalar(0.95)}
                 roughness={0.7}
                 metalness={0.05}
               />

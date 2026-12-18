@@ -1,3 +1,5 @@
+import FinishesProvider from './Finishes';
+import RoomLight from './RoomLight';
 import { CENTER_X, CENTER_Z } from '../config/footprint';
 import Placement from './Placement';
 import { TVPlaybackProvider } from '../context/TVPlaybackContext';
@@ -41,6 +43,7 @@ import { OUTSIDE } from '../config/outsideCoordinates';
 const EXTERIOR_DELAY_MS = 900;
 
 function House({
+  walking,
   dayMode = false,
   interiorShadows = true,
   contactResolution = 512,
@@ -91,7 +94,7 @@ function House({
           // glass, emissive displays, and authored imported texture materials.
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           for (const material of materials) {
-            if (material?.isMeshStandardMaterial && !material.map && !material.transparent
+            if (material?.isMeshStandardMaterial && !material.map && !material.transparent && material.metalness < .25
                 && (!material.emissive || material.emissive.getHex() === 0)) {
               material.roughness = Math.max(material.roughness, 0.65);
             }
@@ -117,12 +120,12 @@ function House({
   }, []);
 
   return (
-    <ResidentProvider><TVPlaybackProvider><group ref={setGroupRef} name="House">
+    <FinishesProvider><RoomLight dayMode={dayMode}/><ResidentProvider><TVPlaybackProvider><group ref={setGroupRef} name="House">
       {/* Compound: Fence, Ground, Trees, Lights */}
       <Compound dayMode={dayMode} mailReady={allReady} />
 
       {/* Structure: Foundation, Walls, Floors, Roof */}
-      <Structure />
+      <Structure walking={walking} dayMode={dayMode} />
       {allReady && <FloorContacts house={groupRef} resolution={contactResolution} />}
       <RoofEdgeLighting active={!dayMode} />
 
@@ -155,7 +158,7 @@ function House({
       <InteriorLights active={!dayMode} shadows={interiorShadows} />
 
       {/* Interactive Elements - Doors and shared scene controls */}
-      <InteractiveElements />
+      <InteractiveElements walking={walking} />
 
       {/* Rolled Newspaper */}
       <RolledNewspaper />
@@ -170,7 +173,7 @@ function House({
           <AssetBoundary id="gym" onReady={handleAssetReady}><Gym /></AssetBoundary>
         </>
       )}
-    </group></TVPlaybackProvider></ResidentProvider>
+    </group></TVPlaybackProvider></ResidentProvider></FinishesProvider>
   );
 }
 

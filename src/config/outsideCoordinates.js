@@ -14,7 +14,7 @@ export const OUTSIDE = {
   yard: {
     position: [EXTRA_WIDTH / 2, -.3, -EXTRA_DEPTH / 2],
     size: [16 + EXTRA_WIDTH, .1, 16 + EXTRA_DEPTH],
-    lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [EAST + 3, 7]],
+    lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [EAST + .38, 7]],
   },
   mailbox: {
     position: [-1.9, -.25, 7.45],

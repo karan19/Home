@@ -1,3 +1,4 @@
+import { useFinishes } from '../../context/Finishes';
 import FinalTable from './FinalTable';
 import React from 'react';
 import { RoundedBox } from '@react-three/drei';
@@ -10,8 +11,11 @@ import { useHousePalette } from '../../context/HousePalette';
 
 const oak = '#a5835f', walnut = '#66503e', ink = '#303c38', cream = '#eee5d6';
 function Box({ position, size, color=oak, radius=.012, ...props }) {
+  const {wood, linen} = useFinishes();
+  const grain = [oak, walnut, '#b08b60'].includes(color);
+  const cloth = ['#c5cbb8','#d7d8c5'].includes(color);
   return <RoundedBox position={position} args={size} radius={Math.min(radius, ...size.map(value => value * .45))} smoothness={2} bevelSegments={2} castShadow receiveShadow {...props}>
-    <meshStandardMaterial color={color} roughness={.78}/>
+    <meshStandardMaterial map={grain ? wood : cloth ? linen : null} color={color} roughness={grain ? .45 : .82}/>
   </RoundedBox>;
 }
 function Disc({ position, radius, height, color, rotation }) {
@@ -39,12 +43,7 @@ function Artwork({ position, variant=0 }) {
 export default function CreativeLoft({ dayMode }) {
   const palette = useHousePalette();
   const centerX = EXTRA_WIDTH / 2;
-  const seams = Math.round((7.6 + EXTRA_WIDTH) / .4);
   return <group position={[0, LOFT.floor, 0]} name="Creative_Loft">
-    {/* A continuous oak floor, with quiet seams rather than noisy textures. */}
-    {Array.from({length:seams},(_,i)=><mesh key={i} position={[-3.8+i*.4,.006,CENTER_Z]} receiveShadow>
-      <boxGeometry args={[.008,.008,7.65 + EXTRA_DEPTH]}/><meshStandardMaterial color="#b8a383" roughness={1}/>
-    </mesh>)}
     <Box position={[centerX,.07,-3.73 - EXTRA_DEPTH]} size={[7.5 + EXTRA_WIDTH,.14,.06]} color={oak}/>
     <Box position={[3.73 + EXTRA_WIDTH,.07,CENTER_Z]} size={[.06,.14,7.5 + EXTRA_DEPTH]} color={oak}/>
     <Placement id="foosball">

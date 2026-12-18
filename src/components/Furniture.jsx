@@ -90,6 +90,7 @@ function Furniture({ dayMode }) {
         <Placement id="bookshelf">
           <Bookshelf dayMode={dayMode} position={LIVING_ROOM.bookshelf.position} rotation={LIVING_ROOM.bookshelf.rotation} />
         </Placement>
+        <PottedPlant position={[4.24,.1,2.32]} height={1.35} rotation={.55}/>
         <Placement id="rightWall">
           <BarcelonaCrest position={LIVING_ROOM.barcelonaCrest.position} rotation={LIVING_ROOM.barcelonaCrest.rotation} />
           <SportsMemorabilia featureName="sachin" />

@@ -1,9 +1,12 @@
+import { useFinishes } from '../../context/Finishes';
+import RepeatedMesh from '../RepeatedMesh';
 import React from 'react';
 import { useHousePalette } from '../../context/HousePalette';
 import * as THREE from 'three';
 import { OUTSIDE } from '../../config/outsideCoordinates';
 
 function Balcony({ position = [0, 3, 2] }) {
+  const {wood}=useFinishes();
   const palette = useHousePalette();
   const { materials: mat, floor, glassRailing, posts, topRail, supportBrackets } = OUTSIDE.balcony;
 
@@ -20,6 +23,9 @@ function Balcony({ position = [0, 3, 2] }) {
         />
       </mesh>
 
+      <RepeatedMesh name="Deck_Boards" args={[floor.width-.04,.012,floor.depth/11-.006]}
+        positions={Array.from({length:11},(_,i)=>[0,.006,(i-5)*floor.depth/11])}
+        material={{map:wood,color:'#b08b6c',roughness:.63}} receiveShadow/>
       {/* Glass railing - Front */}
       <mesh position={[0, glassRailing.front.positionY, glassRailing.front.positionZ]} castShadow receiveShadow>
         <boxGeometry args={[glassRailing.front.width, glassRailing.front.height, glassRailing.front.depth]} />

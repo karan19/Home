@@ -1,3 +1,4 @@
+import SoftFurnishings from './SoftFurnishings';
 import React from 'react';
 import { useGLTF } from '@react-three/drei';
 import FittedModel from '../../FittedModel';
@@ -8,6 +9,7 @@ function Sofa({ position = LIVING_ROOM.sofa.position }) {
 
   return (
     <group position={position} rotation={rotation} name="Furniture_Sofa">
+      <SoftFurnishings/>
       <FittedModel
         modelPath={modelPath}
         modelSize={modelSize}

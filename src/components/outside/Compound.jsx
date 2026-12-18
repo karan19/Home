@@ -9,10 +9,6 @@ import { EXTRA_DEPTH, EXTRA_WIDTH } from '../../config/footprint';
 
 const { yard, mailbox } = OUTSIDE;
 const [lampX, lampZ] = yard.lamps[0];
-const stripes = [-6, -4, -2, 0, 2, 4, 6].map(x => [
-  x + Math.max(x, 0) * EXTRA_WIDTH / 6, -.24, yard.position[2],
-]);
-
 function Compound({ dayMode = false, mailReady = false }) {
   // Simple toggle: ON = day (white), OFF = night (orange)
   const lightColor = '#ffe0ac';
@@ -21,23 +17,6 @@ function Compound({ dayMode = false, mailReady = false }) {
       <EveningLights active={!dayMode} />
       {/* Clickable backyard lamp post (kitchen side): Dwight Schrute audio */}
       <LampPostHotspot position={[lampX, 1.4, lampZ]} />
-      {/* GROUND PLANE - Mixed surfaces */}
-      {/* Grass areas - very light green with texture (lowered to prevent z-fighting) */}
-      <mesh position={yard.position} receiveShadow>
-        <boxGeometry args={yard.size} />
-        <meshStandardMaterial 
-          color="#9eb38b"
-          roughness={0.9} 
-          metalness={0}
-          flatShading={false}
-        />
-      </mesh>
-
-      {/* Grass texture stripes (subtle ridges) */}
-      <RepeatedMesh name="Lawn_Stripes" args={[0.5, 0.005, yard.size[2]]}
-        positions={stripes}
-        material={{color:'#91aa83',roughness:0.95}} receiveShadow />
-
       {/* Spaced stones leave the existing lawn visible between each step. */}
       <group name="Grass_Stepping_Stone_Walkway">
         {[4.45, 5.15, 5.85, 6.55, 7.25].map((z, i) => (
@@ -47,17 +26,6 @@ function Compound({ dayMode = false, mailReady = false }) {
           </RoundedBox>
         ))}
       </group>
-
-      {/* Slanted ramp to platform */}
-      <mesh 
-        position={[0, -0.05, -1]} 
-        rotation={[Math.atan(0.3 / 2), 0, 0]}
-        castShadow 
-        receiveShadow
-      >
-        <boxGeometry args={[1.5, 0.02, 2]} />
-        <meshStandardMaterial color="#CCCCCC" roughness={0.6} metalness={0} />
-      </mesh>
 
       {/* Concrete patio around house entrance (shortened to not overlap walls) */}
       <mesh position={[yard.position[0], -0.18, -1 + yard.position[2]]} receiveShadow>

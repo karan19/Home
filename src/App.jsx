@@ -1,3 +1,8 @@
+import {clearwater,beachStops} from './utils/clearwater';
+import Clearwater from './components/outside/Clearwater';
+import {aspen,aspenStops} from './utils/aspen';
+import Aspen from './components/outside/Aspen';
+import { WalkCamera, WalkPanel, startWalk } from './components/Walkthrough';
 import ReplayButton from './components/stadium/ReplayButton';
 import './components/stadium/stadium.css';
 import { TableReplayContext } from './components/loft/TableReplayContext';
@@ -9,6 +14,7 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import Neighborhood from './components/outside/Neighborhood';
 import House from './components/House';
 import { HOUSE_PALETTES, HousePaletteContext } from './context/HousePalette';
 import SceneMetrics from './components/SceneMetrics';
@@ -43,7 +49,9 @@ function App() {
     try { localStorage.setItem(layoutKey, JSON.stringify(edits)); }
     catch { /* Storage may be disabled. Layout edits still work in this tab. */ }
   }, [edits]);
-  const [navigationMode, setNavigationMode] = useState('rotate');
+  const [navigationMode, setNavigationMode] = useState(clearwater||aspen?'walk':'rotate');
+  const walking = navigationMode === 'walk';
+  const walkInput = useRef(clearwater ? startWalk(beachStops[0]) : aspen ? startWalk(aspenStops[0]) : null);
   const isDevelopment = import.meta.env.MODE === 'development';
   const showDevTools = isDevelopment && new URLSearchParams(window.location.search).get('debug') === '1';
   const [paletteId, setPaletteId] = useState(() => {
@@ -98,6 +106,14 @@ function App() {
   const handleToggleGrid = useCallback(() => {
     setSettings(prev => ({ ...prev, showGrid: !prev.showGrid }));
   }, []);
+
+  const exitWalk = useCallback(() => {
+    setNavigationMode(mode => mode === 'walk' ? 'rotate' : mode);
+  }, []);
+  useEffect(() => {
+    window.addEventListener('house-view-reset', exitWalk);
+    return () => window.removeEventListener('house-view-reset', exitWalk);
+  }, [exitWalk]);
 
   const handleResetCamera = useCallback(() => {
     sceneActions?.resetCamera();
@@ -180,6 +196,7 @@ function App() {
 
           {/* Controls */}
           <OrbitControls
+            enabled={!walking}
             makeDefault
             ref={controlsRef}
             enableDamping
@@ -195,14 +212,19 @@ function App() {
             target={OVERVIEW.target}
           />
 
-          <Sunlight preview={preview} cycle={cycle && modelReady} shadowSize={quality.shadowSize}
+          {walking && modelReady && <WalkCamera input={walkInput} house={modelRef} />}
+          <Sunlight follow={(clearwater||aspen) && walking} preview={preview} cycle={cycle && modelReady} shadowSize={quality.shadowSize}
             onDayChange={setDayMode} />
 
           {/* Grid Helper */}
           {showGrid && <gridHelper args={[20, 20, 0x888888, 0xcccccc]} />}
 
+          <Suspense fallback={null}>
+            {clearwater ? <Clearwater preview={preview} dayMode={dayMode}/> : aspen ? <Aspen dayMode={dayMode}/> : <Neighborhood walking={walking} dayMode={dayMode}/>}
+          </Suspense>
           {/* House Model */}
           <House
+            walking={walking}
             dayMode={dayMode}
             interiorShadows={quality.interiorShadows}
             contactResolution={qualityName === 'Low' ? 384 : 768}
@@ -246,9 +268,11 @@ function App() {
         </Suspense>
       </Canvas>
       </TableReplayContext.Provider>
+      {clearwater && <a href="/clearwater-credits.html" target="_blank" rel="noreferrer" style={{position:'absolute',right:10,top:10,background:'#163c47bd',borderRadius:5,color:'white',font:'11px system-ui',padding:'5px 8px',zIndex:5}}>USGS LiDAR · © OpenStreetMap contributors</a>}
+      {aspen && <a href="/aspen-credits.html" target="_blank" rel="noreferrer" style={{position:'absolute',right:10,top:10,background:'#162a27cc',borderRadius:5,color:'white',font:'11px system-ui',padding:'5px 8px',zIndex:5}}>Aspen · City of Aspen GIS / Pitkin County · Terrain credits</a>}
       <LoadingScreen sceneReady={modelReady} />
 
-      {table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
+      {walking ? <WalkPanel input={walkInput} exit={handleResetCamera} /> : table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
         <ReplayButton icon={table.ended ? 'again' : table.paused ? 'play' : 'pause'}
           label={table.ended ? (table.kick ? 'Replay shootout' : 'Replay goal') : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
         <ReplayButton icon="next" label="Next goal" onClick={table.next}>Next goal</ReplayButton>
@@ -261,10 +285,16 @@ function App() {
         <ReplayButton icon="exit" label="Return to house" onClick={()=>{table.stop();sceneActions?.resetCamera();}}/>
       </div> : <div className="house-navigation" style={{position:'absolute',bottom:14,padding:8,borderRadius:12,background:'#f4f1e8ee',color:'#3d493e',font:'12px system-ui',display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',maxWidth:'calc(100vw - 28px)'}}>
         <div role="group" aria-label="Drag action" style={{display:'flex',gap:4}}>
-          {['rotate','move'].map(mode=><button key={mode} type="button" aria-pressed={navigationMode===mode}
-            onClick={()=>setNavigationMode(mode)}
+          {['rotate','move','walk'].map(mode=><button key={mode} type="button" aria-pressed={navigationMode===mode}
+            onClick={()=>{
+              if (mode === 'walk') {
+                handleResetCamera();
+                walkInput.current = startWalk();
+              }
+              setNavigationMode(mode);
+            }}
             style={{border:'1px solid #aab3a4',borderRadius:7,padding:'7px 12px',cursor:'pointer',background:navigationMode===mode?'#425746':'transparent',color:navigationMode===mode?'white':'#354338'}}>
-            {mode==='rotate'?'Rotate':'Move'}
+            {mode==='rotate'?'Rotate':mode==='walk'?'Walk':'Move'}
           </button>)}
         </div>
         {showDevTools && <Arrange edits={edits} onChange={setEdits} />}

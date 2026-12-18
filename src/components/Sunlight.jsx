@@ -39,7 +39,7 @@ const amber = new THREE.Color('#ffb363'), midday = new THREE.Color('#fff2dd');
 const cool = new THREE.Color('#c6dafa'), dusk = new THREE.Color('#ebc6b4');
 const moon = new THREE.Vector3(-.44, .74, .51).normalize();
 
-export default function Sunlight({ preview, cycle, shadowSize, onDayChange }) {
+export default function Sunlight({ preview, cycle, shadowSize, follow=false, onDayChange }) {
   const key = useRef(), ambient = useRef(), hemisphere = useRef(), fill = useRef(), sky = useRef();
   const elapsed = useRef(0);
   const last = useRef({});
@@ -53,7 +53,16 @@ export default function Sunlight({ preview, cycle, shadowSize, onDayChange }) {
   }), []);
 
   // Change light uniforms only. Re-render the house only at dawn and dusk.
-  useFrame(({ gl }, delta) => {
+  useFrame(({ gl,camera }, delta) => {
+    const p=camera.position;
+    const outside=follow && (Math.abs(p.x)>9||Math.abs(p.z)>9);
+    const x=outside?Math.round(p.x/4)*4:CENTER_X;
+    const z=outside?Math.round(p.z/4)*4:CENTER_Z;
+    const y=outside?Math.round(p.y)+2:3.4;
+    if(target.position.x!==x||target.position.y!==y||target.position.z!==z){
+      target.position.set(x,y,z);
+      last.current.hour=null;
+    }
     if (cycle) elapsed.current += Math.min(delta, .1);
     const hour = cycle ? cycleHour(elapsed.current) : preview ?? getCurrentHour(import.meta.env.DEV);
     if (last.current.hour === hour && last.current.key === key.current) return;

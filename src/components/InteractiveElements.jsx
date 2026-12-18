@@ -8,7 +8,7 @@ import Door from './interactive/Door';
  * - Doors (front entrance)
  */
 
-function InteractiveElements() {
+function InteractiveElements({walking}) {
 
   return (
     <group name="Interactive_Elements">
@@ -16,6 +16,7 @@ function InteractiveElements() {
       
       {/* Front entrance door */}
       <Door
+        automatic={walking}
         position={[0, 0, 4]}
         rotation={[0, 0, 0]}
         width={0.9}

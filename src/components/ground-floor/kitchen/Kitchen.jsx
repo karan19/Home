@@ -1,10 +1,17 @@
+import RepeatedMesh from '../../RepeatedMesh';
+import { useFinishes } from '../../../context/Finishes';
 import React from 'react';
 import FryingPan from './FryingPan';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { KITCHEN } from '../../../config/groundFloorCoordinates';
 
+const tap = new THREE.CatmullRomCurve3([
+  [0,0,0],[0,.22,0],[0,.30,.032],[0,.33,.10],[0,.30,.173],[0,.205,.2],
+].map(point=>new THREE.Vector3(...point)));
+
 function Kitchen({ position = [0, 0, 0] }) {
+  const { stone, veneer, strip } = useFinishes();
   const { materials: mat, cabinetCenter, baseCabinets, countertop, stove, sink, faucet, toaster, backsplash, upperCabinets, rangeHood } = KITCHEN.kitchen;
 
   return (
@@ -14,34 +21,29 @@ function Kitchen({ position = [0, 0, 0] }) {
         {/* Main cabinet body */}
         <mesh position={[0, baseCabinets.body.positionY, 0]} castShadow receiveShadow>
           <boxGeometry args={[baseCabinets.body.width, baseCabinets.body.height, baseCabinets.body.depth]} />
-          <meshStandardMaterial {...mat.cabinetWhite} />
+          <meshStandardMaterial color="#b8aa98" />
         </mesh>
 
-        {/* Cabinet doors */}
-        {baseCabinets.door.xPositions.map((x, i) => (
-          <mesh key={i} position={[x, baseCabinets.door.positionY, baseCabinets.door.positionZ]} castShadow>
-            <boxGeometry args={[baseCabinets.door.width, baseCabinets.door.height, baseCabinets.door.depth]} />
-            <meshStandardMaterial {...mat.cabinetDoor} />
-          </mesh>
-        ))}
-
-        {/* Cabinet handles */}
-        {baseCabinets.handle.xPositions.map((x, i) => (
-          <React.Fragment key={i}>
-            {baseCabinets.handle.yPositions.map((y, j) => (
-              <mesh key={j} position={[x, y, baseCabinets.handle.positionZ]} castShadow>
-                <cylinderGeometry args={[baseCabinets.handle.radius, baseCabinets.handle.radius, baseCabinets.handle.height, baseCabinets.handle.segments]} />
-                <meshStandardMaterial {...mat.handle} />
-              </mesh>
-            ))}
-          </React.Fragment>
-        ))}
+        {/* Separate drawer reveals, recessed plinth and bridge pulls. */}
+        <RepeatedMesh args={[baseCabinets.door.width+.021,.337,.021]}
+          positions={baseCabinets.door.xPositions.flatMap(x=>[.355,.705].map(y=>[x,y,.31]))}
+          material={{color:'#e6decf',roughness:.44}} receiveShadow castShadow/>
+        <RepeatedMesh shape="cylinder" args={[.009,.009,.19,16]} rotation-z={Math.PI/2}
+          positions={baseCabinets.door.xPositions.flatMap(x=>[.456,.81].map(y=>[y,-x,.352]))}
+          material={{color:'#b28a57',metalness:.76,roughness:.3}} castShadow/>
+        <RepeatedMesh args={[.014,.014,.034]}
+          positions={baseCabinets.door.xPositions.flatMap(x=>[.456,.81].flatMap(y=>[-.078,.078].map(dx=>[x+dx,y,.336])))}
+          material={{color:'#a27a4f',metalness:.72,roughness:.34}}/>
+        <mesh position={[0,.14,.301]}>
+          <boxGeometry args={[baseCabinets.body.width,.08,.005]}/>
+          <meshStandardMaterial color="#443326"/>
+        </mesh>
       </group>
 
       {/* COUNTERTOP */}
       <mesh position={[cabinetCenter, countertop.positionY, 0]} castShadow receiveShadow>
         <boxGeometry args={[countertop.width, countertop.height, countertop.depth]} />
-        <meshStandardMaterial {...mat.countertop} />
+        <meshStandardMaterial map={stone} roughness={.28} />
       </mesh>
 
       {/* STOVE/COOKTOP - Clickable */}
@@ -94,61 +96,30 @@ function Kitchen({ position = [0, 0, 0] }) {
         ))}
       </group>
 
-      {/* SINK */}
-      <group name="Sink" position={[sink.positionX, sink.positionY, 0]}>
-        {/* Sink basin */}
-        <mesh position={[0, sink.basin.positionY, 0]} castShadow receiveShadow>
-          <boxGeometry args={[sink.basin.width, sink.basin.height, sink.basin.depth]} />
-          <meshStandardMaterial 
-            {...mat.sinkBasin}
-            polygonOffset={true}
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-1}
-          />
-        </mesh>
-        
-        {/* Sink interior (darker) */}
-        <mesh position={[0, sink.interior.positionY, 0]}>
-          <boxGeometry args={[sink.interior.width, sink.interior.height, sink.interior.depth]} />
-          <meshStandardMaterial 
-            {...mat.sinkInterior}
-            polygonOffset={true}
-            polygonOffsetFactor={-2}
-            polygonOffsetUnits={-2}
-          />
-        </mesh>
-
-        {/* Drain */}
-        <mesh position={[0, sink.drain.positionY, 0]}>
-          <cylinderGeometry args={[sink.drain.radius, sink.drain.radius, sink.drain.height, sink.drain.segments]} />
-          <meshStandardMaterial {...mat.drain} />
+      <group name="Sink" position={[sink.positionX, sink.positionY, .04]}>
+        <RoundedBox args={[sink.basin.width,.014,.36]} radius={.006} position-y={.004} receiveShadow>
+          <meshStandardMaterial {...mat.sinkBasin}/>
+        </RoundedBox>
+        <RoundedBox args={[sink.interior.width,.008,.33]} radius={.003} position-y={.009}>
+          <meshStandardMaterial color="#383b39" metalness={.52} roughness={.33}/>
+        </RoundedBox>
+        <mesh position-y={.014}>
+          <cylinderGeometry args={[.035,.035,.004,32]}/>
+          <meshStandardMaterial {...mat.drain}/>
         </mesh>
       </group>
-
-      {/* FAUCET */}
-      <group name="Faucet" position={[faucet.positionX, faucet.positionY, faucet.positionZ]}>
-        {/* Faucet base */}
-        <mesh position={[0, faucet.base.positionY, 0]} castShadow>
-          <cylinderGeometry args={[faucet.base.radiusTop, faucet.base.radiusBottom, faucet.base.height, faucet.base.segments]} />
-          <meshStandardMaterial {...mat.faucet} />
+      <group name="Faucet" position={[faucet.positionX,faucet.positionY,-.168]}>
+        <mesh position-y={.04} castShadow>
+          <cylinderGeometry args={[.028,.032,.08,32]}/>
+          <meshStandardMaterial {...mat.faucet}/>
         </mesh>
-
-        {/* Faucet neck (curved) */}
-        <mesh position={[0, faucet.neck.positionY, 0]} rotation={[0, 0, 0]} castShadow>
-          <cylinderGeometry args={[faucet.neck.radius, faucet.neck.radius, faucet.neck.height, faucet.neck.segments]} />
-          <meshStandardMaterial {...mat.faucet} />
+        <mesh castShadow>
+          <tubeGeometry args={[tap,48,.015,16,false]}/>
+          <meshStandardMaterial {...mat.faucet}/>
         </mesh>
-
-        {/* Faucet spout */}
-        <mesh position={[0, faucet.spout.positionY, faucet.spout.positionZ]} rotation={[faucet.spout.rotationX, 0, 0]} castShadow>
-          <cylinderGeometry args={[faucet.spout.radiusTop, faucet.spout.radiusBottom, faucet.spout.height, faucet.spout.segments]} />
-          <meshStandardMaterial {...mat.faucet} />
-        </mesh>
-
-        {/* Faucet handle */}
-        <mesh position={[faucet.handle.positionX, faucet.handle.positionY, 0]} rotation={[0, 0, faucet.handle.rotationZ]} castShadow>
-          <cylinderGeometry args={[faucet.handle.radius, faucet.handle.radius, faucet.handle.height, faucet.handle.segments]} />
-          <meshStandardMaterial {...mat.faucet} />
+        <mesh position={[.048,.064,0]} rotation-z={-1.04} castShadow>
+          <cylinderGeometry args={[.008,.012,.094,16]}/>
+          <meshStandardMaterial {...mat.faucet}/>
         </mesh>
       </group>
 
@@ -181,24 +152,28 @@ function Kitchen({ position = [0, 0, 0] }) {
       </group>
 
       {/* BACKSPLASH */}
-      <mesh position={[cabinetCenter, backsplash.positionY, backsplash.positionZ]} castShadow receiveShadow>
-        <boxGeometry args={[backsplash.width, backsplash.height, backsplash.depth]} />
-        <meshStandardMaterial {...mat.backsplash} />
+      <mesh position={[cabinetCenter, 1.237, -.218]} castShadow receiveShadow>
+        <boxGeometry args={[backsplash.width, .525, backsplash.depth]} />
+        <meshStandardMaterial map={stone} roughness={.4} emissive="#ffce8e" emissiveMap={strip} emissiveIntensity={.86} />
       </mesh>
 
+      <mesh position={[cabinetCenter,1.495,.005]}>
+        <boxGeometry args={[backsplash.width-.04,.015,.04]}/>
+        <meshStandardMaterial emissive="#ffd6a1" emissiveIntensity={2}/>
+      </mesh>
       {/* UPPER CABINETS */}
       <group name="Upper_Cabinets" position={[cabinetCenter, upperCabinets.positionY, upperCabinets.positionZ]}>
         {/* Main cabinet body */}
         <mesh castShadow receiveShadow>
           <boxGeometry args={[upperCabinets.body.width, upperCabinets.body.height, upperCabinets.body.depth]} />
-          <meshStandardMaterial {...mat.cabinetWhite} />
+          <meshStandardMaterial map={veneer} color="#785438"/>
         </mesh>
 
         {/* Cabinet doors */}
         {upperCabinets.door.xPositions.map((x, i) => (
           <mesh key={i} position={[x, 0, upperCabinets.door.positionZ]} castShadow>
-            <boxGeometry args={[upperCabinets.door.width, upperCabinets.door.height, upperCabinets.door.depth]} />
-            <meshStandardMaterial {...mat.cabinetDoor} />
+            <boxGeometry args={[upperCabinets.door.width+.022, upperCabinets.door.height+.048, upperCabinets.door.depth]} />
+            <meshStandardMaterial map={veneer} color="#c0926c" roughness={.49} />
           </mesh>
         ))}
 
@@ -206,7 +181,7 @@ function Kitchen({ position = [0, 0, 0] }) {
         {upperCabinets.handle.xPositions.map((x, i) => (
           <mesh key={i} position={[x, upperCabinets.handle.positionY, upperCabinets.handle.positionZ]} castShadow>
             <cylinderGeometry args={[upperCabinets.handle.radius, upperCabinets.handle.radius, upperCabinets.handle.height, upperCabinets.handle.segments]} />
-            <meshStandardMaterial {...mat.handle} />
+            <meshStandardMaterial color="#ac8252" metalness={.78} roughness={.31} />
           </mesh>
         ))}
       </group>
