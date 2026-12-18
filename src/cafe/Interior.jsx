@@ -1,45 +1,11 @@
-import React,{useMemo,useEffect} from 'react';
+import React,{useMemo} from 'react';
 import {SRGBColorSpace} from 'three';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
-import {RoundedBox,useTexture} from '@react-three/drei';
-import FittedModel from '../components/FittedModel';
-import {paint} from './graphics';
+import {useTexture} from '@react-three/drei';
+import {Box,Disc,Print,Prop,Plant} from '../shared/Furniture';
 
 const oak='#895334',wood='#503023',green='#17534a',brass='#d39a53',cream='#f6dfbb',ink='#252722';
 const pi=Math.PI;
-function Box({p,s,c=wood,r=0}){
-  const material=<meshStandardMaterial color={c} roughness={.63}/>;
-  return r?<RoundedBox position={p} args={s} radius={r} smoothness={2} castShadow receiveShadow>{material}</RoundedBox>
-    :<mesh position={p} castShadow receiveShadow><boxGeometry args={s}/>{material}</mesh>;
-}
-function Disc({p,r,h,c=brass,top=r}){
-  return <mesh castShadow receiveShadow position={p}><cylinderGeometry args={[top,r,h,40]}/><meshStandardMaterial color={c} metalness={c===brass?.52:0} roughness={.45}/></mesh>;
-}
-function Print({kind,p,s,rot=0,flat=false,lit=false}){
-  const map=useMemo(()=>paint(kind),[kind]);
-  useEffect(()=>()=>map.dispose(),[map]);
-  return <mesh receiveShadow position={p} rotation={[flat?-pi/2:0,rot,0]}>
-    <planeGeometry args={s}/>
-    {lit?<meshBasicMaterial map={map} transparent toneMapped={false}/>:<meshStandardMaterial map={map} roughness={.63}/>}
-  </mesh>;
-}
-function Contact({x,z,y,w,d}){
-  return <mesh position={[x,y,z]} rotation-x={-pi/2}>
-    <planeGeometry args={[w,d]}/>
-    <shaderMaterial transparent depthWrite={false}
-      vertexShader="varying vec2 st; void main(){st=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
-      fragmentShader="varying vec2 st;void main(){gl_FragColor=vec4(.13,.055,.015,.38*(1.-smoothstep(.2,1.,length(st))));}"/>
-  </mesh>;
-}
-function Prop({id,x,z,y=0,s,yaw=0,path,tint}){
-  return <group name={id} position={[x,y,z]} rotation-y={yaw}>
-    <Contact x={0} z={0} y={y===0?.011:.002} w={s[0]*1.52} d={s[2]*1.35}/>
-    <FittedModel modelPath={'/models/'+(path||'coffee-shop/'+id)+'.glb'} modelSize={s} name={id} tint={tint}/>
-  </group>;
-}
-function Plant({x,z,h=1.6,y=0}){
-  return <Prop id="plant" x={x} z={z} y={y} s={[h*.54,h,h*.54]} path="plant/plant"/>;
-}
 function Lamp({x,z}){
   return <group position={[x,0,z]}>
     <Disc p={[0,3.09,0]} h={1.12} r={.014} c={ink}/>

@@ -1,0 +1,20 @@
+.studio{position:relative;height:100dvh;width:100%;color:#172e2e;background:radial-gradient(#6557331a .7px,transparent .9px) 0 0 / 19px 19px,radial-gradient(ellipse at 50% 35%,#fffcf6,#e7e5dc)}
+.studio header{position:absolute;display:flex;align-items:center;gap:13px;top:28px;left:32px;pointer-events:none}
+.studio h1{font:700 30px/1.15 'Helvetica Neue',Arial,sans-serif;letter-spacing:-1.7px}
+.studio i{width:31px;height:24px;margin-left:4px;background:repeating-linear-gradient(90deg,#f05e24 0 8px,transparent 8px 11.5px);transform:skew(-20deg)}
+.studio nav,.studio-reset{position:absolute;background:#fffcf7f5;border:1px solid #fff;box-shadow:0 4px 22px #352a2017,0 1px 3px #352a2012;border-radius:18px}
+.studio nav{display:flex;bottom:max(26px,env(safe-area-inset-bottom));padding:5px;left:50%;transform:translateX(-50%)}
+.studio button{cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center;color:inherit;font:550 13px system-ui}
+.studio nav button{border:none;background:none;border-radius:13px;padding:13px 16px}
+.studio-reset{right:30px;top:26px;width:43px;height:43px;border-radius:50%}
+.studio button:hover{background:#eee9de}
+.studio button[aria-pressed=true]{background:#173936;color:white}
+.studio-load{white-space:nowrap;font:500 15px system-ui}
+@media(max-width:780px){
+ .studio nav{width:min(97%,570px);bottom:max(14px,env(safe-area-inset-bottom))}
+ .studio nav button{font-size:clamp(8px,2.34vw,12px);flex:1;flex-direction:column;padding:9px 2px;gap:6px}
+ .studio nav button:nth-child(2){flex:1.25}
+ .studio header{top:22px;left:20px}
+ .studio h1{font-size:24px}
+ .studio-reset{top:18px;right:18px}
+}
