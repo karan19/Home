@@ -97,3 +97,44 @@
 @media (max-height:540px) and (orientation:landscape) and (max-width:670px) {
   .table-controls button[aria-label="Next goal"] { font-size:0; gap:0; }
 }
+
+.goal-pov { border:0; padding:0; width:100vw; height:100dvh; max-width:none; max-height:none; background:#081324; }
+.runner-view { position:absolute; inset:0; touch-action:none; cursor:grab; }
+.runner-view:active { cursor:grabbing; }
+.stadium-view button[aria-pressed=true] { color:var(--gold); background:#314258; }
+.table-controls .pov-trigger { color:var(--gold); }
+@media(max-width:500px) {
+  .table-controls .pov-trigger { font-size:0; gap:0; }
+  .table-controls .pov-trigger span { font-size:11px; margin-left:4px; }
+  .table-controls button[aria-label="Next goal"] { font-size:0; gap:0; }
+}
+
+.stadium-view .open-highlights {
+  position:absolute; z-index:1; right:calc(var(--gutter) + 52px);
+  top:max(var(--gutter),env(safe-area-inset-top)); background:#0e1828e8;
+  padding:0 15px; color:var(--gold); border:1px solid #ffffff47;
+}
+.final-highlights {
+  position:absolute; inset:0; z-index:2; background:#081324;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding:12px var(--gutter);
+}
+.final-highlights video { width:100%; height:100%; object-fit:contain; background:#030914; }
+.final-highlights header,.final-highlights nav {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 0;
+}
+.final-highlights header button { color:var(--gold); }
+.final-highlights nav { justify-content:center; flex-wrap:wrap; }
+@media(max-width:520px){
+  .stadium-view .open-highlights { top:calc(var(--gutter) + 78px); right:auto; left:var(--gutter); height:32px; font-size:12px; }
+  .final-highlights nav {display:grid;grid-template-columns:1fr 1fr;font-size:11px}
+  .final-highlights header {font-size:12px}
+}
+.stadium-view .open-keeper {
+  position:absolute; z-index:1; right:calc(var(--gutter) + 188px);
+  top:max(var(--gutter),env(safe-area-inset-top)); background:#0e1828e8;
+  padding:0 14px; color:var(--gold); border:1px solid #ffffff47;
+}
+@media(max-width:660px){
+  .stadium-view .open-keeper {display:none}
+  .final-highlights header {flex-wrap:wrap}
+}

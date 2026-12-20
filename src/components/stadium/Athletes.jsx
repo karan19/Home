@@ -1,8 +1,12 @@
+import {prepareFirstPerson} from './FirstPerson';
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useGLTF } from '@react-three/drei';
+import {createPlayer} from './playerRig';
+import {personalize,numberShirt} from './playerAppearance';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTexture } from 'three';
 import { players } from '../../config/foosball.js';
-import { makeSquads } from './athleteKit.js';
+import {makeDrivers} from './playerDrivers.js';
 import { createMotion } from './athleteMotion.js';
 
 function contactMap() {
@@ -18,18 +22,43 @@ function contactMap() {
   return new CanvasTexture(canvas);
 }
 
+const models=['argentina','france','argentina-keeper','keeper'].map(name=>'/models/'+name+'.glb');
+
 export default function Athletes({playback, motion}) {
-  const squads=useMemo(makeSquads,[]);
+  const [arg,fra,argKeeper,fraKeeper]=useGLTF(models);
+  const squads=useMemo(makeDrivers,[]);
+  const lineup=useMemo(()=>players.map((player,i)=>{
+    const source=player.keeper ? (player.side===1?argKeeper:fraKeeper) : (player.side===1?arg:fra);
+    const instance=createPlayer(source.scene,squads.rigs[i],player.keeper);
+    const release=personalize(instance.skin,i,player.keeper);
+    const pov=i===motion?.eyeIndex;
+    if(pov) prepareFirstPerson(instance.skin,player.keeper);
+    const number=pov?null:numberShirt(instance.skin,player);
+    return {...instance,number,release,pov};
+  }),[arg,fra,argKeeper,fraKeeper,motion?.eyeIndex,squads]);
+  useEffect(()=>()=>lineup.forEach(p=>{
+    p.number?.dispose();
+    p.release();
+    p.dispose();
+  }),[lineup]);
   const contacts=useMemo(contactMap,[]);
   const animate=useMemo(()=>createMotion(motion),[motion]);
   const shadows=useRef();
-  useEffect(()=>()=>{squads.dispose();contacts.dispose();},[squads,contacts]);
+  useEffect(()=>()=>contacts.dispose(),[contacts]);
   useFrame(()=>{
     const {goal,seconds}=playback.current;
-    if (goal && seconds!=null) animate(squads,shadows.current,goal,seconds);
-  });
+    if (goal && seconds!=null) {
+      animate(squads,shadows.current,goal,seconds);
+      for(const player of lineup){
+        if(player.pov) player.model.visible=seconds>=0;
+        player.number?.update(goal.minute);
+        player.update();
+      }
+    }
+  },-1);
   return <group name="Footballers">
     <primitive object={squads.mesh}/>
+    {lineup.map(({model})=><primitive key={model.uuid} object={model} dispose={null}/>)}
     <instancedMesh ref={shadows} args={[undefined,undefined,players.length*3]} frustumCulled={false}>
       <planeGeometry args={[1,1]} onUpdate={geometry=>{if(!geometry.userData.flat){geometry.rotateX(-Math.PI/2);geometry.userData.flat=true;}}}/>
       <meshBasicMaterial map={contacts} transparent depthWrite={false} toneMapped={false}/>

@@ -1,7 +1,7 @@
 import { Object3D } from 'three';
 import { surfaces } from './standSurfaces.js';
 
-// A rounded, open-ended horseshoe. All three decks, the aisles and the
+// A closed bowl for pitch-level views. All three decks, the aisles and the
 // roof share these section boundaries so the corners meet the straight runs.
 function sections() {
   const bays = [];
@@ -10,11 +10,14 @@ function sections() {
       bays.push((u, radius, y) => point((bay + u) / count, radius, y));
     }
   }
-  divide(6, (u, r, y) => [-47-r, y, 48 - 76*u]);
+  divide(6, (u, r, y) => [-47-r, y, 28 - 56*u]);
   divide(3, (u, r, y) => [-47-r*Math.cos(u*Math.PI/2), y, -28-r*Math.sin(u*Math.PI/2)]);
   divide(8, (u, r, y) => [-47+94*u, y, -28-r]);
   divide(3, (u, r, y) => [47+r*Math.sin(u*Math.PI/2), y, -28-r*Math.cos(u*Math.PI/2)]);
-  divide(6, (u, r, y) => [47+r, y, -28+76*u]);
+  divide(6, (u, r, y) => [47+r, y, -28+56*u]);
+  divide(3, (u, r, y) => [47+r*Math.cos(u*Math.PI/2), y, 28+r*Math.sin(u*Math.PI/2)]);
+  divide(8, (u, r, y) => [47-94*u, y, 28+r]);
+  divide(3, (u, r, y) => [-47-r*Math.sin(u*Math.PI/2), y, 28+r*Math.cos(u*Math.PI/2)]);
   return bays;
 }
 
@@ -32,7 +35,7 @@ export function buildStands(random) {
   const fan = new Object3D();
   const bays = sections();
   bays.forEach((point, section) => {
-    const curved = section >= 6 && section < 9 || section >= 17 && section < 20;
+    const curved = [6,17,26,37].some(first=>section>=first && section<first+3);
     const segments = curved ? 6 : 1;
     function face(radius, y, height, bottom, top = bottom, from = 0, to = 1) {
       for (let i = 0; i < segments; i++) {

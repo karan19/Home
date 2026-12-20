@@ -2,8 +2,8 @@ import {CanvasTexture,SRGBColorSpace} from 'three';
 
 export function draw(kind){
   const canvas=document.createElement('canvas');
-  const w=canvas.width=kind==='city'?3072:1200;
-  const h=canvas.height=kind==='logo'?300:880;
+  const w=canvas.width=kind==='drinks'?480:kind==='city'?3072:1200;
+  const h=canvas.height=kind==='drinks'?1100:kind==="servers"?2860:kind==='logo'?300:880;
   const ctx=canvas.getContext('2d');
   let seed=3167;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -12,7 +12,49 @@ export function draw(kind){
     ctx.font='bold '+size+'px Helvetica, sans-serif';
     ctx.fillStyle=color;ctx.fillText(label,x,y);
   }
+  if(kind==='desktop'||kind==='boot'){
+    const dark='#142527',light='#e2efda';
+    rect(0,0,w,h,kind==='boot'?dark:'#88a69a');
+    if(kind==='boot'){
+      rect(470,256,260,316,light);
+      rect(492,280,216,170,dark);
+      text('•  •',550,365,62,light);
+      rect(562,404,74,10,light);
+      rect(599,498,95,13,dark);
+    }else{
+      rect(0,0,w,85,light);
+      text('◆    File    Edit    View    Special',39,61,55,dark);
+      rect(154,205,883,489,dark);
+      rect(162,213,852,450,light);
+      rect(162,302,852,7,dark);
+      text('Finder',500,281,58,dark);
+      text('Studio 19',302,502,123,dark);
+    }
+  }
   const orange='#ff6634',teal='#153f40';
+  if(kind==='drinks'){
+    rect(0,0,w,h,'#182c2d');
+    const colors=['#85bcc9','#fab357','#e4694a','#77a680','#eacd99','#809acf'];
+    for(let row=0;row<5;row++){
+      const y=220*row;
+      rect(0,y,w,5,'#f9edd0');
+      rect(0,y+186,w,25,'#455458');
+      for(let col=0;col<7;col++){
+        const x=col*68+9;
+        const fill=ctx.createLinearGradient(x,0,x+51,0);
+        fill.addColorStop(0,'#293438');
+        fill.addColorStop(.22,colors[(row*2+Math.floor(col/3))%6]);
+        fill.addColorStop(.9,colors[(row*2+Math.floor(col/3))%6]);
+        fill.addColorStop(1,'#283434');
+        rect(x+11,y+40,29,38,fill);
+        rect(x+11,y+36,29,13,'#c4d6d8');
+        ctx.beginPath();ctx.roundRect(x,y+67,51,118,13);ctx.fillStyle=fill;ctx.fill();
+        rect(x+8,y+74,4,94,'#ffffff55');
+        text('19',x+10,y+136,29);
+        rect(x+9,y+194,33,9,'#e9e5d8');
+      }
+    }
+  }
   if(kind==='city'){
     const sky=ctx.createLinearGradient(0,0,0,h);
     sky.addColorStop(0,'#8cb2c6');sky.addColorStop(.53,'#fcedd4');sky.addColorStop(1,'#f5cd95');
@@ -35,6 +77,42 @@ export function draw(kind){
       rect(0,0,47,186,orange);ctx.restore();
     }
     text('Studio 19',325,231,194);
+  }else if(kind==='servers'){
+    for(let i=0;i<13;i++){
+      const y=i*h/13;
+      ctx.save();ctx.translate(0,y);ctx.scale(1,3.5);ctx.translate(0,-y);rect(12,y+8,1176,47,i%4?'#36434b':'#68747a');
+      for(let j=0;j<8;j++){
+        const x=65+j*106;
+        rect(x,y+9,98,44,'#121b21');
+        for(let k=0;k<6;k++)rect(x+8+k*12,y+14,5,24,'#364147');
+        rect(x+81,y+15,7,7,(j+i)%4?'#5cd7ab':'#ffb559');
+      }
+      rect(950,y+12,163,38,'#111d21');
+      rect(970,y+27,18,8,'#63ffda');
+      for(const x of [19,1141])rect(x,y+10,40,42,'#aeb9b7');
+      ctx.restore();
+    }
+  }else if(kind==='architecture'){
+    rect(0,0,w,h,'#fffef8');
+    text('Event pipeline',72,116,60,teal);
+    rect(72,150,175,9,orange);
+    ctx.lineWidth=6;ctx.strokeStyle=teal;
+    ['Client','API','Queue','Worker'].forEach((label,i)=>{
+      const x=65+i*292;
+      ctx.strokeRect(x,295,187,139);
+      text(label,x+21,378,39,teal);
+      if(i<3)text('→',x+207,380,62,teal);
+    });
+    text('↓',1012,521,72,teal);
+    ctx.strokeRect(941,550,187,120);
+    text('Store',978,624,39,teal);
+    ['Retry policy','Batch size','Metrics'].forEach((s,i)=>{
+      ctx.save();ctx.translate(86+i*244,558);ctx.rotate(i===1?.048:-.06);
+      rect(0,0,206,187,['#ffda76','#99dacc','#ffa47e'][i]);
+      text(s,16,65,27,teal);
+      rect(17,96,141,5,teal);rect(17,117,96,5,teal);
+      ctx.restore();
+    });
   }else if(kind==='board'){
     rect(0,0,w,h,'#fcfaf1');text('Sprint  19',62,106,63,teal);
     ['BACKLOG','BUILD','REVIEW','SHIPPED'].forEach((s,i)=>{

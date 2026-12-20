@@ -93,7 +93,7 @@ export default function FoosballPitch({ ballRef, shadowsRef }) {
       <meshStandardMaterial map={turf} roughness={.92} />
     </mesh>
     <mesh ref={ballRef} name="Match_Ball" geometry={ball} castShadow receiveShadow>
-      <meshStandardMaterial vertexColors roughness={.56} />
+      <meshStandardMaterial vertexColors roughness={.56} emissive="#ffffff" emissiveIntensity={.22} />
     </mesh>
     <instancedMesh ref={shadowsRef} args={[undefined, undefined, players.length + 1]} frustumCulled={false}>
       <planeGeometry />

@@ -1,58 +1,62 @@
 import { MathUtils, Vector3 } from 'three';
 import { players } from '../../config/foosball.js';
-import { ballAt, playerAt, PITCH_Y, BALL_RADIUS } from './goalReplay.js';
+import { tableZoom, ballAt, playerAt, PITCH_Y, BALL_RADIUS } from './goalReplay.js';
 
-// The table tracks already spread out crowded runs and fit the goal pockets.
-// Keep a uniform scale for the skeleton so its gait and proportions survive
-// the change from the 105 m pitch to this much shorter playing surface.
-export const FIGURE_SCALE = .061;
-export const MATCH_RADIUS = .010;
-
-const airTouches = [[3, 1.86], [6, .79]];
+// Halfway between the real pitch scale and the original oversized figures.
+// Keep table coordinates fixed while scaling the rigs and their contact offsets.
+export const FIGURE_SCALE = (.061 + 1.408 / 105) / 2;
+export const MATCH_RADIUS = .006;
+export const NET_DEPTH = 1.86 * FIGURE_SCALE;
+export const GOAL_HALF = .086;
+const radius = MATCH_RADIUS / FIGURE_SCALE;
+const touchBall = new Vector3(), touchPlayer = new Vector3();
 
 function miniatureBall(goal, t, out) {
-  ballAt(goal, t, out);
-  const lift = out.y - PITCH_Y - BALL_RADIUS;
-  out.y = MATCH_RADIUS + lift;
-  // Preserve the head and volley heights of the full-size performance.
-  if (goal.minute === 81) {
-    for (const [index, height] of airTouches) {
-      const [time, , , , , recordedLift] = goal.touches[index];
-      const weight = 1 - MathUtils.smoothstep(Math.abs(t - time), 0, .55);
-      out.y += weight * (height * FIGURE_SCALE - MATCH_RADIUS - recordedLift);
+  ballAt(goal,t,out);
+  out.y += MATCH_RADIUS - PITCH_Y - BALL_RADIUS;
+  if (goal.minute===81) {
+    // The recorded loft was fitted to the wooden figures.
+    for (const [index,height] of [[3,1.86],[6,.79]]) {
+      const [time,,,,,lift]=goal.touches[index];
+      const weight=1-MathUtils.smoothstep(Math.abs(t-time),0,.55);
+      out.y+=weight*(height*FIGURE_SCALE-MATCH_RADIUS-lift);
     }
   }
+  if(Math.abs(out.x)>.704){
+    out.x=Math.sign(out.x)*(.704+(Math.abs(out.x)-.704)*(NET_DEPTH-MATCH_RADIUS)/(.704*9.8/60));
+  }
+  if(goal.kick && goal.result!=='WIDE')out.z*=goal.result==='SAVE' ? .61 : .91;
   return out.divideScalar(FIGURE_SCALE);
 }
 
-function miniaturePlayer(goal, index, t, out) {
-  playerAt(goal, index, t, out);
-  out.y = 0;
-  const player = players[index];
-  if (!goal.kick && goal.touches.length === 5 && !player.keeper) {
-    // Reserve a run-up lane for penalties. Spread the waiting players
-    // around the arc while retaining their order and post-kick runs.
-    const strike = goal.touches[1][0];
-    if (player.side === goal.side && player.number === goal.scorer) {
-      out.x -= goal.side * .082 * (1 - MathUtils.smoothstep(t, strike - 1.45, strike));
-    } else {
-      const arc = 1 - MathUtils.smoothstep(Math.abs(out.z), .01, .135);
-      const wait = 1 - .55 * MathUtils.smoothstep(t, strike, strike + 1.1);
-      out.x -= goal.side * wait * (.086 + .073 * arc + .25 * (.48 - out.x * goal.side));
-      out.z = MathUtils.clamp(out.z * 1.33, -.347, .347);
-    }
-  }
+function miniaturePlayer(goal,index,t,out){
+  playerAt(goal,index,t,out);
+  const sideline=.36-.52*FIGURE_SCALE;
+  out.z=MathUtils.clamp(out.z,-sideline,sideline);
+  out.y=0;
   out.divideScalar(FIGURE_SCALE);
-  if (goal.minute === 81 && player.side === goal.side && player.number === 10) {
-    // The wooden model had a boot-length clearance even for a header.
-    const weight = 1 - MathUtils.smoothstep(Math.abs(t - goal.touches[3][0]), 0, .48);
-    out.x -= .395 * weight;
-    out.z -= .147 * weight;
+  const player=players[index];
+  if(player.side!==(goal.team??goal.side)){
+    if(goal.kick && player.keeper)out.z*=.61;
+    return out;
+  }
+  // Blend the last step toward the ball without shrinking the run or moving
+  // a player's route between passes. Headers need much less horizontal reach.
+  for(const touch of goal.touches){
+    const [time,number]=touch;
+    if(number!==player.number || Math.abs(t-time)>=.42)continue;
+    playerAt(goal,index,time,touchPlayer);
+    miniatureBall(goal,time,touchBall);
+    touchPlayer.y=touchBall.y=0;
+    touchBall.sub(touchPlayer.divideScalar(FIGURE_SCALE));
+    const reach=goal.minute===81 && time===3.904 ? .19 : .63;
+    const weight=1-MathUtils.smoothstep(Math.abs(t-time),.04,.42);
+    out.addScaledVector(touchBall,weight*(1-reach/touchBall.length()));
   }
   return out;
 }
 
-export const tableMotion = { playerAt: miniaturePlayer, ballAt: miniatureBall, paceScale: 2.5, miniature: true };
+export const tableMotion = { playerAt: miniaturePlayer, ballAt: miniatureBall, paceScale: FIGURE_SCALE*105/1.408, ballRadius: radius };
 
 // Aim just ahead of the ball and smooth changes of possession. Limit the pan
 // near the goal so the kicker, goalkeeper and ball stay in the same shot.
@@ -61,13 +65,16 @@ const weights = [1, 2, 3, 4, 3, 2, 1];
 export function frameCloseUp(camera, target, origin, goal, time) {
   let x = 0, z = 0;
   for (let i = 0; i < weights.length; i++) {
-    ballAt(goal, time + (i - 2) * .14, sample);
+    miniatureBall(goal, time + (i - 2) * .085, sample).multiplyScalar(FIGURE_SCALE);
     x += sample.x * weights[i] / 16;
     z += sample.z * weights[i] / 16;
   }
-  if (goal.touches.length === 5) x = goal.side * .566;
-  target.set(MathUtils.clamp(x, -.6, .6), PITCH_Y + .047, z * .74);
-  const distance = Math.max(.77, .62 / camera.aspect);
+  if (goal.touches.length === 5) x = goal.side * .626;
+  target.set(MathUtils.clamp(x, -.675, .675), PITCH_Y + .012, z * .94);
+  const framing = Math.max(.58, .47 / camera.aspect);
+  // Respect OrbitControls' minimum distance while zooming the follow lens.
+  const distance = Math.max(.77, framing);
+  tableZoom(camera,distance/framing);
   // Lift the sightline above the near rail when a pass hugs the touchline.
   const rise = Math.min(1.7, distance * (.63 + .25 * MathUtils.smoothstep(target.z, .05, .24)));
   target.add(origin);

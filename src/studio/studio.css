@@ -10,7 +10,7 @@
 .studio button:hover{background:#eee9de}
 .studio button[aria-pressed=true]{background:#173936;color:white}
 .studio-load{white-space:nowrap;font:500 15px system-ui}
-@media(max-width:780px){
+@media(max-width:920px){
  .studio nav{width:min(97%,570px);bottom:max(14px,env(safe-area-inset-bottom))}
  .studio nav button{font-size:clamp(8px,2.34vw,12px);flex:1;flex-direction:column;padding:9px 2px;gap:6px}
  .studio nav button:nth-child(2){flex:1.25}
@@ -18,3 +18,7 @@
  .studio h1{font-size:24px}
  .studio-reset{top:18px;right:18px}
 }
+
+.studio header{background:#fffcf7ed;padding:8px 13px;border-radius:13px;left:19px;top:16px}
+.studio-vr{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:#141127}
+.studio-vr button{position:absolute;right:24px;top:24px;background:#fffcf7;border:0;border-radius:22px;padding:12px 21px}

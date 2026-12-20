@@ -1,3 +1,5 @@
+import {replayById} from './components/stadium/replays';
+import GoalPOV from './components/stadium/GoalPOV';
 import ReplayButton from './components/stadium/ReplayButton';
 import './components/stadium/stadium.css';
 import { TableReplayContext } from './components/loft/TableReplayContext';
@@ -36,6 +38,7 @@ const getRandomNightWeather = () => {
 };
 
 function App() {
+  const [pov,setPov]=useState(()=>replayById(new URLSearchParams(location.search).get('pov')));
   const [table, setTable] = useState(null);
   const [edits, setEdits] = useState(loadLayout);
   const offsets = React.useMemo(() => placementOffsets(edits), [edits]);
@@ -154,7 +157,7 @@ function App() {
       <Canvas
         shadows="soft"
         dpr={[1, quality.dpr]}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && !pov ? 'always' : 'never'}
         camera={{
           position: OVERVIEW.position,
           fov: 50,
@@ -248,9 +251,14 @@ function App() {
       </TableReplayContext.Provider>
       <LoadingScreen sceneReady={modelReady} />
 
+      {pov && <GoalPOV replay={pov} onClose={()=>setPov(false)}/>}
       {table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
         <ReplayButton icon={table.ended ? 'again' : table.paused ? 'play' : 'pause'}
           label={table.ended ? (table.kick ? 'Replay shootout' : 'Replay goal') : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
+        <ReplayButton className="pov-trigger" icon="eye" label={table.replay.name+" POV"} onClick={()=>{
+          if(!table.paused && !table.ended) table.toggle();
+          setPov(table.replay);
+        }}><span>{table.replay.name}</span> POV</ReplayButton>
         <ReplayButton icon="next" label="Next goal" onClick={table.next}>Next goal</ReplayButton>
         <ReplayButton icon="goal" label="Penalty shootout" aria-pressed={!!table.kick} onClick={table.shootout}>
           {table.kick ? (table.ended ? table.finalScore : `PK ${table.kick}/8`) : 'Shootout'}

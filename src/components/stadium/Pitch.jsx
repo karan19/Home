@@ -95,7 +95,7 @@ function Net({ side, map, playback }) {
   useFrame(() => {
     const { goal, seconds } = playback.current;
     const t = seconds - goal.goalTime - .105;
-    const active = goal.side === side && t >= 0 && t < 1.45;
+    const active = goal.scored !== false && goal.side === side && t >= 0 && t < 1.45;
     if (!active && !pulse.current) return;
     pulse.current = active;
     stadiumBallAt(goal, goal.goalTime + .115, hit);

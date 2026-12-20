@@ -67,3 +67,18 @@ test('the elevated pitch and stadium fit the camera below the ceiling on portrai
     assert.equal(camera.zoom, 1);
   }
 });
+
+test('the match lens keeps both goal lines and the score visible',()=>{
+  const controls={target:new Vector3(),update(){}};
+  for(const aspect of [.43,.75,1,1.54,16/9,2.16]){
+    const camera=new PerspectiveCamera(50,aspect,.1,1000);
+    frameTable(camera,controls,new Vector3(),true,true);
+    camera.updateMatrixWorld();
+    for(const x of [-.735,.735])for(const z of [-.36,.36]){
+      const p=new Vector3(x,deck,z).project(camera);
+      assert.ok(Math.abs(p.x)<.97 && Math.abs(p.y)<.94);
+    }
+    const score=new Vector3(.46,deck+.38,-.72).project(camera);
+    assert.ok(Math.abs(score.x)<.97 && score.y<.96);
+  }
+});

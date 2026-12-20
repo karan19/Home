@@ -1,6 +1,9 @@
 import React from 'react';
 
 const icons = {
+  eye: "M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  sound: "M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6M19 6q6 6 0 12",
+  mute: "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5",
   goal: 'M2 15V5h20v10M2 10h20M7 5v8m5-8v6m5-6v8M15 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   zoom: 'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5M7.5 10h6m-3-3v6',
   play: 'M7 4l12 8-12 8z',

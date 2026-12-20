@@ -1,3 +1,4 @@
+import {replayFor} from '../stadium/replays';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF, useProgress } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -114,13 +115,14 @@ export default function FinalTable() {
   function updateDock() {
     const state = playback.current;
     setTable({
+      replay: replayFor(state.goal),
       shootout: () => playTable(shootout[0]), kick: state.goal.kick, finalScore: shootout.at(-1).after,
       paused: state.paused, ended: state.seconds == null, closeUp: state.closeUp, stop,
       zoom() {
         state.closeUp = !state.closeUp;
         if (state.seconds == null && state.closeUp) return playTable(state.goal.kick ? shootout[0] : state.goal);
         if (state.closeUp) followBall(state);
-        else frameTable(camera, controls, root.current.getWorldPosition(center), true);
+        else frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
         updateDock();
       },
       toggle() {
@@ -136,7 +138,7 @@ export default function FinalTable() {
     setLoaded(true);
     const seconds = playback.current.blend === 1 ? 0 : START;
     Object.assign(playback.current, {goal, seconds, folding:null, focused:true, paused:false, dirty:true});
-    if (controls && !playback.current.closeUp) frameTable(camera, controls, root.current.getWorldPosition(center), true);
+    if (controls && !playback.current.closeUp) frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
     updateDock();
   }
 
@@ -149,6 +151,7 @@ export default function FinalTable() {
       return;
     }
     state.folding = foldTime(state.goal, state.seconds);
+    if(controls) frameTable(camera,controls,root.current.getWorldPosition(center),true);
     state.paused = false;
     state.closeUp = false;
     setTable(null);
@@ -157,7 +160,6 @@ export default function FinalTable() {
   const center = useMemo(() => new Vector3(), []);
   const aspect = useRef(camera.aspect);
   function followBall({goal, seconds}) {
-    tableZoom(camera, 1);
     frameCloseUp(camera, controls.target, deck.current.getWorldPosition(center), goal, seconds);
     controls.update();
   }
@@ -185,14 +187,14 @@ export default function FinalTable() {
       aspect.current = camera.aspect;
       if (state.focused && controls) {
         if (state.closeUp) followBall(state);
-        else frameTable(camera, controls, root.current.getWorldPosition(center), true);
+        else frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
       }
     }
     if (state.focused && controls && camera.position.distanceTo(root.current.getWorldPosition(center)) > Math.max(7, 2.5 / camera.aspect)) stop();
     if (tablePreview.current && controls && !useProgress.getState().active) {
       tablePreview.current = false;
       state.focused = true;
-      frameTable(camera, controls, root.current.getWorldPosition(center), true);
+      frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
     }
     if ((state.seconds == null || state.paused) && !state.dirty) return;
     // The first replay may still be fetching the rig. Wait for its mount
@@ -205,7 +207,7 @@ export default function FinalTable() {
       if (advanceKick(state)) updateDock();
       if (state.seconds >= state.goal.end) {
         state.seconds = null;
-        if (state.closeUp) {
+        if (state.focused && controls) {
           state.closeUp = false;
           frameTable(camera, controls, center, true);
         }
@@ -216,7 +218,7 @@ export default function FinalTable() {
     lineup.draw(state, heads.current, shadows.current, ball.current, shafts.current, toys.current, squad.current, deck.current, handle.current);
     if (state.closeUp && state.seconds != null) followBall(state);
     state.dirty = false;
-  }, -0.5);
+  }, -2);
 
   return <group ref={root} name="Lusail_2022">
     <pointLight position={[.08, 1.97, .21]} intensity={2.8} distance={1.75} color="#fff3dd" />

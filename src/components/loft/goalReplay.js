@@ -32,14 +32,15 @@ export function tableZoom(camera, zoom) {
   camera.updateProjectionMatrix();
 }
 
-export function frameTable(camera, controls, origin, expanded = false) {
+export function frameTable(camera, controls, origin, expanded = false, match = false) {
   // A wider lens on portrait screens preserves the sightline over the
   // near stand without putting the eye through the third-floor ceiling.
   const distance = expanded ? MathUtils.clamp(3.04 / camera.aspect, 1.98, 2.58)
     : Math.max(1.38, 1.96 / camera.aspect);
   const rise = Math.min(expanded ? 1.68 : 1.73, distance * .82);
   const height = expanded ? 1.145 : .95;
-  tableZoom(camera, expanded ? Math.min(1, distance * camera.aspect / 3.04) : 1);
+  // During play, frame the touchlines rather than the outer seats.
+  tableZoom(camera, match ? Math.min(distance / 1.85, distance * camera.aspect / 2.04) : expanded ? Math.min(1, distance * camera.aspect / 3.04) : 1);
   controls.target.set(origin.x, origin.y + height, origin.z);
   camera.position.set(origin.x, origin.y + height + rise, origin.z + Math.sqrt(distance ** 2 - rise ** 2));
   camera.lookAt(controls.target);

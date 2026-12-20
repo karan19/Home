@@ -1,3 +1,5 @@
+import Extras,{Robot} from "./Extras";
+import Lab,{Whiteboard} from "./Lab";
 import React,{useMemo} from 'react';
 import {DoubleSide,SRGBColorSpace} from 'three';
 import {useTexture} from '@react-three/drei';
@@ -57,8 +59,7 @@ function Meeting({cutaway}){
       <Box p={[2.45,y,y<1?-.55:0]} s={[.09,.093,y<1?3.6:4.72]} c={black}/>
     </group>)}
     </group>
-    <Box p={[-2.41,1.83,.31]} s={[.06,1.24,2.34]} c={walnut}/>
-    <Art kind="board" p={[-2.372,1.83,.31]} rot={half} s={[2.255,1.17]}/>
+    <Whiteboard/>
   </group>;
 }
 function Engineering(){
@@ -79,7 +80,7 @@ function Engineering(){
     </group>)}
   </>;
 }
-function Focus(){
+function Focus({onReplay}){
   return <>
     {[5.19,6.92].map(x=><group key={x} position={[x,0,-4.28]}>
       <Model id="pod" x={0} z={0} s={[1.42,2.48,1.54]}/>
@@ -93,7 +94,9 @@ function Focus(){
     <Box p={[7.88,1.6,-1.34]} s={[.11,1.44,2.33]} c={walnut}/>
     <Art kind="board" p={[7.82,1.6,-1.34]} s={[2.22,1.35]} rot={-half}/>
     <Box p={[5.65,.01,-1.51]} s={[3.19,.02,2.26]} c="#73867e"/>
-    <Prop y={.02} id="foosball" path="loft-foosball/foosball" x={5.71} z={-1.49} yaw={.18} s={[1.79,1.02,1.52]}/>
+    <group onClick={e=>{if(e.delta<5){e.stopPropagation();onReplay()}}}>
+      <Prop y={.02} id="foosball" path="loft-foosball/foosball" x={5.71} z={-1.49} yaw={.18} s={[1.79,1.02,1.52]}/>
+    </group>
   </>;
 }
 function Library(){
@@ -101,7 +104,7 @@ function Library(){
   const jackets=useTexture('/models/bookshelf/spines.svg');
   jackets.colorSpace=SRGBColorSpace;
   jackets.anisotropy=8;
-  return <group position={[-7.67,0,4.47]} rotation-y={half}>
+  return <group position={[-7.67,0,4.8]} rotation-y={half}>
     <Prop id="bookshelf" path="bookshelf/bookshelf" x={0} z={0} s={[1,1.8,.3]}/>
     <mesh geometry={books} castShadow receiveShadow><meshStandardMaterial map={jackets}/></mesh>
     <Plant x={.22} z={0} h={.5} y={1.8}/>
@@ -110,7 +113,7 @@ function Library(){
 function BreakRoom(){
   return <>
     <Library/>
-    <group position={[-7.42,0,1.79]} rotation-y={half}>
+    <group position={[-7.42,0,1.56]} rotation-y={half}>
       <Box p={[0,1.46,-.44]} s={[3.75,2.92,.06]} c={pine}/>
       <Print kind="brand" p={[0,2.26,-.4]} s={[2.26,.85]} lit/>
       <Prop id="counter" x={0} z={0} s={[3.52,.945,.79]}/>
@@ -149,17 +152,18 @@ function Reception({cutaway}){
       <Box p={[0,0,0]} s={[.41,.272,.018]} c="#bfc4c6"/>
     </group>
     <Plant x={1.27} z={2.1} h={.53} y={1.062}/>
-    <Plant x={-1.88} z={.64} h={1.87}/>
-    <Plant x={2.17} z={2.24} h={1.64}/>
+    {!cutaway&&<Plant x={-1.88} z={.64} h={1.87}/>}
+
     <Box p={[0,.012,3.32]} s={[2.88,.024,.93]} c={pine}/>
   </group>;
 }
-export default function Office({view}){
+export default function Office({view,onHeadset,onReplay}){
   return <group>
-    <Shell/>
+    <Shell/><Extras onHeadset={onHeadset}/>
     <Meeting cutaway={view==='Meeting'}/>
     <Engineering/>
-    <Focus/>
+    <group visible={view!=='Engineering'}><Lab/><Robot/></group>
+    <Focus onReplay={onReplay}/>
     <BreakRoom/>
     <Reception cutaway={view==='Focus'||view==='Engineering'}/>
   </group>;
