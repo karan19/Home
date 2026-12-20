@@ -6,12 +6,12 @@ import { buildTableTier } from './tableBowl';
 import { makeSupporters } from './tableSupporters';
 import { PITCH_Y, stadiumStage } from './goalReplay';
 
-function Tier({ playback, index }) {
+function Tier({ playback, quarter, index }) {
   const root = useRef();
   const { shell, signs, crowd, ribbon } = useMemo(() => {
-    const { shell, signs, seats } = buildTableTier(index);
-    return { shell, signs, crowd: makeSupporters(seats), ribbon: signs && fasciaTexture() };
-  }, [index]);
+    const { shell, signs, seats } = buildTableTier(index,quarter);
+    return { shell, signs, crowd: makeSupporters(seats,quarter), ribbon: signs && fasciaTexture() };
+  }, [index,quarter]);
   useEffect(() => () => {
     shell.dispose();
     signs?.dispose();
@@ -45,9 +45,9 @@ function Tier({ playback, index }) {
   </group>;
 }
 
-export default function TableStadium({ playback }) {
+export default function TableStadium({ quarter, playback }) {
   return <group name="Miniature_Lusail" position-y={PITCH_Y}>
-    <Tier playback={playback} index={0}/>
-    <Tier playback={playback} index={1}/>
+    <Tier quarter={quarter} playback={playback} index={0}/>
+    <Tier quarter={quarter} playback={playback} index={1}/>
   </group>;
 }

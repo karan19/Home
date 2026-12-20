@@ -38,7 +38,7 @@ function sections() {
   return bays;
 }
 
-export function buildTableTier(tier) {
+export function buildTableTier(tier,quarter=false) {
   const upper = tier === 1;
   const shell = surfaces(), signs = surfaces(), seats = [];
   const first = tierStart[tier], floor = tierFloor[tier];
@@ -72,8 +72,8 @@ export function buildTableTier(tier) {
       // National banners along the pitch perimeter.
       const home = at(.5,inner,0)[0] < 0;
       for (let i=0;i<3;i++) {
-        if (home) strip(inner-.002,.002+.006*i,inner-.002,.008+.006*i,
-          ['#68bff4','#fdfbf3','#68bff4'][i],undefined,.25,.75);
+        if (home || quarter) strip(inner-.002,.002+.006*i,inner-.002,.008+.006*i,
+          (home?['#68bff4','#fdfbf3','#68bff4']:['#254697','#fdfbf3','#cd273a'])[i],undefined,.25,.75);
         else strip(inner-.002,.002,inner-.002,.02,['#2654bb','#fffdf7','#e7414b'][i],
           undefined,.25+i/6,.25+(i+1)/6);
       }

@@ -15,7 +15,7 @@ const kicks = [
   [ 1,  3, 'GOAL', 33, .006, 2.08, .44,  1],
 ];
 
-function routes(team, slot, run, dive) {
+export function routes(team, slot, run, dive) {
   const ranks = [0, 0];
   return players.map(player => {
     const attack = player.side === team;
@@ -57,9 +57,9 @@ export const shootout = kicks.map(([team, scorer, result, v, height, run, flight
 });
 
 // Advance before the stadium starts folding. Only the last kick closes it.
-export function advanceKick(state) {
+export function advanceKick(state, sequence=shootout) {
   const { goal, seconds } = state;
-  const next = shootout[goal.kick];
+  const next = sequence[goal.kick];
   if (!next || seconds < goal.end - 1.35) return false;
   state.goal = next;
   state.seconds = 0;

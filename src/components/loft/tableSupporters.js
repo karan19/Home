@@ -115,7 +115,8 @@ const bleus = ['#2d4dab', '#20367d', '#4165cf', '#f4f6ff', '#df344d', '#172653']
 const complexions = ['#754239', '#ad684b', '#d0916d', '#e5b28a', '#f0c7a3', '#8e593f'];
 const hairstyles = ['#3a2521', '#231e1d', '#17161b', '#6a4635', '#997047', '#362621'];
 
-export function makeSupporters(seats) {
+const oranje=['#ff7514','#ff8d24','#e65e08','#f5f4ef','#ff6812','#ff5905'];
+export function makeSupporters(seats,quarter=false) {
   const geometry = spectator();
   const uniforms = { clock: {value:0}, excitement: {value:0}, side: {value:0} };
   const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, side:DoubleSide, toneMapped:false });
@@ -142,7 +143,7 @@ export function makeSupporters(seats) {
     transform.rotation.y = yaw + (random() - .5) * .42;
     transform.updateMatrix();
     object.setMatrixAt(i, transform.matrix);
-    pick(home ? albiceleste : bleus, kits);
+    pick(home ? albiceleste : quarter?oranje:bleus, kits);
     pick(complexions, skins);
     pick(hairstyles, hair);
     fans.push(random()*Math.PI*2, home ? 1 : -1, random(), random() < .072 ? 1 : 0);

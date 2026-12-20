@@ -318,3 +318,63 @@ test('stoppage time POV keeps Messi in view and tips the ball over with the left
   assert.ok(ball.x>52.5 && ball.y>2.44+.132);
   keeper.dispose();
 });
+
+import { martinezReplay, replayById, nextReplay } from '../src/components/stadium/replays.js';
+test('Martínez closes down Kolo Muani and deflects the shot with his left boot',async()=>{
+  const r=martinezReplay,g=r.goal, model=squads(), animate=createMotion(r);
+  assert.equal(replayById('martinez'),r);
+  assert.equal(nextReplay(r).id,'pk1');
+  assert.equal(g.before,g.after);
+  const keeper=createPlayer(await loadKit('argentina-keeper'),model.rigs[r.eyeIndex],true);
+  const {skin}=keeper, ball=new Vector3(), vertex=new Vector3();
+  animate(model,contacts(),g,g.goalTime);
+  keeper.update();
+  keeper.model.updateMatrixWorld(true);
+  skin.skeleton.update();
+  stadiumBallAt(g,g.goalTime,ball);
+  let nearest=Infinity;
+  for(let i=0;i<skin.geometry.attributes.position.count;i++){
+    const a=skin.geometry.attributes.position;
+    if(a.getX(i)<0 || a.getY(i)>.16)continue;
+    skin.getVertexPosition(i,vertex).applyMatrix4(skin.matrixWorld);
+    nearest=Math.min(nearest,vertex.distanceTo(ball));
+  }
+  assert.ok(Math.abs(nearest-.132)<.015,'boot to ball centre '+nearest);
+  const camera=new PerspectiveCamera();
+  for(const aspect of [.48,1,1.78]){
+    camera.aspect=aspect;
+    camera.updateProjectionMatrix();
+    for(let f=0;f<=440;f++){
+      const t=g.goalTime+(f-410)*.01;
+      runnerView(camera,g,t,{yaw:0,pitch:0});
+      camera.updateMatrixWorld();
+      stadiumBallAt(g,t,ball).project(camera);
+      assert.ok(Math.max(Math.abs(ball.x),Math.abs(ball.y),Math.abs(ball.z))<1,'lost ball at '+t);
+    }
+  }
+  assert.ok(stadiumBallAt(g,g.goalTime+.4,ball).x>-43);
+  keeper.dispose();
+});
+
+import {quarterKicks} from '../src/components/stadium/quarter.js';
+test('both quarter-final penalty saves meet the correct glove',async()=>{
+  const source=await loadKit('argentina-red-keeper');
+  for(const i of [0,2]){
+    const r=quarterKicks[i],g=r.goal,model=squads(), animate=createMotion(r);
+    const keeper=createPlayer(source,model.rigs[0],true);
+    animate(model,contacts(),g,g.goalTime);
+    keeper.update();
+    keeper.model.updateMatrixWorld(true);
+    const {skin}=keeper,vertex=new Vector3();
+    skin.skeleton.update();
+    const ball=stadiumBallAt(g,g.goalTime,new Vector3());
+    let nearest=Infinity;
+    for(let j=0;j<skin.geometry.attributes.position.count;j++){
+      if(skin.geometry.attributes.position.getX(j)*g.diveDirection<.32)continue;
+      skin.getVertexPosition(j,vertex).applyMatrix4(skin.matrixWorld);
+      nearest=Math.min(nearest,vertex.distanceTo(ball));
+    }
+    assert.ok(Math.abs(nearest-.132)<.016,"glove to ball centre "+nearest);
+    keeper.dispose();
+  }
+});

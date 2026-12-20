@@ -1,3 +1,4 @@
+import {quarterGoals,quarterKicks,quarterShirt} from '../stadium/quarter';
 import {replayFor} from '../stadium/replays';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useGLTF, useProgress } from '@react-three/drei';
@@ -14,6 +15,7 @@ import { jerseyAtlas, matchPlate } from './foosballFinish';
 import { foldTime, replayBlend, shaftScale, stadiumStage, DECK_LIFT, tableZoom, frameTable, goals, goalPicker, START, PITCH_Y, BALL_RADIUS } from './goalReplay';
 import { FIGURE_SCALE, MATCH_RADIUS, tableMotion, frameCloseUp } from './tableMotion';
 
+const nedGoals=quarterGoals.map(r=>r.goal), nedKicks=quarterKicks.map(r=>r.goal);
 const TableMatch = React.lazy(() => import('./TableMatch'));
 const { lerp, smoothstep } = MathUtils;
 
@@ -87,18 +89,26 @@ export default function FinalTable() {
   const shadows = useRef(), toys = useRef(), squad = useRef(), deck = useRef();
   const setTable = React.useContext(TableReplayContext);
   const [loaded, setLoaded] = useState(false);
-  const pickGoal = useMemo(() => goalPicker(), []);
+  const [quarter,setQuarter]=useState(false);
+  const pickFinal=useMemo(()=>goalPicker(),[]);
+  const pickQuarter=useMemo(()=>goalPicker(Math.random,nedGoals),[]);
+  const pickGoal=()=>playback.current.goal.quarter?pickQuarter():pickFinal();
   const playback = useRef({ goal: goals[0], seconds: null, folding: null, blend: 0, dirty: true, focused: false, paused: false, closeUp:false });
   const tablePreview = useRef(new URLSearchParams(window.location.search).get('view') === 'final');
   const lineup = useMemo(makeLineup, []);
   const parts = useMemo(() => ({
     ...tableParts(), head: paintedHead(scene.children[0].geometry),
-    jerseys: jerseyAtlas(), plate: matchPlate(),
+
   }), [scene]);
   useEffect(() => () => {
     Object.values(parts).forEach(part => part.dispose());
     lineup.skeleton.dispose();
   }, [parts, lineup]);
+
+  const jerseys=useMemo(()=>jerseyAtlas(quarter,quarter?quarterShirt:undefined),[quarter]);
+  useEffect(()=>()=>jerseys.dispose(),[jerseys]);
+  const plate=useMemo(()=>matchPlate(quarter),[quarter]);
+  useEffect(()=>()=>plate.dispose(),[plate]);
 
   function stop() {
     if (playback.current.focused) tableZoom(camera, 1);
@@ -114,19 +124,22 @@ export default function FinalTable() {
 
   function updateDock() {
     const state = playback.current;
+    const kicks=state.goal.quarter?nedKicks:shootout;
     setTable({
+      quarter:!!state.goal.quarter,total:kicks.length,
+      switchMatch:ned=>playTable(ned?nedGoals[0]:goals[0]),
       replay: replayFor(state.goal),
-      shootout: () => playTable(shootout[0]), kick: state.goal.kick, finalScore: shootout.at(-1).after,
+      shootout: () => playTable(kicks[0]), kick: state.goal.kick, finalScore: kicks.at(-1).after,
       paused: state.paused, ended: state.seconds == null, closeUp: state.closeUp, stop,
       zoom() {
         state.closeUp = !state.closeUp;
-        if (state.seconds == null && state.closeUp) return playTable(state.goal.kick ? shootout[0] : state.goal);
+        if (state.seconds == null && state.closeUp) return playTable(state.goal.kick ? kicks[0] : state.goal);
         if (state.closeUp) followBall(state);
         else frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
         updateDock();
       },
       toggle() {
-        if (state.seconds == null) return playTable(state.goal.kick ? shootout[0] : state.goal);
+        if (state.seconds == null) return playTable(state.goal.kick ? kicks[0] : state.goal);
         state.paused = !state.paused;
         updateDock();
       },
@@ -136,6 +149,7 @@ export default function FinalTable() {
 
   function playTable(goal) {
     setLoaded(true);
+    setQuarter(!!goal.quarter);
     const seconds = playback.current.blend === 1 ? 0 : START;
     Object.assign(playback.current, {goal, seconds, folding:null, focused:true, paused:false, dirty:true});
     if (controls && !playback.current.closeUp) frameTable(camera, controls, root.current.getWorldPosition(center), true, playback.current.seconds!=null);
@@ -204,7 +218,7 @@ export default function FinalTable() {
       if (state.folding >= state.goal.end) state.seconds = state.folding = null;
     } else if (state.seconds != null && !state.paused && squad.current) {
       state.seconds += Math.min(delta, .1);
-      if (advanceKick(state)) updateDock();
+      if (advanceKick(state,state.goal.quarter?nedKicks:shootout)) updateDock();
       if (state.seconds >= state.goal.end) {
         state.seconds = null;
         if (state.focused && controls) {
@@ -226,7 +240,7 @@ export default function FinalTable() {
     <group ref={deck} name="Rising_pitch">
       <FoosballPitch ballRef={ball} shadowsRef={shadows} />
       {loaded && <Suspense fallback={null}>
-        <TableMatch playback={playback} squadRef={squad} />
+        <TableMatch quarter={quarter} playback={playback} squadRef={squad} />
       </Suspense>}
       <ReplayScore playback={playback} />
     </group>
@@ -247,7 +261,7 @@ export default function FinalTable() {
         <meshStandardMaterial vertexColors roughness={.53}/>
       </skinnedMesh>
       <skinnedMesh geometry={parts.shirts} skeleton={lineup.skeleton} frustumCulled={false}>
-        <meshStandardMaterial map={parts.jerseys} emissiveMap={parts.jerseys} emissive="white" emissiveIntensity={.35} roughness={.58}/>
+        <meshStandardMaterial map={jerseys} emissiveMap={jerseys} emissive="white" emissiveIntensity={.35} roughness={.58}/>
       </skinnedMesh>
       <instancedMesh ref={heads} args={[parts.head, undefined, players.length]} frustumCulled={false} name="Carved_Players">
         <meshStandardMaterial vertexColors roughness={.64}/>
@@ -255,7 +269,7 @@ export default function FinalTable() {
     </group>
     {[-1, 1].map(side => <mesh key={side} position={[0, .934, side * .4455]} rotation-y={side < 0 ? Math.PI : 0}>
       <planeGeometry args={[.42, .045]}/>
-      <meshStandardMaterial map={parts.plate} emissiveMap={parts.plate} emissive="white" emissiveIntensity={.45} roughness={.48}/>
+      <meshStandardMaterial map={plate} emissiveMap={plate} emissive="white" emissiveIntensity={.45} roughness={.48}/>
     </mesh>)}
     <group name="Stadium_toggle" ref={handle} position={[rods[0].x, rodHeight, gripCenter]}>
       <mesh geometry={parts.handle}>

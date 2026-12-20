@@ -112,10 +112,10 @@ export function makeTurf() {
   });
 }
 
-export function makeAdvertising() {
+export function makeAdvertising(quarter=false) {
   const texture = canvas(3072, 128, ctx => {
     const colors = ['#721538', '#172644', '#007e88', '#61112f'];
-    const slogans = ['LUSAIL', 'ARGENTINA', 'FINAL   2022', 'FRANCE'];
+    const slogans = ['LUSAIL', 'ARGENTINA', quarter?'QUARTER-FINAL':'FINAL   2022', quarter?'NETHERLANDS':'FRANCE'];
     for (let i = 0; i < 4; i++) {
       ctx.save();
       ctx.translate(i * 768, 0);

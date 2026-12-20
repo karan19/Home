@@ -7,15 +7,15 @@ import {
 import { buildStands } from './standsGeometry.js';
 import { crowdTexture, fasciaTexture, lightTexture } from './standsTextures.js';
 
-function stadium() {
+function stadium(quarter) {
   // Stable seats and colours on re-entry and across camera changes.
   let seed = 2022;
   const random = () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const { shell, fascia, lamps, matrices, shades, atlas } = buildStands(random);
-  const supporters = crowdTexture(random);
+  const { shell, fascia, lamps, matrices, shades, atlas } = buildStands(random,quarter);
+  const supporters = crowdTexture(random,quarter);
   const panel = fasciaTexture();
   const halo = lightTexture();
   const time = { value: 0 };
@@ -47,8 +47,8 @@ function stadium() {
   };
 }
 
-export default function Stands() {
-  const bowl = useMemo(stadium, []);
+export default function Stands({quarter}) {
+  const bowl = useMemo(()=>stadium(quarter), [quarter]);
   useEffect(() => () => bowl.dispose(), [bowl]);
   useFrame((_, delta) => { bowl.time.value += delta; });
   return <group name="Grandstands">

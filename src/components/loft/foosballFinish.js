@@ -30,17 +30,18 @@ export function shirtAt({ team, number }, minute) {
 }
 
 // Reuse one texture across replays. Each cell covers both chest and back.
-export function jerseyAtlas() {
-  return paint(1024, 512, ctx => drawShirts(ctx, 0));
+export function jerseyAtlas(quarter=false,shirt=shirtAt) {
+  return paint(1024, 512, ctx => drawShirts(ctx, 0,quarter,shirt));
 }
 
-function drawShirts(ctx, minute) {
+function drawShirts(ctx, minute,quarter,shirt) {
   players.forEach((player, index) => {
     const argentina = player.side === 1;
     const ink = player.keeper ? '#172238' : argentina ? '#0a2039' : '#ffdd91';
     ctx.save();
     ctx.translate((index % 8) * 128, Math.floor(index / 8) * 128);
-    ctx.fillStyle = kit(player);
+    ctx.fillStyle = quarter && player.keeper?(argentina?'#c82034':'#96ed24'):
+      quarter && !argentina?'#fa6911':kit(player);
     ctx.fillRect(0, 0, 128, 128);
     if (argentina && !player.keeper) {
       ctx.fillStyle = '#fffdf7';
@@ -52,13 +53,13 @@ function drawShirts(ctx, minute) {
     ctx.fill();
     ctx.textAlign = 'center';
     ctx.font = '900 78px Arial, sans-serif';
-    ctx.fillText(String(shirtAt(player, minute)), 64, 95, 95);
+    ctx.fillText(String(shirt(player, minute)), 64, 95, 95);
     ctx.fillRect(0, 116, 128, 4);
     ctx.restore();
   });
 }
 
-export function matchPlate() {
+export function matchPlate(quarter=false) {
   return paint(1536, 164, ctx => {
     ctx.fillStyle = '#10252c';
     ctx.fillRect(0, 0, 1536, 164);
@@ -73,15 +74,16 @@ export function matchPlate() {
     ctx.beginPath(); ctx.arc(110, 82, 10, 0, Math.PI * 2); ctx.fill();
     ['#2354a1', 'white', '#ee4746'].forEach((color, i) => {
       ctx.fillStyle = color;
-      ctx.fillRect(1366 + i * 40, 43, 40, 78);
+      if(quarter)ctx.fillRect(1366,43+(2-i)*26,120,26);
+      else ctx.fillRect(1366 + i * 40, 43, 40, 78);
     });
     ctx.fillStyle = '#fff4d6';
     ctx.font = 'bold 86px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ARG', 292, 113);
-    ctx.fillText('FRA', 1244, 113);
+    ctx.fillText(quarter?'NED':'FRA', 1244, 113);
     ctx.fillStyle = '#ecc990';
     ctx.font = 'bold 60px Georgia, serif';
-    ctx.fillText('LUSAIL   •   FINAL   •   2022', 768, 104, 680);
+    ctx.fillText(quarter?'LUSAIL   •   QUARTER-FINAL   •   2022':'LUSAIL   •   FINAL   •   2022', 768, 104, 680);
   });
 }

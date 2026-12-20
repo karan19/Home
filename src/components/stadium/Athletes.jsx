@@ -1,3 +1,4 @@
+import {quarterShirt} from './quarter';
 import {prepareFirstPerson} from './FirstPerson';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
@@ -24,18 +25,19 @@ function contactMap() {
 
 const models=['argentina','france','argentina-keeper','keeper'].map(name=>'/models/'+name+'.glb');
 
-export default function Athletes({playback, motion}) {
-  const [arg,fra,argKeeper,fraKeeper]=useGLTF(models);
+const quarterModels=['argentina','netherlands','argentina-red-keeper','netherlands-keeper'].map(name=>'/models/'+name+'.glb');
+export default function Athletes({playback, motion, quarter=!!motion?.goal?.quarter}) {
+  const [arg,fra,argKeeper,fraKeeper]=useGLTF(quarter?quarterModels:models);
   const squads=useMemo(makeDrivers,[]);
   const lineup=useMemo(()=>players.map((player,i)=>{
     const source=player.keeper ? (player.side===1?argKeeper:fraKeeper) : (player.side===1?arg:fra);
     const instance=createPlayer(source.scene,squads.rigs[i],player.keeper);
     const release=personalize(instance.skin,i,player.keeper);
     const pov=i===motion?.eyeIndex;
-    if(pov) prepareFirstPerson(instance.skin,player.keeper);
-    const number=pov?null:numberShirt(instance.skin,player);
+    if(pov) prepareFirstPerson(instance.skin,player.keeper,motion.id==="martinez",quarter && player.keeper?motion.goal.diveDirection:0);
+    const number=pov?null:numberShirt(instance.skin,player,quarter?quarterShirt:undefined);
     return {...instance,number,release,pov};
-  }),[arg,fra,argKeeper,fraKeeper,motion?.eyeIndex,squads]);
+  }),[arg,fra,argKeeper,fraKeeper,motion?.eyeIndex,motion?.goal?.diveDirection,quarter,squads]);
   useEffect(()=>()=>lineup.forEach(p=>{
     p.number?.dispose();
     p.release();

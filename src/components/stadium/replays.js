@@ -1,3 +1,4 @@
+import { lastSave } from './martinez.js';
 import { stoppage } from './lloris.js';
 import { players } from '../../config/foosball.js';
 import { goals } from '../loft/finalEvents.js';
@@ -23,8 +24,20 @@ export const replays = [...goals,...shootout].map(goal=>{
 export const llorisReplay={id:'lloris',goal:stoppage,name:'Lloris',number:1,
   eyeIndex:players.findIndex(p=>p.keeper && p.team==='FRA'),audio:'/audio/final-lloris.mp3',
   strike:stoppage.touches.at(-4)[0],start:0,end:stoppage.end};
-export const replayById=id=>id==='lloris'?llorisReplay:replays.find(r=>r.id===(id==='11'?'36':id));
-export const replayFor=goal=>goal.keeperView?llorisReplay:replayById(goal.kick?'pk'+goal.kick:String(goal.minute));
-export const nextReplay=r=>r===llorisReplay?replayById("108"):replays[(replays.indexOf(r)+1)%replays.length];
-export const footSignFor=goal=>goal.kick ? ([2,4].includes(goal.kick)?1:-1) :
-  (goal.keeperView || goal.minute===23 || goal.minute===108 ? 1 : -1);
+export const martinezReplay={id:'martinez',goal:lastSave,name:'Martínez',number:23,
+  eyeIndex:players.findIndex(p=>p.keeper && p.team==='ARG'),audio:null,
+  strike:lastSave.touches.at(-4)[0],start:0,end:lastSave.end};
+export const replayById=id=>matchReplays.find(r=>r.id===(id==='11'?'36':id));
+export const replayFor=goal=>goal.quarter?replayById(goal.id):goal===lastSave?martinezReplay:goal.keeperView?llorisReplay:replayById(goal.kick?'pk'+goal.kick:String(goal.minute));
+export const nextReplay=r=>r.goal.quarter?nextQuarter(r):r===martinezReplay?replayById('pk1'):r===llorisReplay?replayById("108"):replays[(replays.indexOf(r)+1)%replays.length];
+export const footSignFor=goal=>goal.quarter?(goal.left?1:-1):goal.kick ? ([2,4].includes(goal.kick)?1:-1) :
+  (goal===stoppage || goal.minute===23 || goal.minute===108 ? 1 : -1);
+
+import {quarterReplays,quarterKicks,quarterPlays} from './quarter.js';
+export const matchReplays=[...replays,llorisReplay,martinezReplay,...quarterReplays];
+function nextQuarter(r){
+  const {kick,keeperView,minute}=r.goal;
+  if(keeperView)return replayById(kick===1?'ned-save3':'ned-pk4');
+  if(kick)return quarterKicks[kick%quarterKicks.length];
+  return quarterPlays[quarterPlays.findIndex(p=>p.goal.minute===minute)+1]??quarterKicks[0];
+}

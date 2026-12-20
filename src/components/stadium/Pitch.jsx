@@ -45,6 +45,19 @@ function fittings() {
     for (const y of [.025, 2.47]) add(new T.BoxGeometry(.04, .036, 7.46), '#dce9ef', x + 2.1*s, y, 0);
   }
 
+  // Two technical areas just beyond the touchline.
+  for(const side of ends){
+    const x=side*10;
+    add(new T.BoxGeometry(10,.12,1.65),'#1c2c42',x,.06,36.85);
+    add(new T.BoxGeometry(10,.09,1.9),'#6b1931',x,2.22,36.85);
+    for(const dx of [-4.92,4.92])
+      add(new T.BoxGeometry(.08,2.16,.08),'#c3c9cb',x+dx,1.1,37.44);
+    for(let i=0;i<12;i++){
+      const seat=x+(i-5.5)*.8;
+      add(new T.BoxGeometry(.7,.16,.65),'#324966',seat,.52,36.9);
+      add(new T.BoxGeometry(.7,.94,.14).rotateX(.12),'#481627',seat,.99,37.23);
+    }
+  }
   const rim = [[-53,-38], [53,-38], [56,-35], [56,35], [53,38], [-53,38], [-56,35], [-56,-35]];
   rim.forEach(([x,z], i) => {
     const [u,v] = rim[(i+1) % rim.length];
@@ -120,10 +133,12 @@ function Net({ side, map, playback }) {
   </mesh>;
 }
 
-export default function Pitch({ playback }) {
+export default function Pitch({ playback, quarter }) {
   const parts = useMemo(() => ({
-    ...fittings(), turf: makeTurf(), ads: makeAdvertising(), net: makeNetMap(),
+    ...fittings(), turf: makeTurf(),  net: makeNetMap(),
   }), []);
+  const ads=useMemo(()=>makeAdvertising(quarter),[quarter]);
+  useEffect(()=>()=>ads.dispose(),[ads]);
   useEffect(() => () => Object.values(parts).forEach(part => part.dispose()), [parts]);
   return <group name="Lusail_Pitch">
     <mesh rotation-x={-Math.PI / 2}>
@@ -134,7 +149,7 @@ export default function Pitch({ playback }) {
       <meshStandardMaterial vertexColors roughness={.65} side={T.DoubleSide} />
     </mesh>
     <mesh geometry={parts.ribbon}>
-      <meshBasicMaterial map={parts.ads} toneMapped={false} />
+      <meshBasicMaterial map={ads} toneMapped={false} />
     </mesh>
     {ends.map(side => <Net key={side} side={side} playback={playback} map={parts.net} />)}
   </group>;

@@ -20,7 +20,7 @@ export default function GoalPOV({onClose,replay=replayById("36")}){
     window.addEventListener('keydown',escape,true);
     return ()=>window.removeEventListener('keydown',escape,true);
   },[onClose]);
-  return <dialog className="goal-pov" ref={dialog} aria-label="World Cup final first-person replay" onCancel={onClose}>
+  return <dialog className="goal-pov" ref={dialog} aria-label="World Cup first-person replay" onCancel={onClose}>
 
       <Suspense fallback={<div className="stadium-view">Entering Lusail…</div>}>
         <Stadium initial={replay} visible={visible} onClose={onClose}/>

@@ -1,3 +1,4 @@
+import { lastSave, splitBlock } from './martinez.js';
 import {highSave} from './lloris.js';
 import {fieldPose,keeperPose} from './mocap.js';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
@@ -68,7 +69,7 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
         }
       }
       const since=contact?t-contact[0]:1;
-      const header=contact && goal.minute===81 && contact[0]===3.904;
+      const header=contact && ((goal.minute===81 && contact[0]===3.904) || (goal.header && goal.touches.at(-4)===contact));
       const volley=contact && goal.minute===81 && contact[0]===6.427;
       const shot=contact && goal.touches.at(-4)===contact;
       const control=contact && goal.touches[goal.touches.indexOf(contact)+1]?.[1]===p.number;
@@ -211,7 +212,7 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
         }
       }
       if(saving) keeperPose(rig,elapsed,lowSide,goal.diveDirection,goal.minute===80?.42:.51);
-      else if(!p.keeper) fieldPose(rig,state,speed*paceScale,action,shot,since,footSign,cheer);
+      else if(!p.keeper) fieldPose(rig,state,speed*paceScale,action,shot && !header,since,footSign,cheer);
       if(rush){
         // Reach across with the leading glove while the other arm balances
         // the block. Keep tracking the shot through the turn.
@@ -235,13 +236,14 @@ export function createMotion({playerAt=stadiumPlayerAt, ballAt=stadiumBallAt, pa
       }
       // The two saves contact different heights. Orient the nearest glove
       // toward the interception point, keeping the upper arm at full length.
-      if (saving && goal.keeperView) highSave(rig,t);
+      if (saving && goal===lastSave) splitBlock(rig,t);
+      else if (saving && goal.keeperView && !goal.quarter) highSave(rig,t);
       else if (saving && (goal.minute===108 || goal.minute===80 || goal.result==='SAVE')) {
         const rebound=goal.minute===108;
         const targetTime=rebound?4.27:goal.goalTime-(goal.kick ? 0 : .047);
         const weight=windowAt(t-targetTime,-.22,-.03,.014,.26);
         if (weight>0) {
-          const limb=rig.limbs[rebound ? 1 : 0];
+          const limb=rig.limbs[rebound || (goal.quarter && goal.diveDirection>0) ? 1 : 0];
           ballAt(goal,targetTime,toGlove);
           toGlove.applyMatrix4(squads.mesh.matrixWorld);
           trunk.worldToLocal(toGlove).sub(limb.arm.position).normalize();

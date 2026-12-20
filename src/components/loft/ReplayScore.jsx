@@ -24,17 +24,19 @@ function makeDisplay() {
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x, 86);
   };
-  let lastClock, lastScore;
+  let lastClock, lastScore, lastMatch;
   function update(seconds, replay) {
     const goal = seconds >= replay.goalTime;
     const score = goal ? replay.after : replay.before;
     const clock = replay.kick ? -2 * replay.kick + Number(goal) : Math.floor(replay.clock + Math.max(0, Math.min(seconds, replay.goalTime)));
-    if (lastClock === clock && lastScore === score) return;
+    const opponent=replay.quarter?'NED':'FRA', total=replay.quarter?10:8;
+    if (lastClock === clock && lastScore === score && lastMatch===opponent) return;
+    lastMatch=opponent;
     lastClock = clock;
     lastScore = score;
     box(navy, 0, 0, 1200, 164);
     box(goal ? gold : '#163950', 0, 0, 228, 164);
-    const result = replay.kick ? (goal ? replay.result : replay.team === 1 ? 'ARG' : 'FRA') :
+    const result = replay.kick ? (goal ? replay.result : replay.team === 1 ? 'ARG' : opponent) :
       goal ? `GOAL ${replay.minute}′` : '▶ REPLAY';
     label(result, 114, 40, goal ? navy : ivory);
     box('#80cdff', 259, 53, 81, 57);
@@ -43,10 +45,11 @@ function makeDisplay() {
     label('ARG', 427, 59, ivory);
     box(gold, 515, 0, 170, 164);
     label(score, 600, 80, navy);
-    label('FRA', 773, 59, ivory);
-    ['#3154af', ivory, '#ef4558'].forEach((color, i) => box(color, 860 + 27 * i, 53, 27, 57));
+    label(opponent, 773, 59, ivory);
+    if(replay.quarter)['#c73032',ivory,'#3154af'].forEach((color,i)=>box(color,860,53+19*i,81,19));
+    else ['#3154af', ivory, '#ef4558'].forEach((color, i) => box(color, 860 + 27 * i, 53, 27, 57));
     box('#416074', 971, 35, 3, 94);
-    if (replay.kick) label(replay.kick === 8 && goal ? 'FINAL' : `PK ${replay.kick}/8`, 1085, 48, gold);
+    if (replay.kick) label(replay.kick === total && goal ? 'FINAL' : `PK ${replay.kick}/${total}`, 1085, 48, gold);
     else label(`${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`, 1085, clock >= 6000 ? 55 : 62, gold);
     texture.needsUpdate = true;
   }

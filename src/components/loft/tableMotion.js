@@ -1,3 +1,4 @@
+import {stadiumBallAt} from '../stadium/stadiumBall.js';
 import { MathUtils, Vector3 } from 'three';
 import { players } from '../../config/foosball.js';
 import { tableZoom, ballAt, playerAt, PITCH_Y, BALL_RADIUS } from './goalReplay.js';
@@ -11,7 +12,25 @@ export const GOAL_HALF = .086;
 const radius = MATCH_RADIUS / FIGURE_SCALE;
 const touchBall = new Vector3(), touchPlayer = new Vector3();
 
+// The table goal is wider relative to its pitch. Expand the central
+// lane while keeping both touchlines fixed, independently of ball motion.
+function tableWidth(z){
+  const distance=Math.abs(z);
+  const scaled=distance<3.66?distance*GOAL_HALF/3.66:
+    GOAL_HALF+(distance-3.66)*(.36-GOAL_HALF)/(34-3.66);
+  return Math.sign(z)*scaled;
+}
+
 function miniatureBall(goal, t, out) {
+  if(goal.quarter){
+    stadiumBallAt(goal,t,out);
+    out.z=tableWidth(out.z);
+    out.x=Math.sign(out.x)*(Math.min(52.5,Math.abs(out.x))*.704/52.5+Math.max(0,Math.abs(out.x)-52.5)*FIGURE_SCALE);
+    out.y=Math.max(radius,out.y);
+    out.x/=FIGURE_SCALE;
+    out.z/=FIGURE_SCALE;
+    return out;
+  }
   ballAt(goal,t,out);
   out.y += MATCH_RADIUS - PITCH_Y - BALL_RADIUS;
   if (goal.minute===81) {
@@ -31,13 +50,16 @@ function miniatureBall(goal, t, out) {
 
 function miniaturePlayer(goal,index,t,out){
   playerAt(goal,index,t,out);
+  if(goal.quarter){
+    out.z=tableWidth(out.z*34/.36);
+  }
   const sideline=.36-.52*FIGURE_SCALE;
   out.z=MathUtils.clamp(out.z,-sideline,sideline);
   out.y=0;
   out.divideScalar(FIGURE_SCALE);
   const player=players[index];
   if(player.side!==(goal.team??goal.side)){
-    if(goal.kick && player.keeper)out.z*=.61;
+    if(goal.kick && player.keeper && !goal.quarter)out.z*=.61;
     return out;
   }
   // Blend the last step toward the ball without shrinking the run or moving
@@ -46,10 +68,11 @@ function miniaturePlayer(goal,index,t,out){
     const [time,number]=touch;
     if(number!==player.number || Math.abs(t-time)>=.42)continue;
     playerAt(goal,index,time,touchPlayer);
+    if(goal.quarter)touchPlayer.z=tableWidth(touchPlayer.z*34/.36);
     miniatureBall(goal,time,touchBall);
     touchPlayer.y=touchBall.y=0;
     touchBall.sub(touchPlayer.divideScalar(FIGURE_SCALE));
-    const reach=goal.minute===81 && time===3.904 ? .19 : .63;
+    const reach=(goal.minute===81 && time===3.904)||(goal.header && goal.touches.at(-4)===touch) ? .19 : .63;
     const weight=1-MathUtils.smoothstep(Math.abs(t-time),.04,.42);
     out.addScaledVector(touchBall,weight*(1-reach/touchBall.length()));
   }

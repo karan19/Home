@@ -13,7 +13,7 @@ function paint(width, height, draw) {
 
 // Each supporter occupies one cell. The left half of the atlas favours
 // sky blue and white, the right half favours the tricolour.
-export function crowdTexture(random) {
+export function crowdTexture(random,quarter=false) {
   return paint(1024, 1024, ctx => {
     const pick = array => array[Math.floor(random() * array.length)];
     const oval = (x, y, rx, ry, color) => {
@@ -36,7 +36,7 @@ export function crowdTexture(random) {
       ctx.save();
       ctx.translate((cell % 8) * 128 + 64, Math.floor(cell / 8) * 128);
       const blue = cell % 8 < 4;
-      const team = blue ? ['#79ccf6', '#eff9ff', '#76bcec'] : ['#23408e', '#f0f3f9', '#ce344b'];
+      const team = blue ? ['#79ccf6', '#eff9ff', '#76bcec'] : quarter?['#ff6715','#ff9131','#ff5806']:['#23408e', '#f0f3f9', '#ce344b'];
       const skin = pick(['#cc8b67', '#a5674d', '#e9b591', '#7b4535', '#edc299', '#d49966']);
       const hair = pick(['#191728', '#1c1725', '#362627', '#856546', '#473633']);
       const shirt = random() < .66 ? pick(team) : pick(['#242d41', '#11192d', '#b99b68', '#48516c', '#7d334b', '#e1e6ed']);

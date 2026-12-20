@@ -60,7 +60,7 @@ export function personalize(skin,index,keeper){
 
 // The second texture projects onto the undeformed chest and back. Swapping
 // the number after a substitution does not require reloading a model.
-export function numberShirt(skin,player){
+export function numberShirt(skin,player,shirt=shirtAt){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');
@@ -82,13 +82,13 @@ export function numberShirt(skin,player){
   };
   let previous;
   function update(minute){
-    const number=shirtAt(player,minute);
+    const number=shirt(player,minute);
     if(number===previous)return;
     previous=number;
     ctx.clearRect(0,0,128,128);
     ctx.textAlign='center';
     ctx.font='900 128px Arial, sans-serif';
-    ctx.fillStyle=player.side===1||player.keeper?'#101c32':'#ffda86';
+    ctx.fillStyle=player.side===1||player.keeper||shirt!==shirtAt?'#101c32':'#ffda86';
     ctx.fillText(String(number),64,110,116);
     map.needsUpdate=true;
   }

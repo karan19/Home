@@ -1,3 +1,4 @@
+import { blockFlight, lastSave } from './martinez.js';
 import { MathUtils } from 'three';
 import { segment } from '../loft/finalEvents.js';
 
@@ -29,6 +30,7 @@ function kickFlight(goal) {
 }
 
 function flight(goal) {
+  if(goal===lastSave) return blockFlight;
   if(goal.kick) return kickFlight(goal);
   if(goal.keeperView){
     const t=goal.goalTime;
@@ -67,7 +69,7 @@ function flight(goal) {
 }
 
 export function stadiumBallAt(goal, seconds, out) {
-  const frames = clips.get(goal) ?? flight(goal);
+  const frames = goal.frames ?? clips.get(goal) ?? flight(goal);
   const i = segment(frames, seconds);
   const [t, x, y, z, arc] = frames[i], [end, u, h, v] = frames[i+1];
   const f = MathUtils.clamp((seconds - t)/(end-t), 0, 1);

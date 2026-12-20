@@ -29,7 +29,7 @@ const decks = [
 const rowDepth = .78;
 const distance = (a,b) => Math.hypot(a[0]-b[0],a[2]-b[2]);
 
-export function buildStands(random) {
+export function buildStands(random,quarter=false) {
   const shell = surfaces(), fascia = surfaces(), lamps = surfaces();
   const matrices = [], atlas = [], shades = [];
   const fan = new Object3D();
@@ -110,7 +110,7 @@ export function buildStands(random) {
         const u = from+i*span/12, v = u+span/12;
         const sag = t => .11*Math.sin(t*Math.PI/12);
         for (let band = 0; band < 3; band++) {
-          const color = home ? ['#67bde9','#eeeeef','#67bde9'][band] : ['#2046a0','#eeeeef','#de3048'][Math.floor(i/4)];
+          const color = home ? ['#67bde9','#eeeeef','#67bde9'][band] : ['#2046a0','#eeeeef','#de3048'][quarter?band:Math.floor(i/4)];
           const base = .31 + band*.47;
           shell.quad(point(u,12.7,base-sag(i)),point(v,12.7,base-sag(i+1)),
             point(v,12.7,base+.47-sag(i+1)),point(u,12.7,base+.47-sag(i)),color);

@@ -49,10 +49,10 @@ export function frameTable(camera, controls, origin, expanded = false, match = f
 
 // Draw without replacement. At a round boundary exclude the last goal
 // from the first draw only, so it can still appear later in the new round.
-export function goalPicker(random = Math.random) {
+export function goalPicker(random = Math.random, pool = goals) {
   let remaining = [], previous;
   return () => {
-    if (!remaining.length) remaining = goals.slice();
+    if (!remaining.length) remaining = pool.slice();
     const choices = remaining.filter(goal => goal !== previous);
     previous = choices[Math.floor(random() * choices.length)];
     remaining.splice(remaining.indexOf(previous), 1);

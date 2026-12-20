@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import {MeshoptSimplifier} from 'meshoptimizer';
 await MeshoptSimplifier.ready;
-for(const team of ['argentina','france','argentina-keeper','keeper']){
+const teams=['argentina','france','argentina-keeper','keeper','netherlands','netherlands-keeper','argentina-red-keeper'];
+for(const team of teams.filter(team=>!process.argv[2] || process.argv.slice(2).includes(team))){
+const dutch=team.startsWith('netherlands');
 const keeper=team.includes('keeper'),arg=team.startsWith('argentina');
 const file=fs.readFileSync('public/models/lofi-resident-v4/resident.glb');
 const len=file.readUInt32LE(12);
@@ -23,8 +25,8 @@ const attribute=name=>{
 const point=attribute('POSITION'),uv=attribute('TEXCOORD_0'),index=attribute('indices');
 const painted=new Uint8Array(w*h);
 const navy=[17,34,68],white=[250,251,254],blue=[102,194,249],gold=[252,207,108];
-const field=arg?white:navy,ink=arg||keeper?[14,25,37]:gold;
-const uniform=keeper?(arg?[34,191,113]:[255,227,14]):field;
+const field=dutch?[255,102,5]:arg?white:navy,ink=arg||keeper||dutch?[14,25,37]:gold;
+const uniform=keeper?(dutch?[158,245,30]:team==='argentina-red-keeper'?[214,27,53]:arg?[34,191,113]:[255,227,14]):field;
 function kit(n,x,y,z){
   const a=Math.abs(x),i=n*3;
   const r=data[i],g=data[i+1],b=data[i+2],l=(r+g+b)/3;
@@ -58,7 +60,7 @@ function kit(n,x,y,z){
       color=y>1.198-.20*(a-.23)?ink:[185,127,94];
     }
     if(z>0 && x>.075 && x<.126 && y>1.28+Math.abs(x-.1)*.45 && y<1.34)
-      color=arg?(Math.abs(x-.1)<.009?white:blue):gold;
+      color=dutch?ink:arg?(Math.abs(x-.1)<.009?white:blue):gold;
     if(z>0 && x>.075 && x<.126 && y>1.345 && y<1.356 && Math.abs(x-.10)>.007)color=gold;
   }else return;
   for(let j=0;j<3;j++)data[i+j]=Math.min(255,color[j]*shade);
