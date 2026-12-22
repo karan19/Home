@@ -1,27 +1,30 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { CameraControls, Html, Line } from '@react-three/drei';
+import { CameraControls, CameraControlsImpl, Line } from '@react-three/drei';
 import Block from './Block';
-import Building from './Buildings';
+import Buildings from './Buildings';
+import WalkToWork from './WalkToWork';
 import AssetBoundary from '../components/AssetBoundary';
 import { commuteDuration } from './commute';
 import { scenes } from '../shared/scenes';
-import { places, pavementY, road, routeLength, routeTo } from './plan';
+import { places, pavementY, roomCenter, routeLength, routeTo } from './plan';
 import './street.css';
 
-const WalkToWork = React.lazy(() => import('./WalkToWork.jsx'));
 const makeTrip = (paused = false) => ({ elapsed: paused ? 1 : 0, paused, rate: 1 });
 
 // Target, eye offset and visible span in metres.
 const views = {
-  street: [[8.5,1.45,11.5],[-36,54,54],59,47],
-  home: [[0,3.5,1],[-10,11,35],21,17],
-  cafe: [[17,1.5,2],[-10,12,33],19,14],
-  gym: [[0,1.6,24],[10,12,-33],19,14],
-  office: [[17,3.2,24],[10,12,-33],23,17],
+  street: [[8.5,1.5,11.8],[-20,42,60],45,32],
+  along: [[8.5,1.5,13],[-64,66,10],42.5,39],
+  home: [[0,3.8,0],[-12,10,33],17.8,15.5],
+  cafe: [[17,1,1],[14,19,32],17.5,13],
+  gym: [[0,1,25],[10,24,-33],18.8,14],
+  office: [[17,1,25.6],[-13,20,-33],21,15],
   route: [[8,0,12],[0,70,6],39,32],
 };
 const icons = {
+  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+  orbit:'M6 7C3 8 2 10 2 12c0 3 4 5 10 5s10-2 10-5-4-5-10-5H9m3-3L9 7l3 3M9 13a3 3 0 1 0 6 0',
   gym:'M2 10v4m3-7v10m3-12v14m8-14v14m3-12v10m3-7v4M8 12h8',
   night:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
   day:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
@@ -35,19 +38,40 @@ function Icon({ id }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={scenes[id]?.icon ?? icons[id]}/></svg>;
 }
 
-function Rig({ shot }) {
+function Rig({ shot, pan }) {
   const ref = useRef(), ready = useRef(false);
   const { width, height } = useThree(s=>s.size);
   useLayoutEffect(()=>{
-    const [target, direction, w, h] = views[shot.id];
+    const { ROTATE, TRUCK, TOUCH_ROTATE, TOUCH_TRUCK } = CameraControlsImpl.ACTION;
+    ref.current.mouseButtons.left = pan ? TRUCK : ROTATE;
+    ref.current.mouseButtons.right = pan ? ROTATE : TRUCK;
+    ref.current.touches.one = pan ? TOUCH_TRUCK : TOUCH_ROTATE;
+  }, [pan]);
+  useLayoutEffect(()=>{
+    // Looking along the road on tall screens keeps both sidewalks in view.
+    const along = shot.id === 'street' && width < height;
+    const [target, direction, w, h] = views[along ? 'along' : shot.id];
     const smooth = ready.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const eye = target.map((v,i)=>v+direction[i]);
     ref.current.setLookAt(...eye,...target,smooth);
-    ref.current.zoomTo(Math.min(width*.96/w, (height-100)/h),smooth);
+    ref.current.zoomTo(Math.max(2, Math.min(width*.96/w, (height-85)/h)),smooth);
     ready.current = true;
   },[shot,width,height]);
-  return <CameraControls ref={ref} minZoom={2} maxZoom={240} maxPolarAngle={Math.PI*.48}
-    minPolarAngle={.06} smoothTime={.43} dollyToCursor/>;
+  return <CameraControls ref={ref} minZoom={Math.max(2,Math.min(width,height)/85)} maxZoom={300} maxPolarAngle={Math.PI*.48}
+    minPolarAngle={.06} smoothTime={.35} dollyToCursor/>;
+}
+
+// Only these four simple hit volumes can receive street clicks. Props in
+// the standalone rooms can have their own navigation and media actions.
+function Destinations({ select }) {
+  return Object.entries(places).map(([id,{size}]) =>
+    <mesh key={id} position={roomCenter(id)} layers-mask={2} visible={false}
+      onClick={e => {
+        e.stopPropagation();
+        if (e.delta < 5) select(id);
+      }}>
+      <boxGeometry args={size}/>
+    </mesh>);
 }
 
 function Route({ points }) {
@@ -75,8 +99,9 @@ function Light({ night }) {
 }
 
 export default function Street() {
-  const [place,setPlace]=useState('street');
+  const [pan,setPan]=useState(true);
   const [shot,setShot]=useState({id:'street'});
+  const place=shot.destination ?? shot.id;
   const [night,setNight]=useState(()=>new URLSearchParams(location.search).get('time')==='evening');
   // A direct preview link plays once. The normal map waits for the button.
   const [preview] = useState(() => new URLSearchParams(location.search).get('walk') === 'office');
@@ -84,9 +109,13 @@ export default function Street() {
   const [stage, setStage] = useState(preview ? 'Getting ready…' : null);
   const [playback, setPlayback] = useState('loading');
   const [rate, setRate] = useState(1);
+  const [follow, setFollow] = useState(true);
   const walking = stage !== null;
+  const tracking = walking && follow;
   const start = () => {
     journey.current = makeTrip();
+    setShot({id:'street'});
+    setFollow(true);
     setStage('Getting ready…');
     setPlayback('loading');
     setRate(1);
@@ -103,9 +132,6 @@ export default function Street() {
   };
   const route=place==='street'?[]:routeTo(place);
   const routing=shot.id==='route';
-  // Hide the opposite row for close-ups without slicing through the cars or
-  // lamps. Both rows stay visible in the map and walking route views.
-  const focus=places[shot.id];
   const select=id=>{
     journey.current = null;
     if (preview && location.search.includes('walk=office')) {
@@ -115,7 +141,6 @@ export default function Street() {
       history.replaceState(history.state, '', url);
     }
     setStage(null);
-    setPlace(id);
     setShot({id});
   };
   useEffect(()=>{
@@ -124,29 +149,30 @@ export default function Street() {
     return ()=>window.removeEventListener('keydown',reset);
   },[]);
   return <main className={'street-scene'+(night?' after-dark':'')}>
-    <Canvas orthographic frameloop="demand" shadows dpr={[1,1.75]} style={{pointerEvents:walking?'none':'auto'}}
+    <Canvas orthographic frameloop="demand" shadows dpr={[1,1.5]} onCreated={({raycaster})=>raycaster.layers.set(1)} style={{pointerEvents:tracking?'none':'auto'}}
       camera={{position:[-30,45,67],near:.1,far:240,zoom:14}}>
-      {walking ? <AssetBoundary id="the walk to work">
-        <WalkToWork journey={journey} onStage={updateStage} night={night}/>
-      </AssetBoundary> : <Rig shot={shot}/>}
+      {!tracking && <Rig shot={shot} pan={pan}/>}
       <Light night={night}/>
       <Block night={night}/>
-      {Object.entries(places).map(([id,{door:[x,z],height,label}])=><React.Fragment key={id}>
-        <Building id={id} choose={select} night={night} journey={walking ? journey : null}
-          visible={!focus || (focus.door[1] > road.far) === (z > road.far)}/>
-        {!walking && place==='street' && <Html center position={[x,height+1,z+(z>15?4:-3)]} zIndexRange={[5,1]}>
-          <button className="street-pin" onClick={()=>select(id)}><Icon id={id}/>{label}</button>
-        </Html>}
-      </React.Fragment>)}
+      <Buildings night={night}/>
+      <AssetBoundary id="the walk to work">
+        <WalkToWork journey={journey} onStage={updateStage} night={night} follow={follow} walking={walking}/>
+      </AssetBoundary>
+      {!walking && <Destinations select={select}/>}
       {!walking && routing && <Route points={route}/>}
     </Canvas>
-    <header className={focus||walking?'street-closeup':''}>
+    <header>
       <h1>Street 19</h1>
-      <p aria-live="polite">{stage ?? (place==='street'?'Select a building to explore':places[place].label)}</p>
+      <p aria-live="polite">{stage ?? (place==='street'?(pan?'Drag to move · Scroll to zoom':'Drag to rotate · Scroll to zoom'):places[place].label)}</p>
     </header>
     <aside>
+      {!tracking && <button onClick={()=>setPan(!pan)} title={pan?'Switch to rotation':'Switch to panning'}
+        aria-label={pan?'Switch to rotation':'Switch to panning'}><Icon id={pan?'orbit':'move'}/></button>}
+      {walking && <button className="street-camera" onClick={()=>setFollow(!follow)}>
+        <Icon id={follow?'street':'walk'}/>{follow?'Street view':'Follow'}
+      </button>}
       <button onClick={()=>setNight(!night)} aria-label={night?'Switch to day':'Switch to night'}><Icon id={night?'day':'night'}/></button>
-      <button onClick={()=>select('street')} aria-label="Reset street view"><Icon id="reset"/></button>
+      {!walking && <button onClick={()=>select('street')} aria-label="Reset street view"><Icon id="reset"/></button>}
     </aside>
     {walking ? <footer>
       <section className="street-playback" aria-label="Walk to work">
@@ -158,7 +184,7 @@ export default function Street() {
           <input type="range" min="0" max={commuteDuration} step="any" defaultValue="0"
             aria-label="Walk progress" ref={element => {if (journey.current) journey.current.slider = element;}}
             onChange={event => seek(event.target.valueAsNumber, true)}/>
-          {playback === 'ended' ? <a href={scenes.office.href}>Explore Studio 19 ↗</a> :
+          {playback === 'ended' ? <button onClick={()=>select('office')}>Explore office</button> :
             <button aria-label="Walking playback speed" onClick={() => {
               journey.current.rate = rate === 1 ? 2 : 1;
               setRate(journey.current.rate);
@@ -167,10 +193,9 @@ export default function Street() {
         <button aria-label="Back to street" onClick={() => select('street')}><Icon id="close"/></button>
       </section>
     </footer> : <footer>
-      {place!=='street' && <section>
-        {route.length>0 && <button onClick={()=>setShot({id:routing?place:'route'})}>
-          {routing?'Show building':'Route from home · '+Math.round(routeLength(route))+' m'}</button>}
-        {scenes[place] && <a href={scenes[place].href}>Enter {places[place].label} ↗</a>}
+      {route.length>0 && <section>
+        <button onClick={()=>setShot(routing ? {id:place} : {id:'route',destination:place})}>
+          {routing?'Show building':'Route from home · '+Math.round(routeLength(route))+' m'}</button>
       </section>}
       <nav aria-label="Street destinations">
         {Object.entries({street:'Street',home:'Home',cafe:'Café',gym:'Gym',office:'Office'}).map(([id,label])=>

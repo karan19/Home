@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Box3, Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { commuteAt, commuteDuration, officeCenter, officeFloor } from '../src/street/commute.js';
-import { crossings, pavementY, places, road } from '../src/street/plan.js';
+import { commuteAt, commuteDuration } from '../src/street/commute.js';
+import { crossings, pavementY, places, road, officeCenter, officeFloor } from '../src/street/plan.js';
 import { createWalker, stride } from '../src/street/walker.js';
 
 const first = commuteAt(0);
@@ -15,14 +15,14 @@ const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} should
 test('the resident walks continuously through both open doorways to the reception mat', () => {
   assert.ok(first.z < places.home.door[1]);
   near(first.y, .1);
-  near(first.homeDoor, 0);
+  near(first.inside, 0);
   for (const m of samples) {
     if (Math.abs(m.z - places.home.door[1]) < .52) {
       near(m.x, places.home.door[0]);
-      near(m.homeDoor, 1);
+      assert.ok(m.y >= pavementY && m.y <= first.y);
     }
     if (Math.abs(m.z - places.office.door[1]) < .4) {
-      near(m.officeDoor, 1);
+      near(m.y, officeFloor, .001);
       assert.ok(Math.abs(m.x - places.office.door[0]) < .3);
     }
     if (m.z > places.office.door[1] && officeCenter[0] - m.x < 2.4) {
@@ -41,7 +41,7 @@ test('the resident walks continuously through both open doorways to the receptio
   near(last.y, officeFloor + .024);
   near(last.heading, 0);
   near(last.speed, 0);
-  near(last.cutaway, 1);
+  near(last.inside, 1);
   assert.deepEqual(commuteAt(1000), last);
   assert.deepEqual(commuteAt(-1), first);
 });

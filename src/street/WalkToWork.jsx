@@ -1,16 +1,16 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import Office from '../studio/Office';
 import { Contact } from '../shared/Furniture';
-import { blend, commuteAt, commuteDuration, officeCenter } from './commute';
+import { blend, commuteAt, commuteDuration } from './commute';
 import { createWalker } from './walker';
 
 const files = ['resident', 'walk'].map(id => '/models/lofi-resident-v4/' + id + '.glb');
+useGLTF.preload(files);
 
 // Follow the same continuous take from outside the front door, round the
 // corner while the resident checks for traffic, then settle behind reception.
-function follow(camera, size, m) {
+function followResident(camera, size, m) {
   const leaving = blend(1.7, 6, m.t);
   const approaching = blend(14, 20, m.z);
   const angle = -.26 + .46 * leaving + 2.26 * m.turn + .65 * approaching - .45 * m.inside;
@@ -27,20 +27,27 @@ function follow(camera, size, m) {
   camera.updateProjectionMatrix();
 }
 
-export default function WalkToWork({ journey, onStage, night }) {
+export default function WalkToWork({ journey, onStage, night, follow, walking }) {
   const [model, walk] = useGLTF(files);
-  const actor = useRef(), walker = useRef(), office = useRef();
-  const keyLight = useRef(), lobbyLight = useRef();
+  const actor = useRef(), walker = useRef(), keyLight = useRef();
   useLayoutEffect(() => {
     const root = actor.current;
     const rig = createWalker(model.scene, walk.animations[0]);
     walker.current = rig;
     root.add(rig.scene);
+    pose(commuteAt(0));
     return () => {
       root.remove(rig.scene);
       rig.dispose();
     };
   }, [model, walk]);
+
+  function pose(m) {
+    actor.current.position.set(m.x, m.y, m.z);
+    actor.current.rotation.y = m.heading;
+    walker.current.pose(m);
+    keyLight.current.position.set(m.x - .6, m.y + 2.8, m.z + .85);
+  }
 
   useFrame(({ camera, size, invalidate }, delta) => {
     const run = journey.current;
@@ -59,25 +66,25 @@ export default function WalkToWork({ journey, onStage, night }) {
     run.elapsed = m.t;
     if (run.slider) run.slider.value = m.t;
 
-    actor.current.position.set(m.x, m.y, m.z);
-    actor.current.rotation.y = m.heading;
-    walker.current.pose(m);
-    office.current.visible = m.officeDoor > 0;
-    lobbyLight.current.intensity = m.officeDoor * (night ? 1.65 : .6);
-    keyLight.current.position.set(m.x - .6, m.y + 2.8, m.z + .85);
-    keyLight.current.intensity = night ? 4.2 : 1.15;
-    follow(camera, size, m);
+    pose(m);
+    if (follow) followResident(camera, size, m);
     if (!run.paused) invalidate();
   }, -1);
 
   return <>
     <group ref={actor} name="Street resident">
+      {walking && !follow && <group position-y={.035} rotation-x={-Math.PI/2}>
+        <mesh>
+          <ringGeometry args={[.55,.82,48]}/>
+          <meshBasicMaterial color="#fff5dd" toneMapped={false}/>
+        </mesh>
+        <mesh position-z={.004}>
+          <ringGeometry args={[.61,.76,48]}/>
+          <meshBasicMaterial color="#dc5328" toneMapped={false}/>
+        </mesh>
+      </group>}
       <Contact x={0} y={.012} z={0} w={.84} d={.72}/>
     </group>
-    <pointLight ref={keyLight} color="#ffe4bd" distance={4.5}/>
-    <group ref={office} position={officeCenter} rotation-y={Math.PI} visible={false}>
-      <hemisphereLight ref={lobbyLight} color="#fff7ed" groundColor="#f1ceaf"/>
-      <Office view="Reception" live={false}/>
-    </group>
+    <pointLight ref={keyLight} color="#ffe4bd" distance={4.5} intensity={night ? 4.2 : 1.15}/>
   </>;
 }

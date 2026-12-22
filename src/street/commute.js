@@ -1,8 +1,6 @@
 import { pavementY, road, routeTo } from './plan.js';
 
 const [[homeX, homeZ], [, sidewalk], [officeX], , [, officeZ]] = routeTo('office');
-export const officeFloor = pavementY + .11;
-export const officeCenter = [officeX, officeFloor, officeZ + 5.36];
 const receptionX = officeX - 5.41;
 const startZ = homeZ - 1.12;
 const clamp = t => Math.min(1, Math.max(0, t));
@@ -37,7 +35,7 @@ corner(.87, -1);
 const curb = length;
 const threshold = curb + officeZ - z;
 append(officeZ + .06 - z);
-// Stay in the aisle between the front wall and the lab bench, then turn
+// Stay in the aisle along the open front of the lab bench, then turn
 // onto the mat at the actual reception counter in Studio 19.
 corner(.55, -1);
 append(x - receptionX - .43);
@@ -96,9 +94,6 @@ export function commuteAt(seconds) {
     : x > 1 ? 'Walking past Chapter 19' : 'Leaving home';
   return {
     t, distance, speed, x, z, y: floorAt(x, z), heading, glance, stage,
-    homeDoor: blend(0, .83, t) * (1 - blend(homeZ + .72, homeZ + 1.94, z)),
-    officeDoor: blend(officeZ - 2.2, officeZ - .72, z),
-    cutaway: blend(enter + .1, enter + 1.42, t),
     inside: blend(enter, enter + 3, t),
     turn: blend(stop - 3.75, cross + 2.5, t),
   };

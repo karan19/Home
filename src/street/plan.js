@@ -1,20 +1,33 @@
 import { OUTSIDE } from '../config/outsideCoordinates.js';
-import { FRONT } from '../config/footprint.js';
+import { FRONT, CENTER_X, CENTER_Z, WIDTH, DEPTH } from '../config/footprint.js';
 
 // All coordinates are in house metres. A raised zebra crossing at either end
 // keeps the sidewalk level all the way between each pair of doors.
 const { position, size } = OUTSIDE.yard;
 export const pavementY = position[1] + size[1] / 2;
 const gardenEnd = position[2] + size[2] / 2;
-export const road = { left: -11, right: 28, near: gardenEnd + 2.5, far: gardenEnd + 9.5 };
+export const road = { left: -52, right: 69, near: gardenEnd + 2.5, far: gardenEnd + 9.5 };
 export const crossings = [0, 17];
 const [west, east] = crossings;
 export const places = {
-  home: { label: 'Home', door: [west, FRONT], height: 9.4 },
-  cafe: { label: 'Chapter 19', door: [east, 5.8], height: 5.1 },
-  gym: { label: 'Gym', door: [west, road.far + 3], height: 5.4 },
-  office: { label: 'Studio 19', door: [east, road.far + 3], height: 8.2 },
+  home: { label: 'Home', door: [west, FRONT], size: [WIDTH, 9.4, DEPTH] },
+  cafe: { label: 'Chapter 19', door: [east, 5.8], size: [11.5, 3.7, 9.2] },
+  gym: { label: 'Gym', door: [west, road.far + 3], size: [12.8, 3.1, 9.06] },
+  office: { label: 'Studio 19', door: [east, road.far + 3], size: [16.36, 3.5, 10.72] },
 };
+
+// Match each room's authored origin to its sidewalk entrance. The office
+// and gym face back across the road and are rotated by half a turn.
+export const officeFloor = pavementY + .11;
+export const officeCenter = [east, officeFloor, places.office.door[1] + places.office.size[2] / 2];
+export const gymEntrance = [west, pavementY + .06, places.gym.door[1]];
+export const cafeCenter = [east - .6, pavementY + .08, places.cafe.door[1] - places.cafe.size[2] / 2 - .85];
+
+export function roomCenter(id) {
+  const { door: [x,z], size: [,h,d] } = places[id];
+  if (id === 'home') return [CENTER_X, h/2, CENTER_Z];
+  return [x, pavementY + h/2, z + (z > road.far ? d/2 : -d/2)];
+}
 
 // The commute passes the café, then crosses directly opposite the office.
 export function routeTo(id) {
