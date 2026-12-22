@@ -92,13 +92,14 @@ function Printer(){
   </group>;
 }
 
-export default function Lab(){
+export default function Lab({live=true}){
   const invalidate=useThree(s=>s.invalidate);
   useEffect(()=>{
+    if(!live)return;
     // Keep the demand-rendered scene idle in hidden tabs.
     const timer=setInterval(()=>{if(!document.hidden) invalidate()},1000/24);
     return ()=>clearInterval(timer);
-  },[invalidate]);
+  },[invalidate,live]);
   return <group position={[.94,0,3.77]}>
     <Contact x={0} y={.009} z={0} w={3.75} d={1.56}/>
     <Box p={[-.98,.427,0]} s={[2.84,.854,.76]} c={pine} r={.018}/>

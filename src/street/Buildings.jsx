@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import Structure from '../components/Structure';
 import Balcony from '../components/outside/Balcony';
 import Compound from '../components/outside/Compound';
@@ -42,6 +43,50 @@ function entrance({box,glow,night}, frame) {
   box(0,.055,.31,2.22,.11,.63,'#bdad94');
 }
 
+// The moving leaves slide in front of the adjacent glass. Keep a real opening
+// through the wall, including in the depth pass that casts the doorway shadow.
+function frontWall({box}, width, height, color, center=0) {
+  const top = 2.68;
+  for (const side of [-1, 1]) {
+    const edge = width / 2 + side * center;
+    box(side * (edge + .86) / 2, height / 2, -.085, edge - .86, height, .17, color);
+    box(side * .912, 1.35, .055, .106, 2.7, .21, iron);
+  }
+  box(center, (height + top) / 2, -.085, width, height - top, .17, color);
+  box(0, 2.68, .06, 1.94, .105, .22, iron);
+}
+
+function SlidingDoors({ id, night, journey }) {
+  const pair = useRef();
+  const wood = id === 'home';
+  const frame = wood ? oak : iron;
+  const sill = wood ? .35 : .11;
+  useFrame(() => {
+    const motion = journey?.current?.motion;
+    const open = motion ? (wood ? motion.homeDoor : motion.officeDoor) : 0;
+    const gap = .444 + .865 * open;
+    pair.current.children[0].position.x = -gap;
+    pair.current.children[1].position.x = gap;
+  });
+  return <group ref={pair} position={[0, (sill + 2.66) / 2, .31]}>
+    {[-1, 1].map(side => <group key={side} position-x={side * .444}>
+      <mesh castShadow>
+        <boxGeometry args={[.884, 2.66 - sill, .076]}/>
+        <meshStandardMaterial color={frame}/>
+      </mesh>
+      <mesh position-z={.046}>
+        <boxGeometry args={[.765, 2.5 - sill, .022]}/>
+        <meshStandardMaterial color="#335456" emissive="#ffca84" emissiveIntensity={night ? .82 : 0}
+          roughness={.23}/>
+      </mesh>
+      <mesh position={[-side * .31, -.04, .105]} castShadow>
+        <boxGeometry args={[.036, .56, .068]}/>
+        <meshStandardMaterial color="#dfae63" metalness={.35} roughness={.36}/>
+      </mesh>
+    </group>)}
+  </group>;
+}
+
 function roof({box},w,d,y,trim) {
   box(0,y,-d/2,w+.54,.25,d+.56,trim);
   box(0,y+.14,-d/2,w-.28,.06,d-.26,'#929b94');
@@ -59,15 +104,20 @@ function roof({box},w,d,y,trim) {
 function home(p) {
   const { box, leaf }=p, depth=FRONT-BACK;
   // Close the two cutaway sides of the original house for its street view.
-  box(-.1,4.74,-.07,WIDTH,9.21,.17,'#adc1aa');
+  frontWall(p, WIDTH, 9.36, '#adc1aa', -.1);
   box(-5.34,4.73,-depth/2,.17,9.24,depth,'#adc1aa');
   for (let i=0;i<3;i++) {
     const y=1.67+3*i;
     windows(p, WIDTH,depth,y,1.87,5,iron,i===0);
     box(-.1,y+1.39,-depth/2,WIDTH+.28,.17,depth+.3,cream);
   }
-  entrance(p,oak);
-  box(0,.21,.17,2.05,.29,.36,oak);
+  box(0,.175,.165,2.05,.35,.33,oak);
+  box(0,.0875,.485,2.16,.175,.31,'#bdad94');
+  box(0,.36,-.65,1.59,.02,1.12,green);
+  box(0,1.61,-3,3.2,2.55,.11,'#ead0a5');
+  for (const side of [-1,1]) box(side*1.55,1.61,-1.58,.1,2.55,2.88,'#e0c09a');
+  box(0,1.96,-2.9,1.24,1.15,.085,oak);
+  box(0,1.96,-2.85,1.06,.96,.023,green);
   for(let i=0;i<12;i++) box(3.43+i*.142,4.8,.28,.09,8.95,.24,oak);
   roof(p,WIDTH,depth,9.67,cream);
   for(const side of [-1,1]) {
@@ -114,14 +164,16 @@ function cafe(p) {
 
 function office(p) {
   const { box, leaf }=p;
-  box(0,3.64,-5.36,16.36,7.28,10.72,'#395655');
+  frontWall(p, 16.36, 3.6, '#395655');
+  box(0,5.44,-5.36,16.36,3.68,10.72,'#395655');
+  box(0,1.8,-10.62,16.36,3.6,.2,'#395655');
+  for (const side of [-1,1]) box(side*8.08,1.8,-5.36,.2,3.6,10.72,'#395655');
   for(const y of [1.79,5.5]) {
     windows(p,16.36,10.72,y,2.9,9,iron,y<2);
     for(let i=-4;i<=4;i++) box(i*1.77+.84,y,.27,.105,3.44,.5,oak);
     box(0,y+1.81,-5.36,16.96,.32,11.42,cream);
   }
   for(const side of [-1,1]) for(let i=0;i<6;i++) box(side*8.43,3.68,-.98-i*1.71,.52,7.48,.15,cream);
-  entrance(p,iron);
   box(0,3.11,.51,5.8,.97,1.31,green);
   for(let i=0;i<3;i++) box(-2.22+i*.22,3.11,1.18,.15,.53,.03,orange,0,0,-.35);
   roof(p,16.36,10.72,7.43,cream);
@@ -154,20 +206,34 @@ function gym(p) {
 }
 
 const builders = { home, cafe, office, gym };
-export default function Building({ id, night, choose, visible }) {
+export default function Building({ id, night, choose, visible, journey }) {
   const [x,z] = places[id].door;
   const south = z > road.far;
+  const building = useRef();
+  useFrame(() => {
+    const motion = journey?.current?.motion;
+    // Preserve the street's cutaway convention on the tracking shot. Only
+    // remove the row behind the camera, never the destination ahead.
+    building.current.visible = motion
+      ? (south ? motion.turn > .21 : motion.turn < .72)
+      : visible;
+    if (id === 'office') {
+      building.current.position.y = (motion?.cutaway ?? 0) * 13;
+      if (motion?.cutaway === 1) building.current.visible = false;
+    }
+  });
   function select(e) {
     if (e.delta >= 5) return;
     e.stopPropagation();
     choose(id);
   }
-  return <group name={id} visible={visible} onClick={visible ? select : undefined}>
+  return <group ref={building} name={id} visible={visible} onClick={visible && !journey ? select : undefined}>
     {id==='home' && <>
       <Structure/><Balcony position={[.9,3,4.5]}/><Compound dayMode={!night} interactive={false}/>
     </>}
     <group position={[x,pavementY,z]} rotation-y={south?Math.PI:0}>
       <Parts build={builders[id]} night={night}/>
+      {(id==='home'||id==='office') && <SlidingDoors id={id} night={night} journey={journey}/>}
       {id==='cafe' && <Sign text="Chapter 19" face="italic 135px Georgia" position={[0,3.56,.293]} width={5} height={.84}/>}
       {id==='office' && <Sign text="Studio 19" position={[.25,3.11,1.19]} width={4.15} height={.93}/>}
       {id==='gym' && <>

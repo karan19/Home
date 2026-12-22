@@ -94,7 +94,7 @@ function Focus({onReplay}){
     <Box p={[7.88,1.6,-1.34]} s={[.11,1.44,2.33]} c={walnut}/>
     <Art kind="board" p={[7.82,1.6,-1.34]} s={[2.22,1.35]} rot={-half}/>
     <Box p={[5.65,.01,-1.51]} s={[3.19,.02,2.26]} c="#73867e"/>
-    <group onClick={e=>{if(e.delta<5){e.stopPropagation();onReplay()}}}>
+    <group onClick={onReplay && (e=>{if(e.delta<5){e.stopPropagation();onReplay()}})}>
       <Prop y={.02} id="foosball" path="loft-foosball/foosball" x={5.71} z={-1.49} yaw={.18} s={[1.79,1.02,1.52]}/>
     </group>
   </>;
@@ -157,12 +157,12 @@ function Reception({cutaway}){
     <Box p={[0,.012,3.32]} s={[2.88,.024,.93]} c={pine}/>
   </group>;
 }
-export default function Office({view,onHeadset,onReplay}){
+export default function Office({view,onHeadset,onReplay,live=true}){
   return <group>
-    <Shell/><Extras onHeadset={onHeadset}/>
+    <Shell/>{live&&<Extras onHeadset={onHeadset}/>}
     <Meeting cutaway={view==='Meeting'}/>
     <Engineering/>
-    <group visible={view!=='Engineering'}><Lab/><Robot/></group>
+    <group visible={view!=='Engineering'}><Lab live={live}/><Robot/></group>
     <Focus onReplay={onReplay}/>
     <BreakRoom/>
     <Reception cutaway={view==='Focus'||view==='Engineering'}/>
