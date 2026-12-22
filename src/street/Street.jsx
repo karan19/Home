@@ -17,6 +17,7 @@ import HomeCamera from './HomeCamera';
 import StreetAtmosphere from './StreetAtmosphere';
 import StreetControls from './StreetControls';
 import useStreetControls from './useStreetControls';
+import useStreetAudio from './useStreetAudio';
 import { CameraControls, CameraControlsImpl, Line } from '@react-three/drei';
 import Block from './Block';
 import Buildings from './Buildings';
@@ -39,6 +40,8 @@ const views = {
   route: [[8,0,12],[0,70,6],39,32],
 };
 const icons = {
+  sound:'M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
+  muted:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
   controls:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   gym:'M2 10v4m3-7v10m3-12v14m8-14v14m3-12v10m3-7v4M8 12h8',
   night:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
@@ -154,6 +157,7 @@ export default function Street() {
   const controls=useStreetControls();
   const { settings,update,light,quality,modelRef,onReady,ready,lowerAutoQuality,setMetrics }=controls;
   const { night }=light;
+  const audio=useStreetAudio(settings,update,night,visible && !pov);
   const [shot,setShot]=useState({id:'street'});
   const place=shot.destination ?? shot.id;
   // A direct preview link plays once. The normal map waits for the button.
@@ -217,7 +221,8 @@ export default function Street() {
     return ()=>window.removeEventListener('keydown',escape);
   },[panel,table,pov]);
   return <>
-  <main className={'street-scene'+(night?' after-dark':'')}>
+  <main className={'street-scene'+(night?' after-dark':'')}
+    onPointerDownCapture={audio.onGesture} onClickCapture={audio.onGesture} onKeyDownCapture={audio.onGesture}>
     <Canvas orthographic frameloop={!visible || pov?'never':atHome?'always':'demand'}
       shadows dpr={[1,quality.dpr]} onCreated={({raycaster})=>raycaster.layers.set(1)}
       style={{pointerEvents:tracking?'none':'auto'}}
@@ -229,7 +234,8 @@ export default function Street() {
               !tracking && <Rig shot={shot} pan={pan} modelRef={modelRef}/>}
             <group name="Street 19" ref={modelRef}>
               <Block night={night}/>
-              <Buildings night={night} onReady={onReady} mail={ready && light.mail} newspaper={ready && light.newspaper}/>
+              <Buildings night={night} onReady={onReady} showRoof={settings.showRoof}
+                mail={ready && light.mail} newspaper={ready && light.newspaper}/>
               <AssetBoundary id="the walk to work" onReady={onReady}>
                 <WalkToWork journey={journey} onStage={updateStage} night={night} follow={follow} walking={walking}/>
               </AssetBoundary>
@@ -242,8 +248,7 @@ export default function Street() {
       {!walking && routing && <Route points={route}/>}
       {settings.showGrid && <gridHelper args={[120,120,0x385648,0x9ca294]} position-y={pavementY+.04}/>}
       {settings.marker && <CoordinateExplorer previewPosition={settings} placedMarkers={[]}/>}
-      <StreetAtmosphere weather={settings.weather} night={night} enabled={settings.enabled}
-        masterVolume={settings.masterVolume} ambientVolume={settings.ambientVolume}/>
+      <StreetAtmosphere weather={settings.weather} night={night}/>
       {open && <SceneMetrics onSample={setMetrics}/>}
       {settings.performanceMode==='Auto' && ready && visible && <AdaptiveQuality onDecline={lowerAutoQuality}/>}
       <PostProcessing bloomEnabled={quality.bloom && settings.bloom} bloomIntensity={settings.bloomIntensity}
@@ -254,13 +259,16 @@ export default function Street() {
       <h1>Street 19</h1>
       <p aria-live="polite">{stage ?? (place==='street'?'Neighborhood':places[place].label)}</p>
     </header>
-    <aside>
+    <aside className={walking?'walking':undefined}>
       {walking && <button className="street-camera" onClick={()=>{
         if (panel==='arrange') setPanel(null);
         setFollow(!follow);
       }}>
         <Icon id={follow?'street':'walk'}/>{follow?'Street view':'Follow'}
       </button>}
+      <button className="street-sound" aria-label={audio.label} title={audio.label} onClick={audio.toggle}>
+        <Icon id={audio.playing?'sound':'muted'}/>
+      </button>
       <button onClick={()=>update({clock:night?'14:00':'20:00'})} aria-label={night?'Switch to day':'Switch to night'}><Icon id={night?'day':'night'}/></button>
       <button className="street-camera" aria-expanded={open} aria-controls="street-controls" onClick={()=>setPanel(open?null:'settings')}>
         <Icon id="controls"/>Controls

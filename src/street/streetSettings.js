@@ -15,7 +15,8 @@ export function initialSettings(params) {
   const clock = hour === null ? '14:00' : time.includes(':') ? time : String(hour).padStart(2, '0') + ':00';
   return {
     clock, showGrid: params.get('debug') === '1', weather: 'clear',
-    enabled: false, masterVolume: .7, ambientVolume: .5,
+    showRoof: true,
+    enabled: true, masterVolume: .7, ambientVolume: .5,
     performanceMode: 'Auto', bloom: false, bloomIntensity: .2, ssao: false, ssaoIntensity: 1.5,
     marker: false, x: 0, y: 1, z: 0,
   };

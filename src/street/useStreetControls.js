@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCurrentHour } from '../config/timeBasedSettings';
 import { OUTSIDE } from '../config/outsideCoordinates';
 import { QUALITY, lowerQuality } from '../config/renderQuality';
-import { mediaManager } from '../utils/mediaManager';
 import { initialSettings, streetTime } from './streetSettings';
 import { exportStreetGlb } from './streetExport';
 
@@ -31,11 +30,6 @@ export default function useStreetControls() {
     setLoaded(previous=>previous[id] === value ? previous : {...previous,[id]:value});
   },[]);
   const ready = sources.every(id=>loaded[id]);
-
-  useEffect(()=>{
-    mediaManager.setMasterVolume(settings.enabled ? settings.masterVolume : 0);
-  },[settings.enabled,settings.masterVolume]);
-  useEffect(()=>()=>mediaManager.setMasterVolume(1),[]);
 
   const [exportStatus,setExportStatus] = useState('idle');
   useEffect(()=>{

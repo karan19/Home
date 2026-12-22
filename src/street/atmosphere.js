@@ -4,8 +4,7 @@ import { pavementY, places, road, roomCenter } from './plan.js';
 
 const sky = 15;
 const { position: [bx, by, bz], floor } = OUTSIDE.balcony;
-// Cutaway walls and roofs can disappear as the camera turns. Use the actual
-// room footprints for shelter, with room for a flake or the slant of a streak.
+// Keep the interiors sheltered even when the roof is hidden for inspection.
 const covers = Object.entries(places).map(([id, place]) => {
   const [x,,z] = roomCenter(id);
   const [width,,depth] = id === 'home' ? ROOF.size : place.size;

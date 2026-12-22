@@ -31,11 +31,11 @@ function terrace({ box, tube, leaf }) {
 }
 
 // None of the rooms depend on the selected view or the progress of a walk.
-export default memo(function Buildings({ night, onReady, mail, newspaper }) {
+export default memo(function Buildings({ night, onReady, mail, newspaper, showRoof }) {
   const [homeX, homeZ] = places.home.door;
   const [cafeX, cafeZ] = places.cafe.door;
   return <>
-    <StreetHouse night={night} onReady={onReady} mail={mail} newspaper={newspaper}/>
+    <StreetHouse night={night} onReady={onReady} mail={mail} newspaper={newspaper} showRoof={showRoof}/>
     <group position={[homeX,pavementY,homeZ]}><Parts build={porch}/></group>
     <group name="Chapter 19" position={cafeCenter}>
       <AssetBoundary onReady={onReady} id="café"><Interior/></AssetBoundary>

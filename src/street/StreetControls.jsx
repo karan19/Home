@@ -44,6 +44,7 @@ export default function StreetControls({
           <option value="clear">Clear</option><option value="rain">Rain</option><option value="snow">Snow</option>
         </select>
       </label>
+      {toggle('showRoof','Show house roof')}
       {toggle('showGrid','Show grid')}
       <label className="street-setting">House colors
         <select aria-label="House color palette" value={paletteId} onChange={e=>setPaletteId(e.target.value)}>

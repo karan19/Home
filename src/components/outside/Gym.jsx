@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import { OUTSIDE } from '../../config/outsideCoordinates';
 import FittedModel from '../FittedModel';
 import { useInteractiveAudio } from '../../hooks/useInteractiveAudio';
@@ -17,4 +16,3 @@ export default function Gym() {
     <FittedModel modelPath={modelPath} targetSize={targetSize} name="Gym_Model" />
   </group>;
 }
-useGLTF.preload(OUTSIDE.gym.modelPath);

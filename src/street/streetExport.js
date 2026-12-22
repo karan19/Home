@@ -22,7 +22,7 @@ function visibleGroups({ geometry, material }) {
 function visit(node, action, parent) {
   if (!node || shouldSkipExport(node)
     || node.isLight || node.isCamera || node.isLine || node.isPoints || node.isSprite) return;
-  // The overhead cutaway hides the slab and its edge lights only for viewing.
+  // The roof toggle hides the slab and its edge lights only for viewing.
   if (!node.visible && node.name !== 'Roof' && !node.userData.exportAlways) return;
   const groups = node.isMesh ? visibleGroups(node) : null;
   if (groups && (!groups.length || node.count === 0)) return;

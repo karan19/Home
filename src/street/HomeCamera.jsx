@@ -13,6 +13,9 @@ import { mediaManager } from '../utils/mediaManager';
 function houseHits(hits) {
   for (const hit of hits) {
     for (let node = hit.object; node; node = node.parent) {
+      // Hidden groups (including the roof's refresh button) must not
+      // intercept a click. Some visible props use invisible hit meshes.
+      if (node.isGroup && !node.visible) break;
       if (node.name === 'Stove') return [];
       if (node.name === 'Home') return [hit];
     }

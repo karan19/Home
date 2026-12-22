@@ -49,12 +49,17 @@ for (const weather of ['snow', 'rain']) {
   });
 }
 
-test('street and shower loops respond to both sliders without restarting', () => {
+test('street and shower loops contain a stereo signal and respond to both sliders without restarting', () => {
   const levels = [];
+  const channels = [];
   let starts = 0;
   const context = {
     currentTime: 0,
-    createBuffer: (channels, frames) => ({ getChannelData: () => new Float32Array(frames) }),
+    createBuffer: (count, frames) => {
+      const data = Array.from({length:count}, () => new Float32Array(frames));
+      channels.push(...data);
+      return {getChannelData: index => data[index]};
+    },
     createBufferSource: () => ({ start: () => starts++, connect: node => node }),
     createGain() {
       const gain = { setTargetAtTime(value) { this.value = value; } };
@@ -63,6 +68,11 @@ test('street and shower loops respond to both sliders without restarting', () =>
     },
   };
   const mix = streetSound(context);
+  assert.equal(channels.length, 4);
+  for (const samples of channels) {
+    const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length);
+    assert.ok(rms > .01 && rms < .5);
+  }
   const [street, rain] = levels;
   mix('clear', false, 1, 1);
   const day = street.value;

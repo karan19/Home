@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, DynamicDrawUsage } from 'three';
-import { streetPrecipitation, streetSound } from './atmosphere.js';
+import { streetPrecipitation } from './atmosphere.js';
 
 function flakeTexture() {
   const canvas = document.createElement('canvas');
@@ -51,34 +51,7 @@ function Precipitation({ weather, night }) {
   </lineSegments>;
 }
 
-export default function StreetAtmosphere({
-  weather = 'clear', night, enabled = false, masterVolume = .7, ambientVolume = .5,
-}) {
-  const mix = useRef();
-  useEffect(() => {
-    if (!enabled) return;
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    const context = new Audio();
-    // Some browsers require a fresh gesture if the canvas mounted after a click.
-    const resume = () => {
-      if (context.state === 'suspended') context.resume().catch(() => {});
-    };
-    resume();
-    window.addEventListener('pointerdown', resume);
-    window.addEventListener('keydown', resume);
-    mix.current = streetSound(context);
-    return () => {
-      mix.current = null;
-      window.removeEventListener('pointerdown', resume);
-      window.removeEventListener('keydown', resume);
-      context.close();
-    };
-  }, [enabled]);
-  useEffect(() => {
-    mix.current?.(weather, night, masterVolume, ambientVolume);
-  }, [enabled, weather, night, masterVolume, ambientVolume]);
-
+export default function StreetAtmosphere({ weather = 'clear', night }) {
   return weather === 'rain' || weather === 'snow'
     ? <Precipitation key={weather} weather={weather} night={night}/> : null;
 }

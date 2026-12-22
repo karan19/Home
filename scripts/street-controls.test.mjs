@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
+import { INTERACTIVE_FEATURES } from '../src/config/interactiveFeatures.js';
 import { initialSettings, markerLimits, streetTime, timeOptions } from '../src/street/streetSettings.js';
 import { places, roomCenter } from '../src/street/plan.js';
 import { mediaManager } from '../src/utils/mediaManager.js';
 
-test('normal street entry is quiet, with the grid reserved for debug or explicit selection', () => {
+test('street entry keeps the roof visible and arms audio for the first gesture', () => {
   const defaults = initialSettings(new URLSearchParams('?street'));
   assert.equal(defaults.clock, '14:00');
   assert.equal(defaults.showGrid, false);
-  assert.equal(defaults.enabled, false);
+  assert.equal(defaults.showRoof, true);
+  assert.equal(defaults.enabled, true);
+  assert.ok(defaults.masterVolume > 0 && defaults.ambientVolume > 0);
   assert.equal(defaults.performanceMode, 'Auto');
   const debug = initialSettings(new URLSearchParams('?street&debug=1&time=evening'));
   assert.equal(debug.showGrid, true);
@@ -48,6 +52,17 @@ test('the coordinate explorer spans every building including its upper floors', 
       const [min, max] = markerLimits[key];
       assert.ok(min <= center[i] - place.size[i] / 2 + 1e-6, id + ' minimum ' + key);
       assert.ok(max >= center[i] + place.size[i] / 2 - 1e-6, id + ' maximum ' + key);
+    }
+  }
+});
+
+test('the interactive house clips are available locally, including the lamp and pull-up bar', () => {
+  assert.ok(INTERACTIVE_FEATURES.dwight.audio.files.length);
+  assert.ok(INTERACTIVE_FEATURES.pullup.audio.files.length);
+  for (const {audio} of Object.values(INTERACTIVE_FEATURES)) {
+    for (const path of audio.files) {
+      const file = statSync(new URL('../public' + path, import.meta.url));
+      assert.ok(file.isFile() && file.size > 0, path);
     }
   }
 });
