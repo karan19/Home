@@ -1,0 +1,15 @@
+.places {position:fixed;top:18px;right:20px;color:#253f36;z-index:40;font:550 13px system-ui,sans-serif}
+.places-office {right:86px;top:26px}
+.places summary,.places nav {background:#fffdf6f5;border:1px solid #ffffffad;box-shadow:0 4px 20px #2431251c,0 1px 3px #27341c12;border-radius:18px}
+.places summary,.places a {display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;color:inherit;text-decoration:none}
+.places summary {border-radius:24px;list-style:none}
+.places summary::-webkit-details-marker {display:none}
+.places svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.places summary svg:last-child {width:14px}
+.places[open] summary svg:last-child {transform:rotate(180deg)}
+.places nav {position:absolute;top:calc(100% + 8px);right:0;width:196px;padding:5px}
+.places a {border-radius:13px}
+.places a:hover,.places summary:hover {background:#f1f1e6}
+.places a[aria-current] {background:#304f43;color:white}
+@media (max-width:920px) {.places {right:14px;top:18px}.places-office {right:68px}}
+@media (max-width:420px) {.places-office summary{font-size:0;gap:0;padding:12px}.places-office summary svg:last-child{display:none}}

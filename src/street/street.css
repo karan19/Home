@@ -1,0 +1,45 @@
+.street-scene {position:relative;width:100%;height:100dvh;background:radial-gradient(ellipse at 50% 45%,#fffaf1,#dce5da);color:#203b32}
+.street-scene.after-dark {background:radial-gradient(ellipse at 50% 45%,#2a4158,#0e192a)}
+.street-scene header {position:absolute;top:24px;left:30px;pointer-events:none;z-index:9}
+.street-scene h1 {font:italic 38px/1.06 Georgia,serif;letter-spacing:-1.6px}
+.street-scene header p {margin-top:7px;font:500 13px system-ui}
+.street-scene.after-dark header {color:#fff7e3}
+.street-scene .street-closeup {margin:-10px -12px;padding:10px 12px;background:#fffdf6ed;border-radius:16px}
+.street-scene.after-dark .street-closeup {background:#112336e8}
+.street-scene aside {position:absolute;top:25px;right:28px;display:flex;gap:10px;z-index:10}
+.street-scene button,.street-scene a {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;color:#1e3b33;font:550 13px system-ui;cursor:pointer;background:transparent;text-decoration:none;white-space:nowrap}
+.street-scene svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.street-scene nav,.street-scene section,.street-scene aside button,.street-scene .street-pin {background:#fffdf6f7;border:1px solid #fff9;border-radius:30px;box-shadow:0 6px 22px #27332520,0 1px 4px #2733251a}
+.street-scene aside button {width:43px;height:43px}
+.street-scene footer {position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;z-index:10}
+.street-scene nav,.street-scene section {display:flex;padding:5px;gap:2px}
+.street-scene footer button,.street-scene footer a {padding:12px 17px;border-radius:24px}
+.street-scene section button,.street-scene section a {padding:8px 15px}
+.street-scene .street-pin {position:relative;font-size:12px;padding:6px 11px;gap:6px}
+.street-scene .street-pin:after {content:'';position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#fffdf6}
+.street-scene .street-pin svg {width:15px;height:15px}
+.street-scene button:hover {background:#e7ebda}
+.street-scene button[aria-pressed=true],.street-scene section a {background:#194537;color:#fffdf7}
+.street-scene section a:hover {background:#2c5e4f}
+@media(max-width:610px){
+ .street-scene header {top:18px;left:16px}
+ .street-scene h1 {font-size:30px}
+ .street-scene header p {font-size:11px}
+ .street-scene aside {right:14px;top:16px}
+ .street-scene nav {width:min(400px,96vw);border-radius:20px}
+ .street-scene nav button {padding:9px 3px;flex:1;flex-direction:column;font-size:11px;gap:4px;border-radius:16px}
+ .street-scene section button,.street-scene section a {padding:8px 10px;font-size:11px}
+}
+@media(max-width:610px),(max-height:500px){
+ .street-scene .street-pin {font-size:10px;padding:5px 7px}
+ .street-scene .street-pin svg {display:none}
+}
+@media(max-height:500px){
+ .street-scene header {top:14px;left:16px}
+ .street-scene h1 {font-size:24px}
+ .street-scene header p {margin-top:2px;font-size:11px}
+ .street-scene aside {top:12px;right:14px}
+ .street-scene footer {bottom:6px;gap:4px}
+ .street-scene nav,.street-scene section {padding:3px}
+ .street-scene footer button,.street-scene footer a {font-size:11px;padding:7px 11px;flex-direction:row}
+}
