@@ -1,0 +1,35 @@
+.street-controls {
+  position:absolute;top:82px;right:24px;z-index:14;max-height:calc(100dvh - 229px);
+  width:min(312px,calc(100vw - 20px));overflow:auto;overscroll-behavior:contain;
+  background:#fffdf8fa;color:#233f35;box-shadow:0 8px 34px #152e2330,0 1px 4px #10271914;
+  border:1px solid #fff9;border-radius:18px;font:500 13px/1.4 system-ui;
+  --line:#dce2d9;accent-color:#235441
+}
+.street-controls-title,.street-setting,.street-slider span,.street-export {
+  display:flex;align-items:center;justify-content:space-between;gap:8px
+}
+.street-controls-title {
+  padding:12px 16px;background:#f3f4eb;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)
+}
+.street-controls-title strong {font-size:16px;letter-spacing:-.35px}
+.street-controls button {background:#e9ede3;padding:7px 11px;font-size:12px;border-radius:9px}
+.street-controls .street-controls-title button,.street-controls .street-export button {color:white;background:#20503e}
+.street-controls button:hover {filter:brightness(.94)}
+.street-controls button:disabled {opacity:.58;cursor:wait}
+.street-controls select {color:#273e34;font:inherit;font-size:12px;background:#fff;border:1px solid #cdd6ce;border-radius:7px;padding:6px;width:60%}
+.street-controls input[type=checkbox] {width:17px;height:17px;cursor:pointer}
+.street-controls input[type=range] {display:block;width:100%;margin:7px 0 0;cursor:pointer}
+.street-controls summary {cursor:pointer;padding:12px 16px;font-weight:620}
+.street-controls details,.street-export {border-top:1px solid var(--line)}
+.street-controls summary:hover {background:#f3f4eb}
+.street-fields {padding:14px 16px;display:grid;gap:12px}
+.street-controls details .street-fields {padding-top:3px}
+.street-controls output,.street-controls small,.street-export span,.street-export a {color:#5a6b60;font-size:12px;font-variant-numeric:tabular-nums}
+.street-export {padding:14px 16px;flex-wrap:wrap}
+.street-export a {text-underline-offset:3px}
+@media(max-width:700px) {
+ .street-controls {top:74px;right:10px;max-height:calc(100dvh - 216px)}
+}
+@media(max-height:550px) {
+ .street-controls {top:8px;right:8px;max-height:calc(100dvh - 16px)}
+}

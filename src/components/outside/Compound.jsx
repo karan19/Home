@@ -13,7 +13,7 @@ const stripes = [-6, -4, -2, 0, 2, 4, 6].map(x => [
   x + Math.max(x, 0) * EXTRA_WIDTH / 6, -.24, yard.position[2],
 ]);
 
-function Compound({ dayMode = false, mailReady = false, interactive = true }) {
+function Compound({ dayMode = false, mailReady = false, mailScheduled = false, interactive = true }) {
   // Simple toggle: ON = day (white), OFF = night (orange)
   const lightColor = '#ffe0ac';
   return (
@@ -98,7 +98,7 @@ function Compound({ dayMode = false, mailReady = false, interactive = true }) {
             <boxGeometry args={[mailbox.slotWidth + .014, .008, .016]} />
             <meshStandardMaterial color="#cc2824" roughness={.45} />
           </mesh>
-          {mailReady && <FlyingPaper />}
+          {mailReady && <FlyingPaper scheduled={mailScheduled}/>}
         </group>
 
         {/* Flag */}

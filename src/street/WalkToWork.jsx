@@ -73,7 +73,7 @@ export default function WalkToWork({ journey, onStage, night, follow, walking })
 
   return <>
     <group ref={actor} name="Street resident">
-      {walking && !follow && <group position-y={.035} rotation-x={-Math.PI/2}>
+      {walking && !follow && <group userData={{skipExport:true}} position-y={.035} rotation-x={-Math.PI/2}>
         <mesh>
           <ringGeometry args={[.55,.82,48]}/>
           <meshBasicMaterial color="#fff5dd" toneMapped={false}/>

@@ -5,12 +5,9 @@ import { DefaultLoadingManager, Vector3 } from 'three';
 import decoder from 'three/addons/libs/draco/gltf/draco_decoder.wasm?url';
 import wrapper from 'three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url';
 import { OUTSIDE } from '../config/outsideCoordinates';
-import { loadLayout, placementOffsets } from '../config/furnitureLayout';
-import { HOUSE_PALETTES, HousePaletteContext } from '../context/HousePalette';
 import { ResidentProvider } from '../context/ResidentContext';
 import { TVPlaybackProvider } from '../context/TVPlaybackContext';
-import { TableReplayContext } from '../components/loft/TableReplayContext';
-import { PlacementContext } from '../components/Placement';
+import { TVFocus } from './HomeCamera';
 import AssetBoundary from '../components/AssetBoundary';
 import FittedModel from '../components/FittedModel';
 import Structure from '../components/Structure';
@@ -20,6 +17,7 @@ import CreativeLoft from '../components/loft/CreativeLoft';
 import Furniture from '../components/Furniture';
 import Balcony from '../components/outside/Balcony';
 import Compound from '../components/outside/Compound';
+import RolledNewspaper from '../components/outside/RolledNewspaper';
 import InteriorLights from '../components/InteriorLights';
 import RoofEdgeLighting from '../components/outside/RoofEdgeLighting';
 
@@ -33,16 +31,6 @@ DefaultLoadingManager.setURLModifier(url => {
 });
 const outside = [OUTSIDE.car, OUTSIDE.gym];
 for (const item of outside) useGLTF.preload(item.modelPath);
-
-function savedPalette() {
-  try {
-    const id = localStorage.getItem('home-palette');
-    if (Object.hasOwn(HOUSE_PALETTES, id)) return HOUSE_PALETTES[id];
-  } catch { /* Storage may be disabled. */ }
-  return HOUSE_PALETTES.sage;
-}
-
-const ignoreReplay = () => {};
 
 // Above the roof line the solid slab would hide the entire loft. Open it
 // from overhead, keeping the normal silhouette at street and house level.
@@ -58,35 +46,29 @@ function Shell({ night }) {
   });
   return <group ref={house}>
     <Structure/>
-    <group ref={edge}><RoofEdgeLighting active={night}/></group>
+    <group ref={edge} userData={{exportAlways:true}}><RoofEdgeLighting active={night}/></group>
   </group>;
 }
 
-// Share the house's actual floors, props and lighting. The street has its own
-// single resident, camera and controls, so the house tour stays independent.
-export default function StreetHouse({ night }) {
-  const offsets = useMemo(() => placementOffsets(loadLayout()), []);
-  const palette = useMemo(savedPalette, []);
-  return <HousePaletteContext.Provider value={palette}>
-    <PlacementContext.Provider value={offsets}>
-      <ResidentProvider><TVPlaybackProvider><TableReplayContext.Provider value={ignoreReplay}>
-        <group name="Home">
-          <Compound dayMode={!night} interactive={false}/>
-          <Shell night={night}/>
-          <Balcony position={OUTSIDE.balcony.position}/>
-          <Stairs dayMode={!night}/>
-          <LoftStairs dayMode={!night}/>
-          <InteriorLights active={night} shadows={false}/>
-          <AssetBoundary id="loft"><CreativeLoft dayMode={!night}/></AssetBoundary>
-          <AssetBoundary id="furniture"><Furniture dayMode={!night}/></AssetBoundary>
-          {outside.map(({ modelPath, position, rotation, targetSize }) =>
-            <AssetBoundary key={modelPath} id="garden">
-              <group position={position} rotation-y={rotation}>
-                <FittedModel modelPath={modelPath} targetSize={targetSize}/>
-              </group>
-            </AssetBoundary>)}
-        </group>
-      </TableReplayContext.Provider></TVPlaybackProvider></ResidentProvider>
-    </PlacementContext.Provider>
-  </HousePaletteContext.Provider>;
+export default function StreetHouse({ night, onReady, mail, newspaper }) {
+  return <ResidentProvider><TVPlaybackProvider>
+    <TVFocus/>
+    <group name="Home">
+      <Compound dayMode={!night} interactive={false} mailReady={mail} mailScheduled/>
+      <RolledNewspaper active={newspaper}/>
+      <Shell night={night}/>
+      <Balcony position={OUTSIDE.balcony.position}/>
+      <Stairs dayMode={!night}/>
+      <LoftStairs dayMode={!night}/>
+      <InteriorLights active={night} shadows={false}/>
+      <AssetBoundary id="loft" onReady={onReady}><CreativeLoft dayMode={!night}/></AssetBoundary>
+      <AssetBoundary id="furniture" onReady={onReady}><Furniture dayMode={!night}/></AssetBoundary>
+      {outside.map(({ modelPath, position, rotation, targetSize }) =>
+        <AssetBoundary key={modelPath} id={modelPath} onReady={onReady}>
+          <group position={position} rotation-y={rotation}>
+            <FittedModel modelPath={modelPath} targetSize={targetSize}/>
+          </group>
+        </AssetBoundary>)}
+    </group>
+  </TVPlaybackProvider></ResidentProvider>;
 }

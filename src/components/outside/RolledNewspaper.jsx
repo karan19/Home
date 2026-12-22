@@ -1,17 +1,18 @@
 import React, { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { TIME_BASED_CONFIG, isNewspaperTime } from '../../config/timeBasedSettings';
+import { isNewspaperTime } from '../../config/timeBasedSettings';
 
-function RolledNewspaper() {
+function RolledNewspaper({ active }) {
   const groupRef = useRef();
+  const start = useRef(null);
   const [hasPlayed, setHasPlayed] = useState(false);
   
   // Check environment mode for time simulation
   const isDevelopment = import.meta.env.MODE === 'development';
   
   // Check if within newspaper delivery hours (uses simulated time in dev mode)
-  const isDeliveryTime = isNewspaperTime(isDevelopment);
+  const isDeliveryTime = active ?? isNewspaperTime(isDevelopment);
   const shouldAnimate = isDeliveryTime && !hasPlayed;
 
   // Define positions at component level so they're always available
@@ -20,8 +21,9 @@ function RolledNewspaper() {
 
   useFrame((state) => {
     if (groupRef.current && shouldAnimate) {
-      const time = state.clock.elapsedTime;
-      const animTime = time;
+      start.current ??= state.clock.elapsedTime;
+      const animTime = state.clock.elapsedTime - start.current;
+      if (animTime < 3 && state.frameloop === 'demand') state.invalidate();
 
       let x, y, z, rotationX, rotationY, rotationZ;
 
@@ -39,7 +41,7 @@ function RolledNewspaper() {
             (endPos.y - startPos.y) * t;
         
         // Spinning
-        rotationX = time * 4;
+        rotationX = animTime * 4;
         rotationY = 0.3;
         rotationZ = Math.PI / 2;
         

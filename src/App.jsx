@@ -1,11 +1,10 @@
 import {replayById} from './components/stadium/replays';
 import GoalPOV from './components/stadium/GoalPOV';
-import ReplayButton from './components/stadium/ReplayButton';
-import './components/stadium/stadium.css';
+import TableControls from './components/ui/TableControls';
 import { TableReplayContext } from './components/loft/TableReplayContext';
-import Arrange from './components/ui/Arrange';
+import CameraBar from './components/ui/CameraBar';
 import { PlacementContext } from './components/Placement';
-import { loadLayout, layoutKey, placementOffsets } from './config/furnitureLayout';
+import { useHouseDesign } from './hooks/useHouseDesign';
 import { OVERVIEW } from './config/loft';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
@@ -40,24 +39,11 @@ const getRandomNightWeather = () => {
 function App() {
   const [pov,setPov]=useState(()=>replayById(new URLSearchParams(location.search).get('pov')));
   const [table, setTable] = useState(null);
-  const [edits, setEdits] = useState(loadLayout);
-  const offsets = React.useMemo(() => placementOffsets(edits), [edits]);
-  useEffect(() => {
-    try { localStorage.setItem(layoutKey, JSON.stringify(edits)); }
-    catch { /* Storage may be disabled. Layout edits still work in this tab. */ }
-  }, [edits]);
+  const { edits, setEdits, offsets, paletteId, setPaletteId } = useHouseDesign();
   const [navigationMode, setNavigationMode] = useState('rotate');
+  const [arranging, setArranging] = useState(false);
   const isDevelopment = import.meta.env.MODE === 'development';
   const showDevTools = isDevelopment && new URLSearchParams(window.location.search).get('debug') === '1';
-  const [paletteId, setPaletteId] = useState(() => {
-    try {
-      const saved = localStorage.getItem('home-palette');
-      return Object.hasOwn(HOUSE_PALETTES, saved) ? saved : 'sage';
-    } catch { return 'sage'; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('home-palette', paletteId); } catch { /* Storage can be unavailable. */ }
-  }, [paletteId]);
   const controlsRef = useRef(null);
   const modelRef = useRef(null);
   
@@ -252,37 +238,9 @@ function App() {
       <LoadingScreen sceneReady={modelReady} />
 
       {pov && <GoalPOV replay={pov} onClose={()=>setPov(false)}/>}
-      {table ? <div className="match-controls table-controls" role="group" aria-label="Foosball replay controls">
-        <select className="table-fixture" aria-label="Foosball match" value={table.quarter?'ned':'fra'}
-          onChange={event=>table.switchMatch(event.target.value==='ned')}>
-          <option value="fra">ARG – FRA</option>
-          <option value="ned">ARG – NED</option>
-        </select>
-        <ReplayButton icon={table.ended ? 'again' : table.paused ? 'play' : 'pause'}
-          label={table.ended ? (table.kick ? 'Replay shootout' : 'Replay goal') : table.paused ? 'Play' : 'Pause'} onClick={table.toggle}/>
-        <ReplayButton className="pov-trigger" icon="eye" label={table.replay.name+" POV"} onClick={()=>{
-          if(!table.paused && !table.ended) table.toggle();
-          setPov(table.replay);
-        }}><span>{table.replay.name}</span> POV</ReplayButton>
-        <ReplayButton icon="next" label="Next goal" onClick={table.next}>Next goal</ReplayButton>
-        <ReplayButton icon="goal" label="Penalty shootout" aria-pressed={!!table.kick} onClick={table.shootout}>
-          {table.kick ? (table.ended ? table.finalScore : `PK ${table.kick}/${table.total}`) : 'Shootout'}
-        </ReplayButton>
-        <span className="divider" aria-hidden="true"/>
-        <ReplayButton icon={table.closeUp ? 'table' : 'zoom'} label={table.closeUp ? 'Full table' : 'Follow ball'}
-          aria-pressed={table.closeUp} onClick={table.zoom}/>
-        <ReplayButton icon="exit" label="Return to house" onClick={()=>{table.stop();sceneActions?.resetCamera();}}/>
-      </div> : <div className="house-navigation" style={{position:'absolute',bottom:14,padding:8,borderRadius:12,background:'#f4f1e8ee',color:'#3d493e',font:'12px system-ui',display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',maxWidth:'calc(100vw - 28px)'}}>
-        <div role="group" aria-label="Drag action" style={{display:'flex',gap:4}}>
-          {['rotate','move'].map(mode=><button key={mode} type="button" aria-pressed={navigationMode===mode}
-            onClick={()=>setNavigationMode(mode)}
-            style={{border:'1px solid #aab3a4',borderRadius:7,padding:'7px 12px',cursor:'pointer',background:navigationMode===mode?'#425746':'transparent',color:navigationMode===mode?'white':'#354338'}}>
-            {mode==='rotate'?'Rotate':'Move'}
-          </button>)}
-        </div>
-        {showDevTools && <Arrange edits={edits} onChange={setEdits} />}
-        <span>Drag to {navigationMode} · Scroll to zoom</span>
-        <button type="button" onClick={()=>sceneActions?.resetCamera()} style={{border:0,background:'transparent',color:'#354338',cursor:'pointer',padding:7}}>Reset view</button>
+      {table ? <TableControls table={table} setPov={setPov} onReset={handleResetCamera}/> : <div className="house-navigation" style={{position:'absolute',bottom:14,padding:8,borderRadius:12,background:'#f4f1e8ee',color:'#3d493e',font:'12px system-ui',display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',maxWidth:'calc(100vw - 28px)'}}>
+        <CameraBar mode={navigationMode} onMode={setNavigationMode} edits={showDevTools ? edits : null}
+          onChange={setEdits} onReset={handleResetCamera} arranging={arranging} onArrange={setArranging}/>
       </div>}
       {showDevTools && metrics && <output data-testid="scene-metrics" data-metrics={JSON.stringify(metrics)} style={{position:'absolute',left:16,bottom:16,color:'#fff',background:'#222b',padding:'6px 10px',borderRadius:8,font:'11px monospace',pointerEvents:'none'}}>{qualityName} · {metrics.frameMs} ms · {metrics.calls} draws · DPR {metrics.dpr}</output>}
       {showDevTools && <SceneToolbar

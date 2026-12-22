@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initialSettings, markerLimits, streetTime, timeOptions } from '../src/street/streetSettings.js';
+import { places, roomCenter } from '../src/street/plan.js';
+import { mediaManager } from '../src/utils/mediaManager.js';
+
+test('normal street entry is quiet, with the grid reserved for debug or explicit selection', () => {
+  const defaults = initialSettings(new URLSearchParams('?street'));
+  assert.equal(defaults.clock, '14:00');
+  assert.equal(defaults.showGrid, false);
+  assert.equal(defaults.enabled, false);
+  assert.equal(defaults.performanceMode, 'Auto');
+  const debug = initialSettings(new URLSearchParams('?street&debug=1&time=evening'));
+  assert.equal(debug.showGrid, true);
+  assert.equal(debug.clock, '20:00');
+  assert.equal(initialSettings(new URLSearchParams('time=06:37')).clock, '06:37');
+});
+
+test('time presets stay fixed while real time follows the local clock', () => {
+  for (const clock of Object.keys(timeOptions)) {
+    if (clock === 'real') continue;
+    const preset = streetTime(clock, 0);
+    assert.deepEqual(preset, streetTime(clock, 12));
+    assert.ok(preset.position.every(Number.isFinite));
+    assert.ok(preset.intensity >= 0);
+  }
+  assert.deepEqual(streetTime('real', 6.5), streetTime('06:30', 0));
+  assert.equal(streetTime('real', 17.99).night, false);
+  assert.equal(streetTime('real', 18).night, true);
+  assert.ok(streetTime('12:00').ambient > streetTime('00:00').ambient);
+});
+
+test('the time simulator uses the house delivery windows across the street', () => {
+  const delivery = clock => {
+    const { newspaper, mail } = streetTime(clock);
+    return [newspaper, mail];
+  };
+  assert.deepEqual(delivery('06:00'), [true, false]);
+  assert.deepEqual(delivery('08:00'), [true, true]);
+  assert.deepEqual(delivery('11:00'), [false, true]);
+  assert.deepEqual(delivery('17:00'), [false, false]);
+});
+
+test('the coordinate explorer spans every building including its upper floors', () => {
+  for (const [id, place] of Object.entries(places)) {
+    const center = roomCenter(id);
+    for (const [i, key] of ['x', 'y', 'z'].entries()) {
+      const [min, max] = markerLimits[key];
+      assert.ok(min <= center[i] - place.size[i] / 2 + 1e-6, id + ' minimum ' + key);
+      assert.ok(max >= center[i] + place.size[i] / 2 - 1e-6, id + ' maximum ' + key);
+    }
+  }
+});
+
+test('master volume adjusts active media and preserves the original mix across replays', async () => {
+  const original = globalThis.window;
+  globalThis.window = new EventTarget();
+  const audio = { volume: .65, play: async () => {}, pause() {} };
+  try {
+    mediaManager.setMasterVolume(0);
+    await mediaManager.play(audio, 'play', 'end');
+    assert.equal(audio.volume, 0);
+    mediaManager.setMasterVolume(.5);
+    assert.equal(audio.volume, .325);
+    await mediaManager.play(audio, 'play', 'end');
+    assert.equal(audio.volume, .325);
+    mediaManager.setMasterVolume(1);
+    assert.equal(audio.volume, .65);
+  } finally {
+    mediaManager.stopCurrent();
+    mediaManager.setMasterVolume(1);
+    if (original === undefined) delete globalThis.window;
+    else globalThis.window = original;
+  }
+});

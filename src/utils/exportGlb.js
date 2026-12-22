@@ -31,13 +31,12 @@ const materialList = (material) => {
 
 const hasVideoTexture = (material) => {
   return materialList(material).some((item) => {
-    return Object.entries(item).some(([key, value]) => {
-      return VIDEO_TEXTURE_KEYS.has(key) && value?.isVideoTexture;
-    });
+    for (const key of VIDEO_TEXTURE_KEYS) if (item?.[key]?.isVideoTexture) return true;
+    return false;
   });
 };
 
-const shouldSkipExport = (object) => {
+export const shouldSkipExport = (object) => {
   return object.userData?.skipExport || (object.isMesh && hasVideoTexture(object.material));
 };
 
@@ -84,12 +83,12 @@ const downloadArrayBuffer = (arrayBuffer, fileName) => {
   URL.revokeObjectURL(url);
 };
 
-export const exportObjectAsGlb = async (source, fileName = 'modern-house-cutaway.glb') => {
+export const exportObjectAsGlb = async (source, fileName = 'modern-house-cutaway.glb', snapshot = cloneForExport) => {
   if (!source) {
     throw new Error('No scene object is available to export.');
   }
 
-  const exportRoot = cloneForExport(source);
+  const exportRoot = snapshot(source);
   if (!exportRoot) {
     throw new Error('Scene object was marked as non-exportable.');
   }

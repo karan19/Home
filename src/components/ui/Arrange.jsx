@@ -5,8 +5,7 @@ import './Arrange.css';
 const items = Object.entries(furniture);
 const floors = [...new Set(Object.values(furniture).map(item => item.floor))];
 
-export default function Arrange({ edits, onChange }) {
-  const [open, setOpen] = useState(false);
+export default function Arrange({ edits, onChange, open, setOpen }) {
   const [id, select] = useState('island');
   const pair = edits[id] ?? [0, 0];
   const update = values => onChange({ ...edits, [id]: values });

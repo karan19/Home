@@ -31,21 +31,21 @@ function terrace({ box, tube, leaf }) {
 }
 
 // None of the rooms depend on the selected view or the progress of a walk.
-export default memo(function Buildings({ night }) {
+export default memo(function Buildings({ night, onReady, mail, newspaper }) {
   const [homeX, homeZ] = places.home.door;
   const [cafeX, cafeZ] = places.cafe.door;
   return <>
-    <StreetHouse night={night}/>
+    <StreetHouse night={night} onReady={onReady} mail={mail} newspaper={newspaper}/>
     <group position={[homeX,pavementY,homeZ]}><Parts build={porch}/></group>
     <group name="Chapter 19" position={cafeCenter}>
-      <AssetBoundary id="café"><Interior/></AssetBoundary>
+      <AssetBoundary onReady={onReady} id="café"><Interior/></AssetBoundary>
     </group>
     <group position={[cafeX,pavementY,cafeZ]}><Parts build={terrace}/></group>
     <group position={gymEntrance} rotation-y={Math.PI}>
       <OpenGym night={night}/>
     </group>
     <group name="Studio 19" position={officeCenter} rotation-y={Math.PI}>
-      <AssetBoundary id="office">
+      <AssetBoundary onReady={onReady} id="office">
         <Office view="Overview" live={false}/>
         <Sign text="Studio 19" position={[-5.5,2,-5.35]} yaw={Math.PI} width={4.24} height={1.02}/>
       </AssetBoundary>

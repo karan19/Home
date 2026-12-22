@@ -10,9 +10,17 @@
 
 class MediaManager {
   constructor() {
+    this.masterVolume = 1;
+    this.originalVolumes = new WeakMap();
     this.currentAudio = null;
     this.currentPlayEvent = null;
     this.currentEndEvent = null;
+  }
+
+  setMasterVolume(level) {
+    this.masterVolume = level;
+    const audio = this.currentAudio;
+    if (audio && this.originalVolumes.has(audio)) audio.volume = this.originalVolumes.get(audio) * level;
   }
 
   // Silent SVG previews use the same ownership as audio, so another interaction closes them.
@@ -36,8 +44,10 @@ class MediaManager {
     // Stop any currently playing audio and close its poster
     this.stopCurrent();
 
-    // Set new current audio
+    // Preserve each source's original mix (for example the TV's lower level).
+    if (!this.originalVolumes.has(audioElement)) this.originalVolumes.set(audioElement, audioElement.volume);
     this.currentAudio = audioElement;
+    this.setMasterVolume(this.masterVolume);
     this.currentPlayEvent = playEvent;
     this.currentEndEvent = endEvent;
 
