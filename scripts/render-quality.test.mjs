@@ -23,3 +23,10 @@ test('quality reaches a stable floor and disables expensive passes', () => {
   assert.equal(QUALITY.Low.ssao || QUALITY.Low.bloom || QUALITY.Low.interiorShadows, false);
   assert.ok(QUALITY.High.dpr <= 1.5);
 });
+
+test('the street tolerates a 60 Hz display but adapts to sustained sub-target animation', () => {
+  const monitor = createQualityMonitor(57);
+  assert.equal(run(monitor, 600, 1 / 59), 0);
+  assert.equal(run(monitor, 12, 1 / 30), 0);
+  assert.equal(run(monitor, 240, 1 / 51), 1);
+});

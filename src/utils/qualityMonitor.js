@@ -1,6 +1,5 @@
-// Discard loading, hidden-tab and long-pause samples; only sustained visible
-// frame intervals below 40 fps lower quality. A cooldown prevents rapid steps.
-export function createQualityMonitor() {
+// Ignore loading, hidden tabs and long pauses. A cooldown prevents rapid steps.
+export function createQualityMonitor(minimumFps = 40) {
   let elapsed = 0;
   let frames = 0;
   let warmup = 3;
@@ -14,7 +13,7 @@ export function createQualityMonitor() {
     elapsed += delta;
     frames++;
     if (elapsed < 3) return false;
-    const slow = elapsed / frames > 1 / 40;
+    const slow = elapsed / frames > 1 / minimumFps;
     elapsed = 0; frames = 0;
     if (slow) warmup = 5;
     return slow;

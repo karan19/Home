@@ -71,8 +71,9 @@ function CoffeeBar(){
     <Prop id="espresso" x={-1.24} z={-1.45} y={1.075} s={[1.15,.67,.73]}/>
     <Prop id="grinder" x={-2.17} z={-1.46} y={1.075} s={[.32,.83,.39]}/>
     <Prop id="cold" x={-2.95} z={-1.47} y={1.075} s={[.4,.83,.42]}/>
-    <Prop id="pour" x={.52} z={-1.43} y={1.075} s={[.39,.56,.29]}/>
-    {[-.37,-.09].map(x=><Prop key={x} id="cups" x={x} z={-1.38} y={1.075} s={[.225,.32,.23]}/>)}
+    {/* Keep the pickup lane in front of the center aisle clear. */}
+    <Prop id="pour" x={-.45} z={-1.43} y={1.075} s={[.39,.56,.29]}/>
+    {[-.12,.13].map(x=><Prop key={x} id="cups" x={x} z={-1.38} y={1.075} s={[.225,.32,.23]}/>)}
     <Prop id="pastry" x={1.94} z={-1.46} y={1.075} s={[1.76,.73,.68]}/>
     <mesh position={[1.94,1.54,-1.105]}><planeGeometry args={[1.77,.49]}/><meshStandardMaterial color="#d5faff" transparent opacity={.11} roughness={.1}/></mesh>
 

@@ -5,7 +5,7 @@ import { QUALITY, lowerQuality } from '../config/renderQuality';
 import { initialSettings, streetTime } from './streetSettings';
 import { exportStreetGlb } from './streetExport';
 
-const sources = ['loft', 'furniture', OUTSIDE.car.modelPath, OUTSIDE.gym.modelPath, 'café', 'office', 'the walk to work'];
+const sources = ['loft', 'furniture', OUTSIDE.car.modelPath, OUTSIDE.gym.modelPath, 'café', 'office', 'the walk to work', 'trees', 'ground', 'parked cars'];
 
 export default function useStreetControls() {
   const modelRef = useRef();
@@ -29,7 +29,10 @@ export default function useStreetControls() {
   const onReady = useCallback((id,value)=>{
     setLoaded(previous=>previous[id] === value ? previous : {...previous,[id]:value});
   },[]);
-  const ready = sources.every(id=>loaded[id]);
+  const committed = sources.filter(id=>loaded[id]).length;
+  const ready = committed === sources.length;
+  // The last step is the first complete frame, after the assets mount.
+  const loadingPercent = Math.floor(100*committed/(sources.length+1));
 
   const [exportStatus,setExportStatus] = useState('idle');
   useEffect(()=>{
@@ -49,5 +52,5 @@ export default function useStreetControls() {
     }
   }
   return {settings,update,light,quality,qualityName,autoQuality,lowerAutoQuality,metrics,setMetrics,
-    modelRef,onReady,ready,exportStatus,onExport};
+    modelRef,onReady,ready,loadingPercent,exportStatus,onExport};
 }

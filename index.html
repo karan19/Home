@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="/HouseOutline.svg">
+    <link rel="stylesheet" href="/src/street/opening.css">
     <title>Home</title>
     <style>
         html, body { height: 100%; }
@@ -12,7 +13,28 @@
     </style>
 </head>
 <body>
+    <!-- This stays in place while both the React bundle and the 3D scene load. -->
+    <div id="street-opening" hidden>
+        <div class="street-title">Street 19<svg aria-hidden="true" viewBox="0 0 300 18">
+            <path d="M4 15Q143 -9 296 10Q159 1 4 15Z"/>
+            <path d="M85 17Q185 4 243 12Q180 8 85 17Z"/>
+        </svg></div>
+        <div class="street-arrival">
+            <div class="street-road" role="progressbar" aria-label="Street 19 loading progress"
+                aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            <div class="street-caption"><span role="status">Loading the neighborhood</span><span aria-hidden="true">0%</span></div>
+            <button type="button" hidden>Try again</button>
+        </div>
+    </div>
     <div id="root" class="app-root"><div class="boot-loading" role="status">Getting your home ready…</div></div>
+    <script>
+        const route = new URLSearchParams(location.search);
+        if (route.has('street') && !route.has('studio') && !route.has('coffee')) {
+            document.title = 'Street 19';
+            document.getElementById('root').inert = true;
+            document.getElementById('street-opening').hidden = false;
+        }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

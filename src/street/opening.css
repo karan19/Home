@@ -1,0 +1,125 @@
+#street-opening {
+  --art: url('/street/dusk.webp');
+  --progress: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  color: #fff7de;
+  background: linear-gradient(#275b82, #f3b679 57%, #152436 86%);
+  font: 500 14px/1.4 system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+#street-opening::before, #street-opening::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+#street-opening::before {
+  background: var(--art) center center / cover no-repeat;
+  animation: street-arrive 14s ease-out both;
+}
+#street-opening::after {
+  background: linear-gradient(180deg,#062c4c52,transparent 41%,transparent 68%,#071322dc 100%);
+}
+@keyframes street-arrive {
+  from { transform: scale(1.056); }
+  to { transform: scale(1); }
+}
+#street-opening .street-title {
+  position: absolute;
+  z-index: 1;
+  top: 20%;
+  left: 50%;
+  transform: translate(-50%,-50%) rotate(-3deg);
+  white-space: nowrap;
+  font: italic 400 min(10.7vw,19vh,164px)/1 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.066em;
+  padding-right: .08em;
+  text-shadow: 0 .028em .01em #13375657, 0 .04em .18em #1337564a;
+}
+.street-title svg {
+  display: block;
+  width: 83%;
+  margin: -.035em auto 0;
+  fill: #ffcb76;
+  filter: drop-shadow(0 1px 2px #49301130);
+}
+.street-arrival {
+  position: absolute;
+  z-index: 1;
+  bottom: max(6.4%, calc(env(safe-area-inset-bottom) + 16px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(396px, 72vw);
+  text-shadow: 0 1px 5px #091526;
+}
+.street-road {
+  position: relative;
+  height: 3px;
+  border-radius: 6px;
+  background: #fff5d958;
+  box-shadow: 0 1px 4px #0f1a29a1;
+}
+.street-road::before, .street-road::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transition: transform .38s cubic-bezier(.22,.64,.39,1);
+}
+.street-road::before {
+  border-radius: inherit;
+  background: #ffca70;
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+}
+.street-road::after {
+  height: 23px;
+  top: -23px;
+  background: url('/street/coupe.svg') calc(50% + 6px) bottom / auto 100% no-repeat;
+  transform: translateX(calc(var(--progress) * 100% - 50%));
+}
+.street-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 11px;
+  gap: 10px;
+  letter-spacing: .008em;
+  font-variant-numeric: tabular-nums;
+}
+.street-caption span:last-child { color: #ffda93; font-weight: 650; }
+.street-arrival button {
+  display: block;
+  margin: 12px auto 0;
+  border-radius: 30px;
+  background: #fff7de;
+  color: #162738;
+  padding: 9px 22px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+.street-arrival button[hidden] { display: none; }
+.street-arrival button:focus-visible { outline: 3px solid #ffca70; outline-offset: 4px; }
+#street-opening[data-error] .street-road,
+#street-opening[data-error] .street-caption span:last-child { display: none; }
+#street-opening[data-error] .street-caption { justify-content: center; text-align: center; }
+@media (max-aspect-ratio: 4/5) {
+  #street-opening { --art: url('/street/dusk-portrait.webp'); }
+  #street-opening .street-title { font-size: 19vw; top: 21%; }
+}
+@media (max-width: 530px), (max-height: 500px) {
+  .street-arrival { font-size: 12px; }
+  .street-road::after { height: 19px; top: -19px; }
+  .street-caption { margin-top: 8px; }
+}
+@media (min-aspect-ratio: 2/1) {
+  #street-opening::before { background-position: 50% 59%; }
+  #street-opening .street-title { font-size: 17vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #street-opening::before { animation: none; }
+  .street-road::before, .street-road::after { transition: none; }
+}

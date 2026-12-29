@@ -1,16 +1,12 @@
-import React, { useMemo, useEffect } from 'react';
+import React from 'react';
 import { useHousePalette } from '../context/HousePalette';
 import { STAIRCASE, STAIR_TREADS } from '../config/staircase';
-import * as THREE from 'three';
+import { STAIR_RAIL } from '../config/stairRailing';
+import { useStairWood } from './useStairWood';
 
-function Stairs() {
+function Stairs({ dayMode }) {
   const palette = useHousePalette();
-  const treadMaterial = useMemo(() => new THREE.MeshStandardMaterial({
-    color: palette.stairs,
-    roughness: 0.4,
-    metalness: 0.0
-  }), [palette]);
-  useEffect(() => () => treadMaterial.dispose(), [treadMaterial]);
+  const treadMaterial = useStairWood(palette.stairs, .65, STAIR_RAIL.lowerFoot, dayMode);
 
   const treads = [];
   const risers = [];

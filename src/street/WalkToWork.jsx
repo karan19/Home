@@ -2,76 +2,97 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Contact } from '../shared/Furniture';
-import { blend, commuteAt, commuteDuration } from './commute';
-import { createWalker } from './walker';
+import { blend } from './commute';
+import { createWalker, stepAt } from './walker';
+import { createStations, trips } from './activities';
 
 const files = ['resident', 'walk'].map(id => '/models/lofi-resident-v4/' + id + '.glb');
 useGLTF.preload(files);
+const mix = (from,to,t) => from + (to-from)*t;
 
-// Follow the same continuous take from outside the front door, round the
-// corner while the resident checks for traffic, then settle behind reception.
-function followResident(camera, size, m) {
+function followResident(camera, size, m, trip) {
+  const { view, id } = trip;
   const leaving = blend(1.7, 6, m.t);
-  const approaching = blend(14, 20, m.z);
-  const angle = -.26 + .46 * leaving + 2.26 * m.turn + .65 * approaching - .45 * m.inside;
+  // Stay outside the building looking through its open face. Ease around
+  // to a side or shoulder view for the actual hand and prop contacts.
+  const approach = m.approach;
+  // Look straight down the narrow office aisle until he passes the
+  // server rack. The side angle works better in the two open rooms.
+  const angle = -.26 + .46 * leaving + 2.26 * m.turn +
+    (id === 'cafe' ? .21 : .65) * approach + (id === 'office' ? .07 : -.45) * m.inside;
+  const shot = angle + Math.atan2(Math.sin(view.angle-angle), Math.cos(view.angle-angle)) * m.focus;
+  // Rise above the lamp on the gym sidewalk as he turns towards the rack.
   const slope = .23 + .57 * leaving + .34 * Math.sin(m.turn * Math.PI)
-    - .19 * m.turn - .37 * approaching + .36 * m.inside;
+    - .19 * m.turn - .3 * approach + (id === 'gym' ? 1.12 : .47) * m.inside;
   const width = 5.2 + 2.1 * leaving + Math.sin(m.turn * Math.PI) * 2.7
-    - 2.1 * approaching + .79 * m.inside;
-  const x = m.x + .8 * Math.sin(m.heading) * (1 - m.inside);
-  const y = .98 + .41 * m.turn - .34 * approaching;
-  const z = m.z + 1.22 * m.turn * (1 - approaching) + .84 * m.inside;
-  camera.position.set(x + 36 * Math.sin(angle), y + 36 * slope, z + 36 * Math.cos(angle));
+    - 2.1 * approach + .79 * m.inside;
+  const span = mix(width,view.width,m.focus);
+  const x = m.x + mix(.8 * Math.sin(m.heading) * (1 - m.inside),view.dx ?? 0,m.focus);
+  const y = mix(.98 + .41 * m.turn - .34 * approach,m.y + view.height,m.focus);
+  const z = m.z + mix(1.22 * m.turn * (1 - approach) + .84 * m.inside,view.dz ?? 0,m.focus);
+  camera.position.set(x + 36 * Math.sin(shot), y + 36 * mix(slope,view.slope,m.focus), z + 36 * Math.cos(shot));
   camera.lookAt(x, y, z);
-  camera.zoom = Math.min(size.width / (width * .88), size.height / width);
+  camera.zoom = Math.min(size.width / (span * .88), size.height / span);
   camera.updateProjectionMatrix();
 }
 
-export default function WalkToWork({ journey, onStage, night, follow, walking }) {
+export default function WalkToWork({ journey, onStage, onStep, night, follow, walking, ready, revealed }) {
   const [model, walk] = useGLTF(files);
-  const actor = useRef(), walker = useRef(), keyLight = useRef();
+  const actor = useRef(), walker = useRef(), keyLight = useRef(), stations = useRef(), props = useRef();
   useLayoutEffect(() => {
-    const root = actor.current;
+    const root = actor.current, world = props.current;
     const rig = createWalker(model.scene, walk.animations[0]);
     walker.current = rig;
     root.add(rig.scene);
-    pose(commuteAt(0));
+    const sets = createStations(rig.scene,model.scene);
+    stations.current = sets;
+    world.add(sets.group);
+    pose(trips.office.sample(0));
     return () => {
       root.remove(rig.scene);
+      world.remove(sets.group);
+      sets.dispose();
       rig.dispose();
     };
   }, [model, walk]);
 
-  function pose(m) {
+  function pose(m, destination) {
     actor.current.position.set(m.x, m.y, m.z);
     actor.current.rotation.y = m.heading;
     walker.current.pose(m);
+    stations.current.pose(destination,m.activityTime);
     keyLight.current.position.set(m.x - .6, m.y + 2.8, m.z + .85);
   }
 
   useFrame(({ camera, size, invalidate }, delta) => {
     const run = journey.current;
-    if (!run) return;
+    if (!run || !ready) return;
     run.invalidate = invalidate;
-    const playing = !run.paused && !document.hidden;
-    // Don't consume the time spent fetching models, seeking or in another tab.
+    // Frame a direct walk link under the cover, then start its clock.
+    const playing = revealed && !run.paused && !document.hidden;
+    const trip = trips[run.destination];
+    // Do not advance through loading, a seek or time spent in another tab.
     const dt = playing && run.motion && !run.seek ? Math.min(delta, .1) * run.rate : 0;
-    const m = commuteAt(run.elapsed + dt);
+    const m = trip.sample(run.elapsed + dt);
+    if (dt && stepAt(m.distance) !== stepAt(run.motion.distance)) onStep(stepAt(m.distance), m.t > trip.enter);
     run.seek = false;
-    const finished = m.t >= commuteDuration;
+    const finished = m.t >= trip.duration;
     if (finished) run.paused = true;
-    if (m.stage !== run.motion?.stage || finished !== run.finished) onStage(m.stage, finished);
+    if (m.stage !== run.motion?.stage || finished !== run.finished ||
+      (m.activityTime !== null) !== (run.motion?.activityTime !== null)) {
+      onStage(m.stage, finished, m.activityTime !== null);
+    }
     run.finished = finished;
     run.motion = m;
     run.elapsed = m.t;
     if (run.slider) run.slider.value = m.t;
-
-    pose(m);
-    if (follow) followResident(camera, size, m);
+    pose(m,run.destination);
+    if (follow && camera.isOrthographicCamera) followResident(camera, size, m, trip);
     if (!run.paused) invalidate();
   }, -1);
 
   return <>
+    <group ref={props} visible={ready}/>
     <group ref={actor} name="Street resident">
       {walking && !follow && <group userData={{skipExport:true}} position-y={.035} rotation-x={-Math.PI/2}>
         <mesh>

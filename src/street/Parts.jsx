@@ -3,7 +3,7 @@ import { CanvasTexture, Color, Object3D, SRGBColorSpace } from 'three';
 
 // Batch the fixed architectural details per building so even a full block of
 // windows, timber slats and pavement stones takes only a few draw calls.
-function Instances({ items, children, luminous }) {
+export function Instances({ items, children, luminous, geometry = null, material, castShadow = !luminous }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const pose = new Object3D(), color = new Color();
@@ -19,9 +19,9 @@ function Instances({ items, children, luminous }) {
     ref.current.instanceColor.needsUpdate = true;
     ref.current.computeBoundingSphere();
   }, [items]);
-  return <instancedMesh ref={ref} args={[null,null,items.length]} castShadow={!luminous} receiveShadow={!luminous}>
+  return <instancedMesh ref={ref} args={[geometry,null,items.length]} castShadow={castShadow} receiveShadow={!luminous}>
     {children}
-    {luminous ? <meshBasicMaterial toneMapped={false}/> : <meshStandardMaterial roughness={.79}/>}
+    {material ?? (luminous ? <meshBasicMaterial toneMapped={false}/> : <meshStandardMaterial roughness={.79}/>)}
   </instancedMesh>;
 }
 

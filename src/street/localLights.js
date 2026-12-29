@@ -1,0 +1,95 @@
+import { ShaderChunk } from 'three';
+
+// The street has a single directional shadow. Room fixtures have no
+// shadow maps or cookies, so we can skip the entire BRDF outside a light's
+// radius, and avoid unrolling dozens of copies of the physical shader.
+const local = `
+#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
+  for (int i = 0; i < NUM_POINT_LIGHTS; ++i) {
+    PointLight lamp = pointLights[i];
+    vec3 delta = lamp.position - geometryPosition;
+    if (lamp.distance > 0. && dot(delta, delta) >= lamp.distance * lamp.distance) continue;
+    if (dot(delta, geometryNormal) <= 0.) continue;
+    getPointLightInfo(lamp, geometryPosition, directLight);
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+#endif
+#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )
+  for (int i = 0; i < NUM_SPOT_LIGHTS; ++i) {
+    SpotLight lamp = spotLights[i];
+    vec3 delta = lamp.position - geometryPosition;
+    if (lamp.distance > 0. && dot(delta, delta) >= lamp.distance * lamp.distance) continue;
+    if (dot(delta, geometryNormal) <= 0.) continue;
+    getSpotLightInfo(lamp, geometryPosition, directLight);
+    if (!directLight.visible) continue;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+#endif
+`;
+
+// Only the stair rails and landing use thin strip lights. Keep their LTC
+// reflections nearby, fading the small contribution over the last metres.
+const strips = `
+#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )
+  for (int i = 0; i < NUM_RECT_AREA_LIGHTS; ++i) {
+    RectAreaLight strip = rectAreaLights[i];
+    vec3 delta = strip.position - geometryPosition;
+    float d2 = dot(delta, delta);
+    if (d2 >= 36.) continue;
+    strip.color *= 1. - smoothstep(16., 36., d2);
+    RE_Direct_RectArea(strip, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+#endif
+`;
+
+function streetChunk(chunk) {
+  const start = chunk.indexOf('#if ( NUM_POINT_LIGHTS');
+  const sun = chunk.indexOf('#if ( NUM_DIR_LIGHTS');
+  const area = chunk.indexOf('#if ( NUM_RECT_AREA_LIGHTS');
+  const indirect = chunk.indexOf('#if defined( RE_IndirectDiffuse');
+  if (!(start > 0 && start < sun && sun < area && area < indirect)) return chunk;
+  // Preserve stock rendering if a future lamp needs a shadow or projector.
+  const physical = chunk.slice(0, start) + local + chunk.slice(sun, area) + strips + chunk.slice(indirect);
+  return `#if NUM_SPOT_LIGHT_SHADOWS > 0 || NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_MAPS > 0
+    ${chunk}
+  #else
+    ${physical}
+  #endif`;
+}
+
+const lighting = streetChunk(ShaderChunk.lights_fragment_begin);
+
+// Patch only this view's surfaces. Preserve the room bounce, wood grain,
+// and character shaders and restore shared GLTF materials on teardown.
+export function streetMaterials() {
+  const patched = new Map();
+  function install(material) {
+    if (!material?.isMeshStandardMaterial || patched.has(material)) return;
+    const { onBeforeCompile, customProgramCacheKey } = material;
+    const key = customProgramCacheKey.call(material);
+    material.onBeforeCompile = function(shader, renderer) {
+      onBeforeCompile.call(this, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lighting);
+    };
+    material.customProgramCacheKey = () => key + '/street-local';
+    material.needsUpdate = true;
+    function restore() {
+      patched.delete(material);
+      material.removeEventListener('dispose', restore);
+      material.onBeforeCompile = onBeforeCompile;
+      material.customProgramCacheKey = customProgramCacheKey;
+      material.needsUpdate = true;
+    }
+    material.addEventListener('dispose', restore);
+    patched.set(material, restore);
+  }
+  return {
+    update(root) {
+      root.traverse(({ material }) => {
+        if (Array.isArray(material)) material.forEach(install);
+        else install(material);
+      });
+    },
+    dispose() { for (const restore of patched.values()) restore(); },
+  };
+}

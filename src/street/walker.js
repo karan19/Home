@@ -2,11 +2,13 @@ import { AnimationMixer, MathUtils, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { inPlaceClip } from '../components/character/residentClips.js';
 import { stabilizeResidentWaist } from '../components/character/residentWaist.js';
-import { applyRelaxedArms } from '../components/character/bookReachPose.js';
+import { applyRelaxedArms, captureBonePose, restoreBonePose } from '../components/character/bookReachPose.js';
 
 // Measured from the planted part of the resident's gait, heel strike to
 // heel strike of the same foot. The toe swings farther during lift-off.
 export const stride = 1.42;
+// Heel strikes in the authored clip occur just before the half-cycle marks.
+export const stepAt = distance => Math.floor(2 * (distance / stride + .055));
 
 export function createWalker(body, walking) {
   const scene = clone(body);
@@ -40,19 +42,24 @@ export function createWalker(body, walking) {
   const walk = mixer.clipAction(walkClip).play();
   const head = scene.getObjectByName('Head');
   const chest = scene.getObjectByName('Spine');
-  const sampledHead = head.quaternion.clone();
-  const sampledChest = chest.quaternion.clone();
+  const sampled = captureBonePose(scene);
+  const basePosition = scene.position.clone(), baseRotation = scene.quaternion.clone();
+  const hips = scene.getObjectByName('Hips');
   function pose({ distance, t, speed, glance }) {
-    // AnimationMixer skips unchanged keys while paused. Undo the previous
-    // head turn before sampling so a paused glance cannot accumulate.
-    head.quaternion.copy(sampledHead);
-    chest.quaternion.copy(sampledChest);
+    // The mixer skips unchanged keys. Strip off *all* previous IK edits
+    // before sampling, including hips lowered onto a chair and bent knees.
+    restoreBonePose(sampled);
+    scene.position.copy(basePosition);
+    scene.quaternion.copy(baseRotation);
     const weight = MathUtils.smoothstep(speed, .03, .89);
     walk.time = (distance / stride + .29) % 1 * walkClip.duration;
     walk.setEffectiveWeight(weight);
     mixer.update(0);
-    sampledHead.copy(head.quaternion);
-    sampledChest.copy(chest.quaternion);
+    for (const {bone, position, quaternion} of sampled) {
+      position.copy(bone.position);
+      quaternion.copy(bone.quaternion);
+    }
+    hips.rotateY(-.024 * weight * Math.sin(2 * Math.PI * distance / stride));
     chest.rotateX((1 - weight) * .014 * Math.sin(3.1 * t));
     chest.rotateY(glance * .23);
     head.rotateY(glance * .84);
@@ -68,6 +75,7 @@ export function createWalker(body, walking) {
       }
     }
     if (Number.isFinite(bottom)) scene.position.y = scene.matrixWorld.elements[13] - bottom;
+    scene.updateMatrixWorld(true);
   }
   return { scene, pose, dispose() {
     mixer.stopAllAction();

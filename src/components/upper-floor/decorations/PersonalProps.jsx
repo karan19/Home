@@ -5,7 +5,7 @@ import FittedModel from '../../FittedModel';
 import { useInteractiveAudio } from '../../../hooks/useInteractiveAudio';
 import { HOUSE_PROPS } from '../../../config/houseProps';
 
-export default function PersonalProps() {
+export default function PersonalProps({ dayMode }) {
   const { toggle } = useInteractiveAudio('dumbbells');
   useEffect(() => () => { document.body.style.cursor = 'default'; }, []);
   const { bench, backpack, lamp, throw: blanket, dumbbells } = HOUSE_PROPS;
@@ -32,6 +32,14 @@ export default function PersonalProps() {
     <Placement id="coffee">
       <group position={lamp.position}>
         <FittedModel modelPath={lamp.modelPath} modelSize={lamp.modelSize} name="Bedside_Lamp" />
+        {/* Diffuse light through the shade without lighting the stem and base from within. */}
+        {!dayMode && <group userData={{ skipExport: true }}>
+          <mesh position-y={.314}>
+            <cylinderGeometry args={[.074, .124, .174, 40, 1, true]} />
+            <meshStandardMaterial color="#f3dfc3" emissive="#ffc47c" emissiveIntensity={.83} roughness={1} />
+          </mesh>
+          <pointLight position={[0, .3, 0]} intensity={.48} distance={1.75} color="#ffbc76" />
+        </group>}
         <RoundedBox args={[.4,.035,.4]} radius={.015} position={[0,-.0175,0]} castShadow receiveShadow>
           <meshStandardMaterial color="#ad8b61" roughness={.8} />
         </RoundedBox>

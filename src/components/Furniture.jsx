@@ -64,7 +64,7 @@ import BezosPost from './interactive/BezosPost';
 function Furniture({ dayMode }) {
   return (
     <group name="Furniture">
-      <PersonalProps />
+      <PersonalProps dayMode={dayMode} />
       <group name="Furniture_GroundLevel">
         <Placement id="cooking">
           <Kitchen position={KITCHEN.kitchen.position} />

@@ -4,6 +4,7 @@ import { BACK } from '../../config/footprint';
 import { LOFT } from '../../config/loft';
 import { STAIR_RAIL } from '../../config/stairRailing';
 import RepeatedMesh from '../RepeatedMesh';
+import { useStairWood } from '../useStairWood';
 import { useHousePalette } from '../../context/HousePalette';
 
 function Beam({ a, b, radius = .025, color = '#444a42' }) {
@@ -40,18 +41,20 @@ function LoftGuard() {
   </group>;
 }
 
-export default function LoftStairs() {
+export default function LoftStairs({ dayMode }) {
   const palette = useHousePalette();
+  const treadMaterial = useStairWood(palette.stairs, .7, STAIR_RAIL.upperFoot, dayMode);
+  const riserMaterial = useStairWood(palette.stairs, 1, STAIR_RAIL.upperFoot, dayMode);
   const curve = useMemo(() => new THREE.CatmullRomCurve3(
     STAIR_RAIL.path.map(point => new THREE.Vector3(...point))
   ), []);
   return <group name="Connected_Return_Stair">
     {LOFT.steps.map((step,i)=><group key={i}>
-      <mesh position={[LOFT.stairX,step.y-.04,step.z]} castShadow receiveShadow>
-        <boxGeometry args={[1.2,.08,.25]} /><meshStandardMaterial color={palette.stairs} roughness={.7} />
+      <mesh position={[LOFT.stairX,step.y-.04,step.z]} castShadow receiveShadow material={treadMaterial}>
+        <boxGeometry args={[1.2,.08,.25]} />
       </mesh>
-      <mesh position={[LOFT.stairX,step.y-.165,step.z-.115]} castShadow>
-        <boxGeometry args={[1.2,.25,.02]} /><meshStandardMaterial color={palette.stairs} />
+      <mesh position={[LOFT.stairX,step.y-.165,step.z-.115]} castShadow material={riserMaterial}>
+        <boxGeometry args={[1.2,.25,.02]} />
       </mesh>
     </group>)}
     <mesh><tubeGeometry args={[curve,128,.026,8,false]}/><meshStandardMaterial color={palette.rail} roughness={.5}/></mesh>

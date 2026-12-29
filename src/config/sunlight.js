@@ -35,6 +35,6 @@ export function sunlight(hour) {
   const azimuth = (1 - 2 * phase) * 1.06;
   const sun = [Math.cos(altitude) * Math.sin(azimuth), Math.sin(altitude), Math.cos(altitude) * Math.cos(azimuth)];
   // The key goes dark at the horizon before switching to a cool night fill.
-  const intensity = day ? smooth(distance / .8) * (3.05 - .88 * daylight) : .38 * smooth(-distance / .7);
+  const intensity = day ? smooth(distance / .8) * (3.05 - .88 * daylight) : .16 * smooth(-distance / .7);
   return { day, sun, intensity, twilight, daylight, golden };
 }

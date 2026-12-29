@@ -15,7 +15,7 @@ export default function RoofEdgeLighting({ active = false }) {
     {EDGES.map(({position,size},i)=><mesh key={i} position={position} raycast={() => null}>
       <boxGeometry args={size} />
       <meshStandardMaterial color={active ? '#ffdfae' : '#9b9a90'} emissive="#ffd197"
-        emissiveIntensity={active ? 2.2 : 0} roughness={.6} toneMapped={!active} />
+        emissiveIntensity={active ? .24 : 0} roughness={.6} />
     </mesh>)}
   </group>;
 }

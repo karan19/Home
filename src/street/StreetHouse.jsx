@@ -64,7 +64,7 @@ export default function StreetHouse({ night, onReady, mail, newspaper, showRoof 
       <AssetBoundary id="furniture" onReady={onReady}><Furniture dayMode={!night}/></AssetBoundary>
       <AssetBoundary id={car.modelPath} onReady={onReady}>
         <group position={car.position} rotation-y={car.rotation}>
-          <FittedModel modelPath={car.modelPath} targetSize={car.targetSize}/>
+          <FittedModel modelPath={car.modelPath} targetSize={car.targetSize} thinGlass/>
         </group>
       </AssetBoundary>
       <AssetBoundary id={gym.modelPath} onReady={onReady}><Gym/></AssetBoundary>

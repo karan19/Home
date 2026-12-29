@@ -100,9 +100,13 @@ export default function FinalTable() {
     ...tableParts(), head: paintedHead(scene.children[0].geometry),
 
   }), [scene]);
-  useEffect(() => () => {
-    Object.values(parts).forEach(part => part.dispose());
-    lineup.skeleton.dispose();
+  useEffect(() => {
+    // Refresh the shadow instances even when a hot reload rebuilds an idle table.
+    playback.current.dirty = true;
+    return () => {
+      Object.values(parts).forEach(part => part.dispose());
+      lineup.skeleton.dispose();
+    };
   }, [parts, lineup]);
 
   const jerseys=useMemo(()=>jerseyAtlas(quarter,quarter?quarterShirt:undefined),[quarter]);
@@ -235,7 +239,6 @@ export default function FinalTable() {
   }, -2);
 
   return <group ref={root} name="Lusail_2022">
-    <pointLight position={[.08, 1.97, .21]} intensity={2.8} distance={1.75} color="#fff3dd" />
     <FoosballBase />
     <group ref={deck} name="Rising_pitch">
       <FoosballPitch ballRef={ball} shadowsRef={shadows} />

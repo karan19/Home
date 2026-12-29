@@ -97,10 +97,46 @@ export function streetSound(context) {
     return gain.gain;
   }
   const street = layer(air), shower = layer(rain);
-  return (weather, night, master, ambient) => {
+  return (weather, night, master, ambient, walking = false) => {
     const volume = master * ambient;
     const airLevel = (night ? .56 : .82) * (weather === 'snow' ? .52 : 1);
-    street.setTargetAtTime(volume * airLevel, context.currentTime, .06);
+    // About +3 dB while exploring, +6 dB while travelling. Leave the rain
+    // and the interactive media mix alone and ease off once he settles in.
+    street.setTargetAtTime(volume * airLevel * (walking ? 2 : 1.41), context.currentTime, .12);
     shower.setTargetAtTime(weather === 'rain' ? volume : 0, context.currentTime, .06);
+  };
+}
+
+// A short heel impact followed by a softer sole contact. Reuse two buffers
+// with slightly different pitches so alternate steps aren't identical.
+export function createFootsteps(context) {
+  const output = context.createGain();
+  output.gain.value = 0;
+  output.connect(context.destination);
+  const rate = 24000;
+  const shoes = [96, 104].map(pitch => {
+    const buffer = context.createBuffer(1, rate * .19, rate);
+    const data = buffer.getChannelData(0);
+    let filtered = 0;
+    for (let i = 0; i < data.length; ++i) {
+      const t = i / rate;
+      const heel = Math.min(1, t * 450) * Math.exp(-47 * t);
+      const toe = Math.exp(-(((t - .073) / .029) ** 2));
+      const noise = Math.random() * 2 - 1;
+      filtered += .21 * (noise - filtered);
+      const thud = Math.sin(2 * Math.PI * (pitch - 170 * t) * t);
+      data[i] = heel * (.49 * thud + .58 * filtered) + toe * (.21 * filtered + .029 * noise);
+    }
+    return buffer;
+  });
+  return {
+    volume(value) { output.gain.setTargetAtTime(value, context.currentTime, .018); },
+    play(step, indoors) {
+      const source = context.createBufferSource();
+      source.buffer = shoes[step % 2];
+      source.playbackRate.value = indoors ? .87 : 1;
+      source.connect(output);
+      source.start();
+    },
   };
 }

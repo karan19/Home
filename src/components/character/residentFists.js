@@ -3,6 +3,18 @@ import { Matrix4, Vector3, MathUtils } from 'three';
 // This asset has no finger bones. A reversible bind-space corrective curls
 // the fingers toward each palm without changing the wrist or cached GLB.
 export function createResidentFists(scene) {
+ return createHandMorph(scene, 'RelaxedFists', local => {
+   if(local.y<=5.0)return false;
+   const travel=local.y-5.0,angle=Math.min(2.8,travel/2.35);
+   local.y=5.0+2.35*Math.sin(angle);
+   local.z-=2.35*(1-Math.cos(angle));
+   return true;
+ });
+}
+
+// Run on private geometry. The correction is authored in centimetres
+// relative to each wrist and blended with the underlying skeletal pose.
+export function createHandMorph(scene, name, correct) {
  const meshes=[];
  scene.updateMatrixWorld(true);
  scene.traverse(mesh=>{
@@ -22,12 +34,7 @@ export function createResidentFists(scene) {
    const hand=bones[handIndex];
    mesh.getVertexPosition(i,world);mesh.localToWorld(world);
    local.copy(world);hand.worldToLocal(local);
-   // Bone units are centimeters in the generated rig. Preserve the palm,
-   // then curl distal fingers into a rounded, loosely closed fist.
-   if(local.y<=5.0)continue;
-   const travel=local.y-5.0,angle=Math.min(2.8,travel/2.35);
-   local.y=5.0+2.35*Math.sin(angle);
-   local.z-=2.35*(1-Math.cos(angle));
+   if(!correct(local, hand.name)) continue;
    hand.localToWorld(local);
    local.lerp(world,1-MathUtils.smoothstep(handWeight,.65,.95));
    // Invert this vertex's exact skin transform to store a bind-space morph.
@@ -42,7 +49,7 @@ export function createResidentFists(scene) {
   }
   if(!changed)return;
   const index=(mesh.geometry.morphAttributes.position??=[]).length;
-  target.name='RelaxedFists';mesh.geometry.morphAttributes.position.push(target);
+  target.name=name;mesh.geometry.morphAttributes.position.push(target);
   mesh.updateMorphTargets();meshes.push({mesh,index});
  });
  return amount=>{for(const {mesh,index}of meshes)mesh.morphTargetInfluences[index]=amount;};

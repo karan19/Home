@@ -79,9 +79,10 @@ export default function StreetControls({
             {Object.keys(QUALITY).map(id=><option key={id}>{id}</option>)}
           </select>
         </label>
-        {metrics && <output data-testid="scene-metrics" data-metrics={JSON.stringify(metrics)}>
-          {metrics.frameMs} ms · {metrics.calls} draws · DPR {metrics.dpr}
-        </output>}
+        {metrics ? <output data-testid="scene-metrics" data-metrics={JSON.stringify(metrics)}>
+          Last 120 frames<br/>
+          {metrics.fps} FPS · {metrics.frameMs} ms · {metrics.calls} draws · DPR {metrics.dpr}
+        </output> : <small>Move the camera or start a walk to measure FPS.</small>}
       </div>
     </details>
     <details>

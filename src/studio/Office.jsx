@@ -62,13 +62,17 @@ function Meeting({cutaway}){
     <Whiteboard/>
   </group>;
 }
-function Engineering(){
+function Engineering({street}){
   return <>
     <Box p={[.37,.019,-1.74]} s={[5.78,.038,4.1]} c="#98978b"/>
     {[-1.49,.37,2.23].map((x,i)=><group key={x} position={[x,.038,-1.74]}>
       {[-1,1].map(d=><group key={d} rotation-y={d===1?0:Math.PI}>
         <Model id="workstation" x={0} z={.445} s={[1.81,1.317,.873]}/>
-        <Model id="chair" x={i===1?.17:0} z={i===1?1.49:1.34} yaw={Math.PI+[.18,-.44,.05][i]} s={[.68,1.12,.68]}/>
+        {street && i===2 && d===1 ?
+          <group name="Engineering desk chair" position={[-.45,0,1.9]}>
+            <Model id="chair" x={0} z={0} yaw={Math.PI} s={[.68,1,.68]}/>
+          </group> :
+          <Model id="chair" x={i===1?.17:0} z={i===1?1.49:1.34} yaw={Math.PI+[.18,-.44,.05][i]} s={[.68,1.12,.68]}/>}
       </group>)}
     </group>)}
     <Plant x={-.55} z={-4.78} h={.86}/>
@@ -161,7 +165,7 @@ export default function Office({view,onHeadset,onReplay,live=true}){
   return <group>
     <Shell/>{live&&<Extras onHeadset={onHeadset}/>}
     <Meeting cutaway={view==='Meeting'}/>
-    <Engineering/>
+    <Engineering street={!live}/>
     <group visible={view!=='Engineering'}><Lab live={live}/><Robot/></group>
     <Focus onReplay={onReplay}/>
     <BreakRoom/>

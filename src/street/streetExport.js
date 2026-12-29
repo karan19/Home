@@ -4,6 +4,7 @@ import { exportObjectAsGlb, shouldSkipExport } from '../utils/exportGlb.js';
 // GLTFExporter ignores drawRange. Clip material groups explicitly, including
 // the office printer's partially built model and any invisible helper faces.
 function visibleGroups({ geometry, material }) {
+  geometry = geometry.fullDetail ?? geometry;
   const limit = geometry.index?.count ?? geometry.attributes.position?.count ?? 0;
   const { start, count } = geometry.drawRange;
   const groups = Array.isArray(material) ? geometry.groups : [{ start: 0, count: limit, materialIndex: 0 }];
@@ -72,7 +73,7 @@ function snapshot(root) {
   const result = visit(root, (source, groups, parent) => {
     let copy;
     if (source.isMesh) {
-      const original = source.geometry;
+      const original = source.geometry.fullDetail ?? source.geometry;
       const partial = Array.isArray(source.material) || groups[0].start !== 0 ||
         groups[0].count !== (original.index?.count ?? original.attributes.position.count);
       // The exporter temporarily replaces indices and normals. Give it a private
@@ -87,7 +88,8 @@ function snapshot(root) {
         if (partial) geometry.groups = groups;
         else geometries.set(original, geometry);
       }
-      const material = partial && !Array.isArray(source.material) ? [source.material] : source.material;
+      const surface = source.material.fullDetail ?? source.material;
+      const material = partial && !Array.isArray(surface) ? [surface] : surface;
       if (source.isInstancedMesh) copy = expandInstances(source, geometry, material);
       else {
         copy = source.clone(false);

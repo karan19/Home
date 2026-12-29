@@ -47,6 +47,7 @@ function weights({ box, tube }) {
     const y = .31+row*.31, z = -3.22-row*.11;
     box(x,y,z,3.44,.064,.29,ink);
     for (let i = 0; i < 8; i++) {
+      if (row === 2 && (i === 3 || i === 4)) continue; // Working pair in gymActivity.
       const cx = x+(i-3.5)*.407, r = .108-row*.014;
       tube(cx,y+r+.03,z,.021,.31,chrome,0,0,half);
       for (const d of sides) {

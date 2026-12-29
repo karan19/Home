@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { mediaManager } from '../utils/mediaManager';
-import { streetSound } from './atmosphere';
+import { createFootsteps, streetSound } from './atmosphere';
 
 // Run in the page's input handler. Waiting for a canvas render or an effect
 // can lose the browser's permission to start audio on that gesture.
-export default function useStreetAudio(settings, update, night, visible) {
+export default function useStreetAudio(settings, update, night, visible, walking) {
   const {enabled, masterVolume, ambientVolume, weather} = settings;
   const engine = useRef(null);
   const [running, setRunning] = useState(false);
@@ -16,7 +16,7 @@ export default function useStreetAudio(settings, update, night, visible) {
     if (!Audio || !visible) return;
     if (!engine.current) {
       const context = new Audio();
-      engine.current = {context, mix:streetSound(context)};
+      engine.current = {context, mix:streetSound(context), steps:createFootsteps(context)};
       context.onstatechange = () => setRunning(context.state === 'running');
       context.onstatechange();
     }
@@ -36,8 +36,9 @@ export default function useStreetAudio(settings, update, night, visible) {
 
   useEffect(() => {
     mediaManager.setMasterVolume(volume);
-    engine.current?.mix(weather, night, volume, ambientVolume);
-  }, [weather, night, volume, ambientVolume, running]);
+    engine.current?.mix(weather, night, volume, ambientVolume, walking);
+    engine.current?.steps.volume(walking ? volume * ambientVolume : 0);
+  }, [weather, night, volume, ambientVolume, running, walking]);
   useEffect(() => () => {
     mediaManager.setMasterVolume(1);
     if (!engine.current) return;
@@ -46,6 +47,9 @@ export default function useStreetAudio(settings, update, night, visible) {
     engine.current = null;
   }, []);
 
-  return { onGesture, toggle, playing:running && !muted,
+  function step(index, indoors) {
+    if (visible && running && !muted && walking) engine.current?.steps.play(index, indoors);
+  }
+  return { onGesture, toggle, step, playing:running && !muted,
     label:muted ? 'Unmute sound' : running ? 'Mute sound' : 'Start sound' };
 }

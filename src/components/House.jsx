@@ -127,8 +127,8 @@ function House({
       <RoofEdgeLighting active={!dayMode} />
 
       {/* Stairs */}
-      <Stairs />
-      <LoftStairs />
+      <Stairs dayMode={dayMode} />
+      <LoftStairs dayMode={dayMode} />
       <AssetBoundary id="loft" onReady={handleAssetReady}><CreativeLoft dayMode={dayMode} /></AssetBoundary>
       <AssetBoundary id="stairReader" onReady={handleAssetReady}><StairReader /><Placement id="reading"><StairReader placement="reading" /></Placement></AssetBoundary>
       <AssetBoundary id="deskTyper" onReady={handleAssetReady}><Placement id="desk"><DeskTyper /></Placement></AssetBoundary>
@@ -151,7 +151,7 @@ function House({
       {/* Balcony on upper floor (hanging from front edge) */}
       <Balcony position={OUTSIDE.balcony.position} />
 
-      {/* Interior Lights - Only active in night mode */}
+      {/* Ceiling fixtures and task lighting */}
       <InteriorLights active={!dayMode} shadows={interiorShadows} />
 
       {/* Interactive Elements - Doors and shared scene controls */}
@@ -160,8 +160,8 @@ function House({
       {/* Rolled Newspaper */}
       <RolledNewspaper />
 
-      {/* Video Texture on Roof - Random video selected on page load */}
-      <group name="Roof_Media" position={[CENTER_X,3,CENTER_Z]}><RoofPortraits /></group>
+      {/* Quotes and portraits sit directly on the shaded roof. */}
+      <group name="Roof_Media" position={[CENTER_X,3,CENTER_Z]}><RoofPortraits dayMode={dayMode} /></group>
 
       {/* Exterior assets */}
       {exteriorReady && (

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { streetPrecipitation, streetSound } from '../src/street/atmosphere.js';
+import { createFootsteps, streetPrecipitation, streetSound } from '../src/street/atmosphere.js';
 import { pavementY, places, road, roomCenter } from '../src/street/plan.js';
 
 test('a clear street has no precipitation', () => {
@@ -76,15 +76,52 @@ test('street and shower loops contain a stereo signal and respond to both slider
   const [street, rain] = levels;
   mix('clear', false, 1, 1);
   const day = street.value;
-  assert.ok(day > 0 && rain.value === 0);
+  assert.equal(day,.82 * 1.41);
+  assert.equal(rain.value,0);
+  mix('rain', false, 1, 1, true);
+  assert.equal(street.value,.82 * 2);
+  assert.equal(rain.value,1);
+  mix('clear', true, 1, 1, true);
+  assert.equal(street.value,.56 * 2);
   mix('snow', true, 1, 1);
   assert.ok(street.value < day && rain.value === 0);
   mix('rain', false, .5, .5);
   assert.equal(street.value, day / 4);
   assert.equal(rain.value, .25);
   for (const [master, ambient] of [[0,1],[1,0]]) {
-    mix('rain', false, master, ambient);
+    mix('rain', false, master, ambient, true);
     assert.ok(street.value === 0 && rain.value === 0);
   }
   assert.equal(starts, 2);
+});
+
+test('footsteps alternate two reusable shoe sounds, soften indoors and follow the ambient mix', () => {
+  const shots = [];
+  const gain = { setTargetAtTime(value) { this.value = value; } };
+  const steps = createFootsteps({
+    currentTime:0,
+    createGain: () => ({ gain, connect() {} }),
+    createBuffer(channels,frames) {
+      const samples = new Float32Array(frames);
+      return {getChannelData: () => samples};
+    },
+    createBufferSource: () => ({playbackRate:{},connect() {},start() { shots.push(this); }}),
+  });
+  assert.equal(gain.value,0);
+  steps.volume(.4);
+  assert.equal(gain.value,.4);
+  steps.play(1,false);
+  steps.play(2,false);
+  steps.play(3,true);
+  assert.equal(shots.length,3);
+  assert.notEqual(shots[0].buffer,shots[1].buffer);
+  assert.equal(shots[0].buffer,shots[2].buffer);
+  assert.ok(shots[2].playbackRate.value < shots[0].playbackRate.value);
+  for (const shot of shots) {
+    const samples = shot.buffer.getChannelData(0);
+    assert.ok(samples.every(n => Math.abs(n) <= 1));
+    assert.ok(samples.some(n => Math.abs(n) > .12));
+  }
+  steps.volume(0);
+  assert.equal(gain.value,0);
 });

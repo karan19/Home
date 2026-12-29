@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LOFT, LOFT_FURNITURE, OVERVIEW } from '../src/config/loft.js';
-import { BACK, EAST } from '../src/config/footprint.js';
+import { BACK, EAST, FRONT } from '../src/config/footprint.js';
 test('return stair has equal risers and joins the new floor', () => {
   let last = 3;
   for (const step of LOFT.steps) {
@@ -70,4 +70,56 @@ test('stair posts reach both handrails at the first and last treads and the loft
   const [x, y, z] = STAIR_RAIL.path.at(-1);
   assert.equal(y, LOFT.floor + STAIR_RAIL.height);
   assert.ok(z > 3 && supported(x, { y: LOFT.floor, z }));
+});
+
+test('landing light reaches the turn but stops short of the floor below', async () => {
+  const { landingLight, height } = (await import('../src/config/stairRailing.js')).STAIR_RAIL;
+  const { STAIRCASE } = await import('../src/config/staircase.js');
+  const { position, target, distance } = landingLight;
+  const [x, y, z] = position;
+  assert.ok(x > LOFT.stairX && x < STAIRCASE.x);
+  assert.ok(y > STAIRCASE.upper && y < STAIRCASE.upper + height);
+  assert.equal(target[1], STAIRCASE.upper);
+  assert.ok(target[0] > LOFT.stairX && target[0] < x && target[2] < z && z < 0);
+  assert.ok(Math.hypot(x - target[0], y - target[1], z - target[2]) < distance);
+  assert.ok(distance < y - STAIRCASE.ground);
+});
+
+test('loft landing light aims past the last tread and stays clear of the lower landing', async () => {
+  const { STAIR_RAIL } = await import('../src/config/stairRailing.js');
+  const { STAIRCASE } = await import('../src/config/staircase.js');
+  const { position, target, distance } = STAIR_RAIL.loftLandingLight;
+  const [x, y, z] = position;
+  const [tx, ty, tz] = target;
+  assert.ok(Math.hypot(...position.map((v, i) => v - STAIR_RAIL.path.at(-1)[i])) < .1);
+  assert.equal(ty, LOFT.floor);
+  assert.ok(Math.abs(tx - LOFT.stairX) < LOFT.stairWidth / 2);
+  assert.ok(tz > LOFT.steps.at(-1).z + LOFT.treadDepth / 2 && tz < FRONT);
+  assert.ok(Math.hypot(x - tx, y - ty, z - tz) < distance);
+  assert.ok(distance < y - STAIRCASE.upper);
+});
+
+test('handrail lights follow the rails and face every tread on both flights', async () => {
+  const { Euler, Vector3 } = await import('three');
+  const { STAIR_RAIL } = await import('../src/config/stairRailing.js');
+  const { STAIR_TREADS, STAIRCASE } = await import('../src/config/staircase.js');
+  const flights = [
+    [STAIRCASE.x, STAIR_TREADS, STAIR_RAIL.lowerFoot],
+    [LOFT.stairX, LOFT.steps, STAIR_RAIL.upperFoot],
+  ];
+  assert.equal(STAIR_RAIL.lights.length, flights.length);
+  STAIR_RAIL.lights.forEach(({ position, rotation, length }, i) => {
+    const [x, steps, foot] = flights[i];
+    assert.deepEqual(foot, [position[0], steps[0].y, steps[0].z]);
+    const center = new Vector3(...position), orientation = new Euler(...rotation);
+    const normal = new Vector3(0, 0, -1).applyEuler(orientation);
+    for (const sign of [-1, 1]) {
+      const end = new Vector3(0, sign * length / 2, 0).applyEuler(orientation).add(center);
+      assert.ok(STAIR_RAIL.path.some(point => end.distanceTo(new Vector3(...point)) < 1e-6));
+    }
+    assert.ok(normal.y < 0 && normal.x * (x - center.x) > 0);
+    for (const { y, z } of steps) {
+      assert.ok(normal.dot(new Vector3(x, y, z).sub(center)) > 0);
+    }
+  });
 });

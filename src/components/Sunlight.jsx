@@ -68,11 +68,11 @@ export default function Sunlight({ preview, cycle, shadowSize, onDayChange }) {
     key.current.intensity = intensity;
     if (day) key.current.color.copy(amber).lerp(midday, daylight);
     else key.current.color.set('#bbd3ff');
-    ambient.current.intensity = .19 + .25 * twilight - .10 * golden;
+    ambient.current.intensity = .22 + .22 * twilight - .10 * golden;
     hemisphere.current.color.copy(cool).lerp(dusk, golden * .35);
     hemisphere.current.intensity = .32 + .78 * twilight - .22 * golden;
     fill.current.color.copy(cool).lerp(dusk, golden);
-    fill.current.intensity = .18 + .59 * twilight - .24 * golden;
+    fill.current.intensity = .29 + .48 * twilight - .24 * golden;
     gl.toneMappingExposure = .85 + .15 * twilight;
   });
 

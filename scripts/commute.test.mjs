@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Box3, Group, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { load } from './street-test-rig.mjs';
 import { commuteAt, commuteDuration } from '../src/street/commute.js';
 import { crossings, pavementY, places, road, officeCenter, officeFloor } from '../src/street/plan.js';
-import { createWalker, stride } from '../src/street/walker.js';
+import { createWalker, stepAt, stride } from '../src/street/walker.js';
+import { activities, createStations, trips } from '../src/street/activities.js';
 
 const first = commuteAt(0);
 const last = commuteAt(commuteDuration);
@@ -61,22 +61,6 @@ test('the resident checks both ways from the sidewalk and stays on the office cr
   }
 });
 
-// Node has no browser image decoder. Keep the full skin, geometry and clip.
-function load(id) {
-  const glb = readFileSync(new URL('../public/models/lofi-resident-v4/' + id + '.glb', import.meta.url));
-  if (id === 'resident') {
-    const end = 20 + glb.readUInt32LE(12);
-    const doc = JSON.parse(glb.subarray(20, end));
-    delete doc.images;
-    delete doc.textures;
-    delete doc.materials;
-    for (const mesh of doc.meshes) for (const p of mesh.primitives) delete p.material;
-    glb.fill(32, 20, end);
-    glb.write(JSON.stringify(doc), 20);
-  }
-  return new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length), '');
-}
-
 test('the rig stays grounded, alternates feet and returns to the same pose after seeking', async () => {
   const [{ scene }, { animations }] = await Promise.all([load('resident'), load('walk')]);
   const rig = createWalker(scene, animations[0]);
@@ -102,4 +86,77 @@ test('the rig stays grounded, alternates feet and returns to the same pose after
   for (const t of [0, 1.35, 1.8, 4.82, 18.95, 22, 27.4, 31, commuteDuration]) pose(commuteAt(t));
   near(a.face.distanceTo(pose(commuteAt(18.1)).face), 0);
   rig.dispose();
+});
+
+for (const [id, trip] of Object.entries(trips)) {
+  test(id + ' keeps a continuous stride from home to the exact activity position', () => {
+    const { station } = activities[id];
+    const [x,y,z] = station.position;
+    const [doorX,doorZ] = places[id].door;
+    const door = trip.sample(trip.enter);
+    near(door.x,doorX);
+    near(door.z,doorZ);
+    const arrival = trip.sample(trip.arrival);
+    near(arrival.x,x);
+    near(arrival.y,y);
+    near(arrival.z,z);
+    near(arrival.heading,station.heading);
+    near(arrival.activityTime,0);
+    near(trip.sample(Infinity).activityTime,station.duration);
+    let prev = trip.sample(0), crossed = false, stopped = false;
+    near(prev.x,first.x);
+    near(prev.z,first.z);
+    for (let i = 1; i <= trip.duration * 60; i++) {
+      const m = trip.sample(i / 60);
+      const d = m.distance - prev.distance;
+      assert.ok(d >= 0 && d < .024);
+      near(Math.hypot(m.x-prev.x,m.z-prev.z),d,.00001);
+      assert.ok(Math.abs(m.y-prev.y) < .025);
+      assert.ok(Math.abs(m.heading-prev.heading) < .06);
+      if (m.z >= road.near && m.z <= road.far) {
+        crossed = true;
+        near(m.x,doorX);
+      }
+      if (m.stage === 'Checking the road' && m.speed === 0) stopped = true;
+      if (m.activityTime !== null) near(m.distance,arrival.distance);
+      const steps = stepAt(m.distance) - stepAt(prev.distance);
+      assert.ok(steps === 0 || (steps === 1 && m.speed > 0));
+      prev = m;
+    }
+    assert.equal(crossed,id !== 'cafe');
+    assert.equal(stopped,crossed);
+  });
+}
+
+test('one resident can switch stations and rewind without retaining a grip or a seated pose', async t => {
+  const [body, walk] = await Promise.all([load('resident'),load('walk')]);
+  const rig = createWalker(body.scene,walk.animations[0]);
+  const root = new Group(), actor = new Group();
+  actor.add(rig.scene);
+  const sets = createStations(rig.scene,body.scene);
+  root.add(actor,sets.group);
+  t.after(() => { sets.dispose(); rig.dispose(); });
+  function sample(id, seconds, grip) {
+    const m = trips[id].sample(seconds);
+    actor.position.set(m.x,m.y,m.z);
+    actor.rotation.y = m.heading;
+    rig.pose(m);
+    sets.pose(id,m.activityTime);
+    root.updateMatrixWorld(true);
+    const influences = {};
+    rig.scene.traverse(mesh => {
+      for (const [name, index] of Object.entries(mesh.morphTargetDictionary ?? {})) {
+        influences[name] = mesh.morphTargetInfluences[index];
+      }
+    });
+    for (const name of ['DumbbellGrip','SleeveGrip']) near(influences[name],name === grip ? 1 : 0);
+    return ['Head','LeftFoot','RightFoot','LeftHand','RightHand','Hips'].map(name =>
+      rig.scene.getObjectByName(name).getWorldPosition(new Vector3()));
+  }
+  const before = sample('office',12);
+  const coffee = sample('cafe',trips.cafe.arrival + 5.9,'SleeveGrip');
+  sample('gym',trips.gym.arrival + 4.5,'DumbbellGrip');
+  sample('office',trips.office.arrival + 5);
+  sample('office',12).forEach((joint,i) => near(joint.distanceTo(before[i]),0));
+  sample('cafe',trips.cafe.arrival + 5.9,'SleeveGrip').forEach((joint,i) => near(joint.distanceTo(coffee[i]),0));
 });

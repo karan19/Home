@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three';
+import { streetMaterials } from '../src/street/localLights.js';
+import { roomLighting } from '../src/components/roomLighting.js';
+
+test('street light culling preserves the room bounce, sun shadows and shared material hooks', () => {
+  const original = ShaderChunk.lights_fragment_begin;
+  const room = new MeshStandardMaterial({ onBeforeCompile:roomLighting });
+  const sign = new MeshBasicMaterial();
+  const key = room.customProgramCacheKey(), unlitKey = sign.customProgramCacheKey();
+  const root = new Group().add(new Mesh(undefined,[room,sign]),new Mesh(undefined,room));
+  const lights = streetMaterials();
+  lights.update(root);
+  const version = room.version;
+  lights.update(root);
+  assert.equal(room.version,version);
+  assert.notEqual(room.customProgramCacheKey(),key);
+  assert.equal(sign.customProgramCacheKey(),unlitKey);
+  const shader = { fragmentShader:ShaderLib.standard.fragmentShader };
+  room.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader,/dot\(delta, delta\) >= lamp.distance/);
+  assert.match(shader.fragmentShader,/RE_Direct_RectArea\(strip/);
+  assert.match(shader.fragmentShader,/directionalShadowMap/);
+  assert.match(shader.fragmentShader,/toPool/);
+  assert.equal(ShaderChunk.lights_fragment_begin,original);
+  lights.dispose();
+  assert.equal(room.onBeforeCompile,roomLighting);
+  assert.equal(room.customProgramCacheKey(),key);
+  lights.update(root);
+  room.dispose();
+  assert.equal(room.onBeforeCompile,roomLighting);
+  lights.dispose();
+});

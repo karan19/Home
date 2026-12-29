@@ -6,7 +6,6 @@ import Aquarium from './Aquarium';
 import { LOFT, LOFT_OBJECTS, LOFT_FURNITURE } from '../../config/loft';
 import { EXTRA_WIDTH, EXTRA_DEPTH, CENTER_Z } from '../../config/footprint';
 import Placement from '../Placement';
-import { useHousePalette } from '../../context/HousePalette';
 
 const oak = '#a5835f', walnut = '#66503e', ink = '#303c38', cream = '#eee5d6';
 function Box({ position, size, color=oak, radius=.012, ...props }) {
@@ -25,7 +24,7 @@ function Lamp({ position, active }) {
     <Disc position={[0,.025,0]} radius={.13} height={.05} color={ink}/>
     <Disc position={[0,.24,0]} radius={.018} height={.43} color="#9b8154"/>
     <mesh position={[0,.49,0]}><cylinderGeometry args={[.14,.23,.25,32]}/><meshStandardMaterial color={cream} emissive="#ffcd8a" emissiveIntensity={active?.6:0} roughness={1}/></mesh>
-    {active&&<pointLight position={[0,.45,0]} color="#ffd4a1" intensity={.8} distance={2.5} decay={2}/>}
+    {active&&<pointLight position={[0,.45,0]} color="#ffd4a1" intensity={.65} distance={1.65} decay={2}/>}
   </group>;
 }
 function Artwork({ position, variant=0 }) {
@@ -37,7 +36,6 @@ function Artwork({ position, variant=0 }) {
   </group>;
 }
 export default function CreativeLoft({ dayMode }) {
-  const palette = useHousePalette();
   const centerX = EXTRA_WIDTH / 2;
   const seams = Math.round((7.6 + EXTRA_WIDTH) / .4);
   return <group position={[0, LOFT.floor, 0]} name="Creative_Loft">
@@ -106,7 +104,5 @@ export default function CreativeLoft({ dayMode }) {
     </Placement>
     {/* Slim front edge, deliberately open like the existing cutaway floors. */}
     <Box position={[centerX,-.1,3.98]} size={[8 + EXTRA_WIDTH,.12,.055]} color={walnut}/>
-    <mesh position={[centerX,2.8,-3.68 - EXTRA_DEPTH]}><boxGeometry args={[7.4 + EXTRA_WIDTH,.025,.025]}/><meshStandardMaterial color={palette.wall} emissive="#ffd49c" emissiveIntensity={dayMode?0:1.8}/></mesh>
-    {!dayMode&&<pointLight position={[centerX,2.4,CENTER_Z - 1]} intensity={5} distance={8} color="#ffe1b4" decay={2}/>}
   </group>;
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z, SECOND_FLOOR_OUTLINE } from '../config/footprint';
 import { ROOF } from '../config/loft';
 import { useHousePalette } from '../context/HousePalette';
+import { roomLighting } from './roomLighting';
 
 // A single slab keeps the office, landing and chess area seamless.
 const secondFloor = new THREE.Shape(SECOND_FLOOR_OUTLINE.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -13,11 +14,13 @@ function Structure() {
   // Memoize materials to prevent recreation on every render
   const materials = useMemo(() => ({
     wall: new THREE.MeshStandardMaterial({
+      onBeforeCompile: roomLighting,
       color: palette.wall,
       roughness: 0.8,
       metalness: 0.0
     }),
     hardwood: new THREE.MeshStandardMaterial({
+      onBeforeCompile: roomLighting,
       color: palette.floor,
       roughness: 0.4,
       metalness: 0.0,
@@ -26,6 +29,7 @@ function Structure() {
       polygonOffsetUnits: 1
     }),
     roof: new THREE.MeshStandardMaterial({
+      onBeforeCompile: roomLighting,
       color: palette.roof,
       roughness: 0.7,
       metalness: 0.0

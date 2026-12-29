@@ -4,7 +4,11 @@ import { FRONT } from '../src/config/footprint.js';
 import { OUTSIDE } from '../src/config/outsideCoordinates.js';
 import { sceneFor, scenes } from '../src/shared/scenes.js';
 import { cafeCenter, crossings, gymEntrance, officeCenter, pavementY, places, road, roomCenter, routeLength, routeTo } from '../src/street/plan.js';
-import { parkedCars } from '../src/street/parkedCars.js';
+import { carBatches, vehicles } from '../src/street/parkedCars.js';
+import { crossingHeight } from '../src/street/roadGeometry.js';
+import { readFileSync } from 'node:fs';
+import { Matrix4, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 test('Places links open the corresponding scene and preserve existing shortcuts', () => {
   for (const [id, { href }] of Object.entries(scenes)) {
@@ -68,16 +72,73 @@ test('the four open rooms sit in separate lots with each front edge on its route
   assert.deepEqual(officeCenter.filter((_,i)=>i!==1), roomCenter('office').filter((_,i)=>i!==1));
 });
 
-test('parked vehicles stay clear of the sidewalks and both raised crossings', () => {
-  function check(x,z,halfWidth,halfDepth) {
-    assert.ok(z-halfDepth > road.near && z+halfDepth < road.far);
-    assert.ok(crossings.every(at=>Math.abs(x-at) > halfWidth+2.21));
+// Use the driveway model's uncompressed twin and the actual baked Carrera.
+// The geometry and transmission tests don't need a browser image decoder.
+async function parkedModel(model) {
+  const read = file => readFileSync(new URL('../public/Car/'+file,import.meta.url));
+  const glb = model==='carrera' && read('carrera/scene.glb');
+  const end = glb && 20+glb.readUInt32LE(12);
+  const data = JSON.parse(glb ? glb.subarray(20,end) : read('scene.gltf'));
+  const binary = glb ? glb.subarray(end+8) : read('scene.bin');
+  data.buffers[0].uri = 'data:application/octet-stream;base64,'+binary.toString('base64');
+  data.materials = data.materials.map(({name}) => name.endsWith('_windows')
+    ? {name, extensions:{KHR_materials_transmission:{transmissionFactor:1}}} : {name});
+  delete data.images;
+  delete data.textures;
+  if (glb) delete data.extensionsRequired;
+  globalThis.ProgressEvent ??= class {};
+  const {scene} = await new GLTFLoader().parseAsync(JSON.stringify(data),'');
+  return scene;
+}
+
+test('parked models sit on the asphalt and clear both sidewalks and raised crossings', async () => {
+  const parked = new Set();
+  let triangles = 0, draws = 0;
+  for (const model of ['carrera','mclaren']) {
+    const source = await parkedModel(model);
+    const batches = carBatches(source,model);
+    const paint = batches.find(({material})=>material.clearcoat>0);
+    assert.equal(new Set(paint.items.map(item=>item[6])).size,paint.items.length);
+    for (const {geometry,material,items} of batches) {
+      draws++;
+      triangles += geometry.index.count/3*items.length;
+      assert.ok(!material.transmission);
+      geometry.computeBoundingBox();
+      for (const [x,y,z,w,h,d,,ry] of items) {
+        parked.add(x);
+        const pose = new Matrix4().makeRotationY(ry).scale(new Vector3(w,h,d)).setPosition(x,y,z);
+        const {min,max} = geometry.boundingBox.clone().applyMatrix4(pose);
+        assert.ok(min.z>road.near && max.z<road.far);
+        assert.ok(min.x>x-2.75 && max.x<x+2.75);
+        assert.ok(crossings.every(at=>min.x>at+2.21 || max.x<at-2.21));
+        if (/tyre|rubber/.test(material.name)) assert.ok(Math.abs(min.y-crossingHeight(x))<.002);
+      }
+    }
+    if (model==='mclaren') {
+      const glass = source.getObjectsByProperty('isMesh',true)
+        .find(mesh=>mesh.material.name.endsWith('_windows'));
+      const parkedGlass = batches.find(({material})=>material.name===glass.material.name);
+      assert.equal(glass.material.transmission,1);
+      assert.notEqual(parkedGlass.geometry,glass.geometry);
+      assert.equal(parkedGlass.material.depthWrite,false);
+    }
   }
-  parkedCars({
-    box(x,y,z,w,h,d,c,ry,rx,roll=0) {
-      check(x,z,(w*Math.abs(Math.cos(roll))+h*Math.abs(Math.sin(roll)))/2,d/2);
-    },
-    tube(x,y,z,r,h) { check(x,z,r,h/2); },
-    leaf(x,y,z,w,h,d) { check(x,z,w,d); },
-  });
+  assert.deepEqual(parked,new Set(vehicles.map(({x})=>x)));
+  assert.equal(parked.size,5);
+  assert.ok(triangles<200000 && draws<=24);
+});
+
+test('the McLaren wheels on both sides face outward after batching',async()=>{
+  const batches = carBatches(await parkedModel('mclaren'),'mclaren');
+  const {geometry} = batches.find(({material})=>material.name.endsWith('_wheel'));
+  const {position,normal} = geometry.attributes;
+  const indices = geometry.index.array;
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), n = new Vector3();
+  for (let i=0; i<indices.length; i+=3) {
+    a.fromBufferAttribute(position,indices[i]);
+    b.fromBufferAttribute(position,indices[i+1]).sub(a);
+    c.fromBufferAttribute(position,indices[i+2]).sub(a);
+    n.fromBufferAttribute(normal,indices[i]);
+    assert.ok(b.cross(c).dot(n)>=-1e-7);
+  }
 });

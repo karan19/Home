@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Raycaster, Vector2 } from 'three';
 import { useHouseDesign } from '../hooks/useHouseDesign';
 import { usePageVisible } from '../hooks/usePageVisible';
@@ -23,12 +23,15 @@ import Block from './Block';
 import Buildings from './Buildings';
 import WalkToWork from './WalkToWork';
 import AssetBoundary from '../components/AssetBoundary';
-import { commuteDuration } from './commute';
+import { activities, trips } from './activities';
+import { streetMaterials } from './localLights';
+import StreetDetail from './StreetDetail';
+import StreetShadows from './StreetShadows';
 import { scenes } from '../shared/scenes';
 import { places, pavementY, roomCenter, routeLength, routeTo } from './plan';
 import './street.css';
 
-const makeTrip = (paused = false) => ({ elapsed: paused ? 1 : 0, paused, rate: 1 });
+const makeTrip = (destination, paused = false) => ({ destination, elapsed: paused ? 1 : 0, paused, rate: 1 });
 
 // Target, eye offset and visible span in metres.
 const views = {
@@ -50,6 +53,7 @@ const icons = {
   walk:'M15 4a1.65 1.65 0 1 1-3.3 0 1.65 1.65 0 0 1 3.3 0M5 12l2-4 5-1 4 4h4m-8-4-2 7 5 3 1 5m-6-8-2 5-4 2',
   pause:'M8 5v14M16 5v14',
   play:'M6 4l13 8-13 8z',
+  skip:'M5 5l10 7-10 7zM19 5v14',
   close:'M6 6l12 12M6 18 18 6',
 };
 function Icon({ id }) {
@@ -132,10 +136,22 @@ function Route({ points }) {
   </>;
 }
 
-function Light({ light, shadowSize }) {
+function Light({ light, shadowSize, modelRef, ready, paletteId, offsets, showRoof, journey, atHome }) {
   const target=useRef(), sun=useRef();
+  const [surfaces] = useState(streetMaterials);
+  // Suspense can attach a furnished room before the other models finish.
+  // Install its local light shader before the renderer compiles the surface.
+  useFrame(() => {
+    if (!ready && modelRef.current) surfaces.update(modelRef.current);
+  });
+  useLayoutEffect(() => {
+    if (modelRef.current) surfaces.update(modelRef.current);
+  }, [surfaces, modelRef, ready, light, paletteId]);
+  useLayoutEffect(() => () => surfaces.dispose(), [surfaces]);
   useLayoutEffect(()=>{sun.current.target=target.current;},[shadowSize]);
   return <>
+    <StreetShadows sun={sun} modelRef={modelRef} ready={ready} light={light}
+      showRoof={showRoof} offsets={offsets} journey={journey} atHome={atHome}/>
     <hemisphereLight color={light.sky} groundColor={light.night?'#776b79':'#ecd3bd'} intensity={light.ambient}/>
     <object3D ref={target} position={[8,0,11]}/>
     <directionalLight key={shadowSize} ref={sun} position={light.position} color={light.color}
@@ -145,7 +161,25 @@ function Light({ light, shadowSize }) {
   </>;
 }
 
-export default function Street() {
+// useFrame runs before Three draws. Cross the next display boundary so a
+// slow shader compilation can't uncover an incomplete canvas.
+function FirstStreetFrame({opening, onReveal}) {
+  const invalidate = useThree(state=>state.invalidate);
+  const frame = useRef(null);
+  useLayoutEffect(()=>{
+    invalidate();
+    return ()=>{
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    };
+  },[invalidate]);
+  useFrame(()=>{
+    frame.current ??= requestAnimationFrame(()=>opening.complete(onReveal));
+  });
+  return null;
+}
+
+export default function Street({opening}) {
   const [mode,setMode]=useState('rotate');
   const pan=mode==='move';
   const [panel,setPanel]=useState(()=>new URLSearchParams(location.search).get('debug')==='1'?'settings':null);
@@ -156,20 +190,29 @@ export default function Street() {
   const { edits,setEdits,offsets,paletteId,setPaletteId }=useHouseDesign();
   const controls=useStreetControls();
   const { settings,update,light,quality,modelRef,onReady,ready,lowerAutoQuality,setMetrics }=controls;
+  const [revealed,setRevealed] = useState(()=>!opening || opening.closed);
+  useEffect(()=>{ opening?.update(controls.loadingPercent); },[opening,controls.loadingPercent]);
   const { night }=light;
-  const audio=useStreetAudio(settings,update,night,visible && !pov);
   const [shot,setShot]=useState({id:'street'});
   const place=shot.destination ?? shot.id;
   // A direct preview link plays once. The normal map waits for the button.
-  const [preview] = useState(() => new URLSearchParams(location.search).get('walk') === 'office');
-  const journey = useRef(preview ? makeTrip(window.matchMedia('(prefers-reduced-motion: reduce)').matches) : null);
+  const [preview] = useState(() => {
+    const id = new URLSearchParams(location.search).get('walk');
+    return Object.hasOwn(trips,id) ? id : null;
+  });
+  const journey = useRef(preview ? makeTrip(preview,window.matchMedia('(prefers-reduced-motion: reduce)').matches) : null);
   const [stage, setStage] = useState(preview ? 'Getting ready…' : null);
+  const [destination, setDestination] = useState(preview);
+  const [arrived, setArrived] = useState(false);
+  const trip = trips[destination];
   const [playback, setPlayback] = useState('loading');
   const [rate, setRate] = useState(1);
   const [follow, setFollow] = useState(true);
   const walking = stage !== null;
+  const audio=useStreetAudio(settings,update,night,visible && !pov,walking && !arrived && playback==='playing');
   const tracking = walking && follow;
   const atHome = !walking && shot.id==='home';
+  const continuous = atHome || (walking && playback === 'playing');
   const resetView = ()=>setShot({id:walking?'street':place});
   const focusMarker = ()=>{
     if (walking) setFollow(false);
@@ -177,8 +220,10 @@ export default function Street() {
     setShot({id:walking?'street':place,focus:[settings.x,settings.y,settings.z]});
     setPanel(null);
   };
-  const start = () => {
-    journey.current = makeTrip();
+  const start = id => {
+    journey.current = makeTrip(id);
+    setDestination(id);
+    setArrived(false);
     setShot({id:'street'});
     setPanel(null);
     setFollow(true);
@@ -186,21 +231,22 @@ export default function Street() {
     setPlayback('loading');
     setRate(1);
   };
-  const updateStage = (label, finished) => {
+  const updateStage = (label, finished, atStation) => {
     setStage(label);
+    setArrived(atStation);
     setPlayback(finished ? 'ended' : journey.current.paused ? 'paused' : 'playing');
   };
   const seek = (elapsed, paused) => {
     const run = journey.current;
     Object.assign(run, { elapsed, paused, seek: true });
-    setPlayback(elapsed >= commuteDuration ? 'ended' : paused ? 'paused' : 'playing');
+    setPlayback(elapsed >= trip.duration ? 'ended' : paused ? 'paused' : 'playing');
     run.invalidate();
   };
   const route=place==='street'?[]:routeTo(place);
   const routing=shot.id==='route';
   const select=id=>{
     journey.current = null;
-    if (preview && location.search.includes('walk=office')) {
+    if (preview && location.search.includes('walk=')) {
       const url = new URL(location.href);
       url.searchParams.delete('walk');
       if (url.search === '?street=') url.search = '?street';
@@ -233,24 +279,32 @@ export default function Street() {
             {atHome ? <HomeCamera shot={shot} pan={pan} modelRef={modelRef}/> :
               !tracking && <Rig shot={shot} pan={pan} modelRef={modelRef}/>}
             <group name="Street 19" ref={modelRef}>
-              <Block night={night}/>
+              <Block night={night} onReady={onReady}/>
               <Buildings night={night} onReady={onReady} showRoof={settings.showRoof}
                 mail={ready && light.mail} newspaper={ready && light.newspaper}/>
               <AssetBoundary id="the walk to work" onReady={onReady}>
-                <WalkToWork journey={journey} onStage={updateStage} night={night} follow={follow} walking={walking}/>
+                <WalkToWork journey={journey} onStage={updateStage} onStep={audio.step}
+                  night={night} follow={follow} walking={walking} ready={ready} revealed={revealed}/>
               </AssetBoundary>
             </group>
           </TableReplayContext.Provider>
         </PlacementContext.Provider>
       </HousePaletteContext.Provider>
-      <Light light={light} shadowSize={quality.shadowSize}/>
+      <Light light={light} shadowSize={quality.shadowSize} modelRef={modelRef} ready={ready}
+        paletteId={paletteId} offsets={offsets} showRoof={settings.showRoof} journey={journey} atHome={atHome}/>
+      <StreetDetail modelRef={modelRef} ready={ready}/>
+      {ready && !revealed && <FirstStreetFrame opening={opening} onReveal={setRevealed}/>}
       {!walking && !atHome && <Destinations select={select} current={shot.id}/>}
       {!walking && routing && <Route points={route}/>}
       {settings.showGrid && <gridHelper args={[120,120,0x385648,0x9ca294]} position-y={pavementY+.04}/>}
       {settings.marker && <CoordinateExplorer previewPosition={settings} placedMarkers={[]}/>}
       <StreetAtmosphere weather={settings.weather} night={night}/>
-      {open && <SceneMetrics onSample={setMetrics}/>}
-      {settings.performanceMode==='Auto' && ready && visible && <AdaptiveQuality onDecline={lowerAutoQuality}/>}
+      {open && ready && visible && <SceneMetrics key={[night,shot.id,tracking,playback,quality.shadowSize].join('/')}
+        continuous={continuous} onSample={setMetrics}/>}
+      {/* Allow normal display jitter around 60 Hz. An idle or weather-only
+          demand canvas intentionally runs at a much lower rate. */}
+      {settings.performanceMode==='Auto' && ready && visible && continuous &&
+        <AdaptiveQuality minimumFps={57} onDecline={lowerAutoQuality}/>}
       <PostProcessing bloomEnabled={quality.bloom && settings.bloom} bloomIntensity={settings.bloomIntensity}
         ssaoEnabled={quality.ssao && settings.ssao} ssaoIntensity={settings.ssaoIntensity}/>
     </Canvas>
@@ -282,20 +336,26 @@ export default function Street() {
           arranging={panel==='arrange'} onArrange={show=>setPanel(show?'arrange':null)}/>
       </div>}
       {walking ?
-      <section className="street-playback" aria-label="Walk to work">
+      <section className="street-playback" aria-label={activities[destination].label}>
         {playback === 'loading' ? <span>Preparing the walk…</span> : <>
           <button className="walk-primary" onClick={() => seek(playback === 'ended' ? 0 : journey.current.elapsed, playback === 'playing')}>
             <Icon id={playback === 'playing' ? 'pause' : playback === 'ended' ? 'reset' : 'play'}/>
             {playback === 'playing' ? 'Pause' : playback === 'ended' ? 'Replay' : 'Resume'}
           </button>
-          <input type="range" min="0" max={commuteDuration} step="any" defaultValue="0"
+          <input type="range" min="0" max={trip.duration} step="any" defaultValue="0"
             aria-label="Walk progress" ref={element => {if (journey.current) journey.current.slider = element;}}
             onChange={event => seek(event.target.valueAsNumber, true)}/>
-          {playback === 'ended' ? <button onClick={()=>select('office')}>Explore office</button> :
+          {playback === 'ended' ? <button onClick={()=>select(destination)}>Explore {activities[destination].place}</button> :
             <button aria-label="Walking playback speed" onClick={() => {
               journey.current.rate = rate === 1 ? 2 : 1;
               setRate(journey.current.rate);
             }}>{rate}×</button>}
+          {!arrived && <button className="skip-walk" onClick={()=>{setFollow(true);seek(trip.arrival,false)}}>
+            <Icon id="skip"/>Skip walk
+          </button>}
+          {arrived && <button className="skip-walk" onClick={()=>seek(trip.arrival,false)} aria-label="Replay activity">
+            <Icon id="reset"/>Activity
+          </button>}
         </>}
         <button aria-label="Back to street" onClick={() => select('street')}><Icon id="close"/></button>
       </section>
@@ -304,11 +364,18 @@ export default function Street() {
         <button onClick={()=>setShot(routing ? {id:place} : {id:'route',destination:place})}>
           {routing?'Show building':'Route from home · '+Math.round(routeLength(route))+' m'}</button>
       </section>}
+      <div className="street-dock">
       <nav aria-label="Street destinations">
         {Object.entries({street:'Street',home:'Home',cafe:'Café',gym:'Gym',office:'Office'}).map(([id,label])=>
           <button key={id} aria-pressed={place===id} onClick={()=>select(id)}><Icon id={id}/>{label}</button>)}
-        <button className="walk-primary" onClick={start}><Icon id="walk"/>Walk to work</button>
       </nav>
+      <nav className="street-activities" aria-label="Resident activities">
+        {Object.entries(activities).map(([id,{label}])=>
+          <button className="walk-primary" key={id} onClick={()=>start(id)}>
+            <Icon id={id==='office'?'walk':id}/>{label}
+          </button>)}
+      </nav>
+      </div>
       </>}
     </footer>
     </>}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   BoxGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
-  PlaneGeometry, PointLight, ShaderMaterial, Vector3,
+  MeshPhysicalMaterial, PlaneGeometry, PointLight, ShaderMaterial, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { countStreetTriangles, exportStreetGlb } from '../src/street/streetExport.js';
@@ -100,6 +100,21 @@ test('GLB round trip keeps transforms, instance colours and draw ranges without 
   assert.deepEqual(second.material.color.toArray(), [0, 1, 0]);
   await exportObjectAsGlb(new Mesh(new BoxGeometry()));
   assert.equal(names.at(-1), 'modern-house-cutaway.glb');
+});
+
+test('the street export restores the original car windows and full geometry', async t => {
+  downloads(t);
+  const proxy = new MeshStandardMaterial({ transparent:true });
+  proxy.fullDetail = new MeshPhysicalMaterial({ transmission:1 });
+  const simplified = new PlaneGeometry();
+  simplified.fullDetail = new PlaneGeometry(1,1,4,4);
+  const mesh = new Mesh(simplified,proxy);
+  const root = new Group().add(mesh);
+  const { scene } = await new GLTFLoader().parseAsync(await exportStreetGlb(root),'');
+  assert.equal(scene.getObjectByProperty('isMesh',true).material.transmission,1);
+  assert.equal(countStreetTriangles(scene),32);
+  assert.equal(mesh.geometry,simplified);
+  assert.equal(mesh.material,proxy);
 });
 
 test('the actual street resident keeps the current pose and valid skin joints', async t => {

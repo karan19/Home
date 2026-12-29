@@ -28,27 +28,49 @@
 .street-scene footer > section:not(.street-playback) {order:-1}
 .street-scene footer {position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;z-index:10}
 .street-scene nav,.street-scene footer > section {display:flex;padding:5px;gap:2px}
+.street-dock {display:flex;align-items:center;gap:8px}
 .street-scene nav button {padding:12px 17px;border-radius:24px}
 .street-scene footer > section button {padding:8px 15px;border-radius:24px}
 .street-scene button:hover {background:#e7ebda}
 .street-scene button[aria-pressed=true] {background:#194537;color:#fffdf7}
 .street-scene button.walk-primary {background:#af4622;color:#fffdf6}
 .street-scene button.walk-primary:hover {background:#95381b}
+.street-scene .street-activities {background:#a94420;border-color:#ffffff42}
+.street-activities .walk-primary {background:transparent;padding-inline:14px}
+.street-activities .walk-primary:hover {background:#833013}
+.street-activities .walk-primary:focus-visible {outline:2px solid #fff;outline-offset:-3px}
+.street-playback .skip-walk {background:#e5e9dd}
 .street-scene .street-playback {max-width:96vw;align-items:center;gap:5px}
 .street-playback span {font:500 13px system-ui;padding:0 12px}
 .street-playback input {accent-color:#194537;width:clamp(110px,24vw,310px);min-width:48px;margin:0 9px;height:32px;cursor:pointer}
+@media(max-width:930px){
+ .street-scene nav button {font-size:12px;padding:11px 9px;gap:5px}
+}
 @media(max-width:700px){
  .street-scene > header {top:18px;left:16px}
  .street-scene h1 {font-size:30px}
  .street-scene > header p {font-size:11px}
  .street-scene aside {right:14px;top:16px}
+ .street-dock {flex-direction:column;gap:5px}
  .street-scene nav {width:min(470px,96vw);border-radius:20px}
  .street-scene nav button {padding:9px 3px;flex:1;flex-direction:column;font-size:11px;gap:4px;border-radius:16px}
  .street-scene footer > section button {padding:8px 10px;font-size:11px}
- .street-scene nav button.walk-primary {flex:1.7;font-size:10px}
+ .street-scene nav button.walk-primary {flex-direction:row;font-size:11px;padding:6px 4px;gap:5px}
+ .street-camera-bar #arrange-panel {max-height:calc(100dvh - 232px)}
+ .street-controls {max-height:calc(100dvh - 263px)}
  .street-scene .street-playback {gap:0}
  .street-scene .street-playback button {padding:9px 8px;gap:4px}
  .street-playback input {margin:0 5px}
+}
+@media(max-width:425px){
+ .street-scene .street-playback button {padding-inline:6px}
+ .street-scene .street-playback .skip-walk svg {display:none}
+ .street-playback input {width:clamp(55px,calc(100vw - 278px),110px);flex-shrink:1}
+ .street-scene nav button.walk-primary {font-size:10.5px}
+}
+@media(max-width:350px){
+ .street-scene nav button.walk-primary svg {display:none}
+ .street-scene .street-playback button.walk-primary svg {display:none}
 }
 @media(max-width:555px){
  .street-camera-bar .camera-hint {display:none}
