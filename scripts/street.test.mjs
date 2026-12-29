@@ -7,10 +7,13 @@ import { cafeCenter, crossings, gymEntrance, officeCenter, pavementY, places, ro
 import { carBatches, vehicles } from '../src/street/parkedCars.js';
 import { crossingHeight } from '../src/street/roadGeometry.js';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 test('Places links open the corresponding scene and preserve existing shortcuts', () => {
+  assert.equal(scenes.street.href, '/');
+  assert.equal(scenes.home.href, '/?home');
   for (const [id, { href }] of Object.entries(scenes)) {
     const url = new URL(href, 'http://localhost:3000/?street');
     assert.equal(sceneFor(url.searchParams), id);
@@ -18,6 +21,27 @@ test('Places links open the corresponding scene and preserve existing shortcuts'
   assert.equal(sceneFor(new URLSearchParams('?time=evening')), 'home');
   assert.equal(sceneFor(new URLSearchParams('?coffee')), 'cafe');
   assert.equal(sceneFor(new URLSearchParams('?studio')), 'office');
+});
+
+test('the initial loading screen and React agree on the homepage and bookmarked scenes', () => {
+  const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const bootstrap = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const links = {
+    street: ['', '?utm_source=share', '?street', '?street&time=evening', '?street&debug=1',
+      '?street&loading-preview', '?walk=office&time=evening'],
+    home: ['?home', '?home&time=evening', '?time=morning', '?view=books&row=all',
+      '?pov=final', '?debug=1', '?loading-preview'],
+    cafe: ['?coffee', '?street&coffee'],
+    office: ['?studio', '?studio&street&coffee'],
+  };
+  for (const [scene,queries] of Object.entries(links)) for (const search of queries) {
+    const elements = { root:{inert:false}, 'street-opening':{hidden:true} };
+    const document = { getElementById: id => elements[id] };
+    runInNewContext(bootstrap,{document,location:{search},URLSearchParams});
+    assert.equal(sceneFor(new URLSearchParams(search)),scene,search);
+    assert.equal(elements.root.inert,scene==='street',search);
+    assert.equal(elements['street-opening'].hidden,scene!=='street',search);
+  }
 });
 
 test('the sidewalk meets the front lawn at the level of the garden path', () => {

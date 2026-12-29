@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="/HouseOutline.svg">
     <link rel="stylesheet" href="/src/street/opening.css">
-    <title>Home</title>
+    <title>Street 19</title>
     <style>
         html, body { height: 100%; }
         body { margin: 0; background: #eaece4; overflow: hidden; }
@@ -28,12 +28,13 @@
     </div>
     <div id="root" class="app-root"><div class="boot-loading" role="status">Getting your home ready…</div></div>
     <script>
+        // Match sceneFor before the application bundle arrives.
         const route = new URLSearchParams(location.search);
-        if (route.has('street') && !route.has('studio') && !route.has('coffee')) {
-            document.title = 'Street 19';
+        const house = ['home','view','pov','time','debug','loading-preview'].some(key => route.has(key));
+        if (!route.has('studio') && !route.has('coffee') && (route.has('street') || route.has('walk') || !house)) {
             document.getElementById('root').inert = true;
             document.getElementById('street-opening').hidden = false;
-        }
+        } else document.title = 'Home';
     </script>
     <script type="module" src="/src/main.jsx"></script>
 </body>

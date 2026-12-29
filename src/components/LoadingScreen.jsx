@@ -83,6 +83,7 @@ export default function LoadingScreen({ sceneReady }) {
       {preview && <button onClick={() => {
         const url = new URL(window.location.href);
         url.searchParams.delete('loading-preview');
+        url.searchParams.set('home', '');
         window.location.href = url.href;
       }}>Enter the house · preview</button>}
       {hasError && <button onClick={() => window.location.reload()}>Try again</button>}

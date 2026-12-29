@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the app at `http://localhost:3000` by default.
+Vite opens [Street 19](http://localhost:3000/) by default. The [standalone house](http://localhost:3000/?home), [café](http://localhost:3000/?coffee) and [office](http://localhost:3000/?studio) have their own links. Existing `?street` links still work, including [Street 19 at night](http://localhost:3000/?street&time=evening).
 
 Production build:
 
