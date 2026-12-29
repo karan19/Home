@@ -7,13 +7,16 @@
 .cafe button:hover{background:#ece3d4}
 .cafe button[aria-pressed=true]{background:#163f35;color:#fff9e7}
 .cafe-load{white-space:nowrap;font-size:25px}
-@media(max-width:560px){.cafe button{flex-direction:column;gap:3px;font-size:11px;padding:8px 10px}.cafe nav{border-radius:24px}.cafe button[aria-pressed=true]{border-radius:19px}.cafe header span{font-size:29px}}
-@media(max-width:780px){
-  .cafe nav{max-width:calc(100vw - 20px);bottom:max(12px,env(safe-area-inset-bottom))}
-  .cafe button{flex-direction:column;gap:4px;font-size:11px;padding:9px 12px;min-width:0}
+@media(max-width:860px){
+  .cafe nav{width:min(610px,calc(100vw - 16px));gap:0;border-radius:20px;bottom:max(12px,env(safe-area-inset-bottom))}
+  .cafe button{flex:1;flex-direction:column;gap:3px;font-size:11px;padding:8px 0;min-width:0;border-radius:16px}
 }
-@media(max-width:560px){
-  .cafe nav{width:calc(100vw - 16px);gap:0;border-radius:20px}
-  .cafe button{font-size:clamp(8px,2.55vw,11px);padding:8px 0;flex:1}
-  .cafe button:nth-child(2){flex:1.25}
+@media(max-width:480px){
+  .cafe nav{flex-wrap:wrap;justify-content:center}
+  .cafe button{flex:0 0 25%;padding:6px 0}
+  .cafe header span{font-size:29px}
+}
+@media(max-width:860px) and (max-height:440px){
+  .cafe nav{bottom:max(8px,env(safe-area-inset-bottom));padding:3px}
+  .cafe button{padding:5px 0}
 }

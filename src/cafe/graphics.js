@@ -1,4 +1,5 @@
 import {CanvasTexture, SRGBColorSpace} from 'three';
+import {bakery} from './bakery.js';
 
 export function paint(kind) {
   const canvas=document.createElement('canvas');
@@ -31,10 +32,12 @@ export function paint(kind) {
     const brew=kind==='menu';
     label(brew?'Coffee':'Bakery',193,'italic 145px Georgia');
     rect(90,246,844,3,'#deaf68');
-    const rows=brew?['Espresso','Flat white','Cappuccino','Filter coffee','Cold brew']:['Croissant','Pain suisse','Cinnamon roll','Banana loaf','Madeleine'];
-    rows.forEach((s,i)=>{
-      label(s,398+i*127,'70px Georgia',97,'#fff0d1','left');
-      label((brew?[3,4,4,5,5]:[4,5,5,4,3])[i]+'.00',398+i*127,'60px Georgia',917,'#ffd589','right');
+    const rows=brew?[['Espresso',3],['Flat white',4],['Cappuccino',4],['Filter coffee',5],['Cold brew',5]]
+      :bakery.map(({label,price})=>[label,price]);
+    rows.forEach(([s,price],i)=>{
+      const y=brew?398+i*127:361+i*111;
+      label(s,y,brew?'70px Georgia':'61px Georgia',97,'#fff0d1','left');
+      label(price+'.00',y,'60px Georgia',917,'#ffd589','right');
     });
   }else if(kind==='tile'){
     rect(0,0,w,h,'#163d32');

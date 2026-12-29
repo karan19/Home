@@ -42,7 +42,7 @@ export default memo(function Buildings({ night, onReady, mail, newspaper, showRo
     </group>
     <group position={[cafeX,pavementY,cafeZ]}><Parts build={terrace}/></group>
     <group position={gymEntrance} rotation-y={Math.PI}>
-      <OpenGym night={night}/>
+      <AssetBoundary onReady={onReady} id="gym"><OpenGym night={night}/></AssetBoundary>
     </group>
     <group name="Studio 19" position={officeCenter} rotation-y={Math.PI}>
       <AssetBoundary onReady={onReady} id="office">

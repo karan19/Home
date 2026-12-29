@@ -83,6 +83,12 @@ src/
 
 The sofa, corner bookshelf, bed, two accent chairs, and two plants load textured Meshy GLBs. The chair and plant reuse cached geometry and textures across instances. Their placement, fitted dimensions, rotation, and floor offset live in `LIVING_ROOM` in `src/config/groundFloorCoordinates.js`. Upper-floor model placement is in `src/config/upperFloorCoordinates.js`. All use `src/components/FittedModel.jsx`, which preserves the cached assets, enables shadows, and keeps them in the house GLB export.
 
+### Local SimReady library
+
+With `npm run dev` running, open [the model library](http://localhost:3000/library/) to filter by room, rotate a model or visit its scene. This viewer runs only on the development server. The street loads locally optimized models from [public/models/simready](public/models/simready/). The [catalog](public/models/simready/catalog.json) lists the individual props and their dimensions in metres before room fitting. The six pastries share one file and use [the café menu](src/cafe/bakery.js) for their labels.
+
+The [source credits](public/models/simready/credits.txt) identify the pinned originals. Keep source GLBs in `artifacts/simready/glb/` outside the deployed assets. The local cache also includes the supplier index in `artifacts/simready/manifest.jsonl`. Rebuild with `node scripts/bake-simready.mjs` and `node scripts/bake-bakery.mjs`. Each script also accepts another source directory as its first argument. The library previews in `library/thumbs/` come from the same revision. Run `node --test scripts/simready.test.mjs scripts/bakery.test.mjs` to validate the output.
+
 | Asset | File | Triangles | Download size | Total Meshy credits |
 | --- | --- | ---: | ---: | ---: |
 | Sofa | `public/models/sofa/sofa.glb` | 9,224 | 3.1 MB | 35 |

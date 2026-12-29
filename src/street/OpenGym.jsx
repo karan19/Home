@@ -1,9 +1,12 @@
 import React from 'react';
+import SimReady from '../shared/SimReady';
 import { Parts, Pool, Sign } from './Parts';
 
 const ink = '#1f2a2b', steel = '#647374', chrome = '#cbd1c9', rubber = '#182123';
 const orange = '#ec622d', pine = '#276353', oak = '#c68c5a', cream = '#fff0cb';
 const half = Math.PI / 2, sides = [-1, 1];
+const mats = [[2.11,'#347675',-.055], [3.53,'#ba6243',.04]];
+const benchPadY = .455, benchPadThickness = .105;
 
 function bench({ box }, x, z) {
   for (const d of sides) {
@@ -11,8 +14,8 @@ function bench({ box }, x, z) {
     box(x,.25,z+d*.54,.09,.36,.095,steel);
   }
   box(x,.376,z,.12,.084,1.38,ink);
-  box(x,.455,z-.23,.37,.105,.98,rubber);
-  box(x,.455,z+.51,.37,.105,.43,rubber);
+  box(x,benchPadY,z-.23,.37,benchPadThickness,.98,rubber);
+  box(x,benchPadY,z+.51,.37,benchPadThickness,.43,rubber);
 }
 
 function liftingStation(parts, x, plates) {
@@ -128,12 +131,11 @@ function gym(parts) {
   liftingStation(parts,-2.52,'#407eb8');
   weights(parts);
   for (const x of [-4.66,-2.78]) bench(parts,x,-1.64);
-  for (const x of [2.1,3.73,5.36]) treadmill(parts,x);
-  // Stretching mats, rolled towels, foam rollers and balance balls.
-  for (const [x,c] of [[2.11,'#347675'],[3.53,'#ba6243']]) {
+  for (const x of [1.78,3.08,4.38]) treadmill(parts,x);
+  // Stretching mats, foam rollers and balance balls.
+  for (const [x,c] of mats) {
     box(x,.05,-2.31,.81,.04,2.04,c);
     tube(x,.127,-3.28,.083,.81,c,0,0,half);
-    box(x,.106,-1.55,.47,.072,.23,cream);
   }
   for (const d of sides) {
     leaf(5.19,.405,-2.88+d*.405,.379,.379,.379,d===1 ? '#7d9fa7' : '#c56b47');
@@ -146,6 +148,17 @@ export default function OpenGym({ night }) {
   // The 3 cm floor finish meets the entrance at local y=0.
   return <group name="Gym 19" position-y={-.03}>
     <Parts build={gym} night={night}/>
+    {/* Set the lockers beside the treadmills so there’s room to step off each belt. */}
+    <group position={[5.65,.03,-8.36]}>
+      <SimReady id="lockers" position={[0,0,0]} size={[1.08,2.1,.7]}/>
+      {/* Scale the model's bench seat with the locker unit. */}
+      <SimReady id="towel-stack" position={[-.27,.423*2.1/2.09,.25*.7/.83]} size={[.44,.15,.27]}/>
+    </group>
+    <SimReady id="cooler" position={[5.97,.03,-5.49]} size={[.4,1.6,.35]} yaw={-.48}/>
+    <SimReady id="thermos" position={[-4.64,benchPadY+benchPadThickness/2,-2.08]}
+      size={[.1,.26,.08]} yaw={-.22}/>
+    {mats.map(([x,,yaw]) => <SimReady key={x} id="towel" position={[x,.07,-1.55]}
+      size={[.409,.017,.209]} yaw={yaw}/>)}
     <Sign text="GYM 19" position={[0,2.39,-8.721]} width={4.26} height={1.16} face="bold italic 139px Arial"/>
     <Sign text="GYM 19" position={[0,2.17,-9.052]} width={4.26} height={1.16} face="bold italic 139px Arial" yaw={Math.PI}/>
     {night && [-3.7,3.7].map(x => <Pool key={x} x={x} z={-6.53} y={.062}

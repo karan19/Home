@@ -2,6 +2,8 @@
 
 Meshy text-to-3d projects under `.meshy-output/cafe/`. The GLBs are in `public/models/coffee-shop/`.
 
+The original Meshy display case remains on disk at `public/models/coffee-shop/pastry.glb`. At runtime the café uses a new case stocked with six models from [bakery.glb](../../public/models/simready/bakery.glb). The [bakery credits](../../public/models/simready/credits.txt) list the NVIDIA SimReady sources, CodePawl’s conversions and our changes.
+
 Asset | Project | Preview | Refine | Geometry credits | Texture credits
 ---|---|---|---|---|---
 espresso | 20261217_225701_espresso_01a287f0 | 01a287f0-8d12-73c1-94a1-e76f55cf2281 | 01a287f1-f509-71be-85db-44defdb280c8 | 20 | 10

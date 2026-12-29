@@ -193,30 +193,14 @@ export const LIVING_ROOM = {
     rotation: [0, 0, 0],
     floorOffset: 0.1, // Ground floor's top surface
   },
-  coffeeTable: { 
+  coffeeTable: {
     position: [1.5, 0, 2.3],
-    material: {
-      color: "#D2B48C",
-      roughness: 0.4,
-      metalness: 0
-    },
+    floorOffset: 0.1,
     tabletop: {
       width: 1.2,
       height: 0.05,
       depth: 0.6,
       positionY: 0.4
-    },
-    leg: {
-      width: 0.05,
-      height: 0.35,
-      depth: 0.05,
-      positionY: 0.175,
-      positions: [
-        [-0.55, 0.175, -0.25],
-        [0.55, 0.175, -0.25],
-        [-0.55, 0.175, 0.25],
-        [0.55, 0.175, 0.25]
-      ]
     }
   },
   barcelonaCrest: { 
@@ -258,8 +242,25 @@ const counterRight = -.45;
 const kitchenX = -1.75;
 const cabinetWidth = counterRight - counterLeft - .1;
 const cabinetCenter = (counterLeft + counterRight) / 2 - kitchenX;
-const doorPitch = (cabinetWidth - .1) / 5;
-const doorCenters = [-2, -1, 0, 1, 2].map(i => i * doorPitch);
+// The stove sits left of centre. Reserve its bay for the extractor and
+// split each remaining run into two cabinets, aligned on both levels.
+const stoveX = -.8;
+const hoodCenter = stoveX - cabinetCenter;
+const hoodBay = .82;
+const leftRun = cabinetWidth / 2 + hoodCenter - hoodBay / 2;
+const rightRun = cabinetWidth / 2 - hoodCenter - hoodBay / 2;
+const doorCenters = [
+  -cabinetWidth / 2 + leftRun / 4, -cabinetWidth / 2 + 3 * leftRun / 4,
+  hoodCenter,
+  cabinetWidth / 2 - 3 * rightRun / 4, cabinetWidth / 2 - rightRun / 4
+];
+const doorWidths = [leftRun / 2, leftRun / 2, hoodBay, rightRun / 2, rightRun / 2].map(w => w - .035);
+const hoodBottom = 1.68;
+const hoodDepth = .506;
+const wallZ = -.25; // Inner wall face in kitchen coordinates.
+const backsplashDepth = .02;
+const faucetZ = wallZ + backsplashDepth + .05; // Clear the faucet's 5 cm base radius.
+const counterTop = .975;
 
 export const KITCHEN = {
   kitchenIsland: { 
@@ -305,24 +306,19 @@ export const KITCHEN = {
       sinkInterior: { color: "#A0A0A0", roughness: 0.4, metalness: 0.6 },
       drain: { color: "#808080", roughness: 0.3, metalness: 0.5 },
       faucet: { color: "#C0C0C0", roughness: 0.2, metalness: 0.8 },
-      toasterBody: { color: "#C0C0C0", roughness: 0.3, metalness: 0.7 },
-      toasterSlot: { color: "#1C1C1C", roughness: 0.8, metalness: 0 },
-      backsplash: { color: "#F5F5F5", roughness: 0.4, metalness: 0 },
-      rangeHood: { color: "#C0C0C0", roughness: 0.3, metalness: 0.7 },
-      hoodVent: { color: "#3C3C3C", roughness: 0.5, metalness: 0.4 },
-      hoodLight: { color: "#FFFFCC", emissive: "#FFFFCC", emissiveIntensity: 0.3, roughness: 0.1, metalness: 0 }
+      backsplash: { color: "#F5F5F5", roughness: 0.4, metalness: 0 }
     },
     cabinetCenter,
     baseCabinets: {
       body: { width: cabinetWidth, height: 0.9, depth: 0.6, positionY: 0.45 },
-      door: { width: doorPitch - .035, height: 0.7, depth: 0.02, positionY: 0.45, positionZ: 0.31, xPositions: doorCenters },
+      door: { widths: doorWidths, height: 0.7, depth: 0.02, positionY: 0.45, positionZ: 0.31, xPositions: doorCenters },
       handle: { radius: 0.01, height: 0.12, segments: 8, yPositions: [0.6, 0.3], xPositions: doorCenters, positionZ: 0.33 }
     },
     countertop: {
       width: counterRight - counterLeft, height: 0.05, depth: 0.65, positionY: 0.95
     },
     stove: {
-      positionX: -0.8, positionY: 0.975,
+      positionX: stoveX, positionY: counterTop,
       surface: { width: 0.6, height: 0.02, depth: 0.6 },
       burner: {
         positions: [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]],
@@ -332,88 +328,47 @@ export const KITCHEN = {
       knobs: { radius: 0.02, height: 0.03, segments: 8, xPositions: [-0.2, -0.07, 0.07, 0.2], positionZ: 0.35 }
     },
     sink: {
-      positionX: 0.3, positionY: 0.975,
+      positionX: 0.3, positionY: counterTop, positionZ: faucetZ + .25,
       basin: { width: 0.55, height: 0.15, depth: 0.4, positionY: -0.075 },
       interior: { width: 0.52, height: 0.14, depth: 0.37, positionY: -0.07 },
       drain: { radius: 0.04, height: 0.01, segments: 16, positionY: -0.14 }
     },
     faucet: {
-      positionX: 0.3, positionY: 0.975, positionZ: -0.25,
+      positionX: 0.3, positionY: counterTop, positionZ: faucetZ,
       base: { radiusTop: 0.04, radiusBottom: 0.05, height: 0.04, segments: 16, positionY: 0.02 },
       neck: { radius: 0.02, height: 0.25, segments: 12, positionY: 0.15 },
       spout: { radiusTop: 0.015, radiusBottom: 0.02, height: 0.15, segments: 12, positionY: 0.25, positionZ: 0.1, rotationX: Math.PI / 4 },
       handle: { radius: 0.015, height: 0.08, segments: 12, positionX: 0.08, positionY: 0.2, rotationZ: Math.PI / 2 }
     },
     toaster: {
-      positionX: 1, positionY: 0.975,
-      body: { width: 0.25, height: 0.18, depth: 0.15, radius: 0.02, smoothness: 4 },
-      slot: { width: 0.04, height: 0.02, depth: 0.12, positionY: 0.08, xPositions: [-0.05, 0.05] },
-      dial: { radius: 0.02, height: 0.01, segments: 16, positionX: 0.13, rotationZ: Math.PI / 2 },
-      crumbTray: { width: 0.24, height: 0.01, depth: 0.14, positionY: -0.09 }
+      positionX: 1, positionY: counterTop,
+      modelSize: [0.35, 0.19, 0.15]
     },
     backsplash: {
-      width: cabinetWidth, height: 0.5, depth: 0.02, positionY: 1.475, positionZ: -0.295
+      width: cabinetWidth, height: hoodBottom - counterTop, depth: backsplashDepth,
+      positionY: (hoodBottom + counterTop) / 2, positionZ: wallZ + backsplashDepth / 2
     },
     upperCabinets: {
-      positionY: 1.85, positionZ: -0.125,
-      body: { width: cabinetWidth, height: 0.7, depth: 0.35 },
-      door: { width: doorPitch - .035, height: 0.6, depth: 0.02, positionZ: 0.185, xPositions: doorCenters },
-      handle: { radius: 0.01, height: 0.12, segments: 8, positionY: -0.2, positionZ: 0.2, xPositions: doorCenters }
+      positionY: 1.85, positionZ: -.09,
+      body: { height: 0.7, depth: .28, sections: [
+        { x: (leftRun - cabinetWidth) / 2, width: leftRun },
+        { x: (cabinetWidth - rightRun) / 2, width: rightRun }
+      ] },
+      door: { widths: doorWidths, height: 0.6, depth: 0.02, positionZ: 0.15, xPositions: doorCenters, hoodIndex: 2 },
+      handle: { radius: 0.01, height: 0.12, segments: 8, positionY: -0.2, positionZ: 0.17 }
     },
     rangeHood: {
-      positionX: -0.8, positionY: 1.85, positionZ: -0.125,
-      body: { width: 0.7, height: 0.3, depth: 0.5, positionY: 0.15 },
-      vent: { width: 0.65, height: 0.25, depth: 0.02, positionZ: 0.1 },
-      light: { width: 0.3, height: 0.01, depth: 0.1, positionY: 0.02, positionZ: 0.15 }
+      position: [stoveX, hoodBottom, wallZ + hoodDepth / 2],
+      modelSize: [.75, 2.7 - hoodBottom, hoodDepth]
     }
   },
-  refrigerator: { 
+  refrigerator: {
     position: [fridgeX, .1, -3.35],
-    materials: {
-      body: { color: "#C0C0C0", roughness: 0.3, metalness: 0.7 },
-      door: { color: "#B8B8B8", roughness: 0.3, metalness: 0.7 },
-      handle: { color: "#808080", roughness: 0.2, metalness: 0.8 },
-      dispenserPanel: { color: "#2C2C2C", roughness: 0.4, metalness: 0.3 },
-      dispenserOpening: { color: "#1C1C1C", roughness: 0.6, metalness: 0.2 },
-      controlButton: { color: "#3C3C3C", roughness: 0.4, metalness: 0.3 },
-      doorSeam: { color: "#909090", roughness: 0.4, metalness: 0.6 },
-      brandLogo: { color: "#A0A0A0", roughness: 0.3, metalness: 0.5 }
-    },
     mainBody: {
       width: fridgeWidth,
       height: 1.8,
       depth: 0.7,
-      radius: 0.02,
-      smoothness: 4,
       positionY: 0.9
-    },
-    frenchDoors: {
-      positionY: 1.15,
-      leftDoor: { width: 0.43, height: 1.2, depth: 0.02, positionX: -0.225, positionZ: 0.36 },
-      rightDoor: { width: 0.43, height: 1.2, depth: 0.02, positionX: 0.225, positionZ: 0.36 },
-      leftHandle: { width: 0.02, height: 0.4, depth: 0.03, positionX: -0.02, positionZ: 0.37 },
-      rightHandle: { width: 0.02, height: 0.4, depth: 0.03, positionX: 0.02, positionZ: 0.37 }
-    },
-    dispenser: {
-      positionX: -0.225, positionY: 0.3, positionZ: 0.37,
-      panel: { width: 0.2, height: 0.3, depth: 0.01 },
-      opening: { width: 0.08, height: 0.06, depth: 0.01, positionY: -0.08, positionZ: 0.01 },
-      buttons: {
-        width: 0.03, height: 0.03, depth: 0.005,
-        leftPositionX: -0.05, rightPositionX: 0.05,
-        positionY: 0.08, positionZ: 0.01
-      }
-    },
-    freezerDrawer: {
-      positionY: 0.25,
-      front: { width: 0.86, height: 0.48, depth: 0.02, positionZ: 0.36 },
-      handle: { width: 0.5, height: 0.02, depth: 0.03, positionY: 0.15, positionZ: 0.37 }
-    },
-    doorSeam: {
-      width: 0.01, height: 1.2, depth: 0.01, positionY: 1.15, positionZ: 0.365
-    },
-    brandLogo: {
-      width: 0.15, height: 0.05, depth: 0.005, positionY: 1.65, positionZ: 0.365
     }
   },
   barStool: {
@@ -539,23 +494,9 @@ export const KITCHEN = {
       smoothness: 4
     }
   },
-  waterCooler: { 
+  waterCooler: {
     position: [1.25, 0, -3.55],
-    materials: {
-      baseCabinet: { color: 0x404040, roughness: 0.6, metalness: 0.2 },
-      mainBody: { color: 0xF0F0F0, roughness: 0.4, metalness: 0.1 },
-      waterBottle: { color: 0x4A90E2, transparent: true, opacity: 0.6, roughness: 0.1, metalness: 0.1 },
-      bottleCap: { color: 0xFFFFFF, roughness: 0.3, metalness: 0.1 },
-      hotTap: { color: 0xCC0000, roughness: 0.3, metalness: 0.4 },
-      coldTap: { color: 0x0066CC, roughness: 0.3, metalness: 0.4 },
-      dripTray: { color: 0x303030, roughness: 0.5, metalness: 0.3 }
-    },
-    baseCabinet: { width: 0.3, height: 0.3, depth: 0.3, radius: 0.01, smoothness: 4, positionY: 0.15 },
-    mainBody: { width: 0.28, height: 0.5, depth: 0.28, radius: 0.01, smoothness: 4, positionY: 0.55 },
-    waterBottle: { radius: 0.12, height: 0.3, segments: 16, positionY: 0.9 },
-    bottleCap: { radius: 0.08, height: 0.05, segments: 16, positionY: 1.05 },
-    hotTap: { radius: 0.015, height: 0.06, segments: 8, positionX: -0.08, positionY: 0.45, positionZ: 0.15 },
-    coldTap: { radius: 0.015, height: 0.06, segments: 8, positionX: 0.08, positionY: 0.45, positionZ: 0.15 },
-    dripTray: { width: 0.25, height: 0.02, depth: 0.15, radius: 0.005, smoothness: 4, positionY: 0.35, positionZ: 0.15 }
+    floorOffset: 0.1,
+    modelSize: [0.34, 1.36, 0.30]
   }
 };

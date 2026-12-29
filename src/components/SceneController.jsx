@@ -17,7 +17,7 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   const { camera, gl } = useThree();
   const tvView = useRef(false);
   const preview = new URLSearchParams(window.location.search).get('view');
-  const furniture = preview === 'books' ? 'bookshelf' : 'feeding';
+  const furniture = ({books:'bookshelf', kitchen:'cooking', living:'sofa'})[preview] ?? 'feeding';
   const offset = useOffset(furniture);
   const initialOffset = useRef(offset);
 
@@ -58,13 +58,21 @@ function SceneController({ controlsRef, modelRef, onActionsReady }) {
   }, [gl, resetCamera]);
 
   useEffect(() => {
-    if (!['loft', 'aquarium', 'railing', 'mail', 'books'].includes(preview)) return;
+    if (!['loft', 'aquarium', 'railing', 'mail', 'books', 'kitchen', 'living'].includes(preview)) return;
     // Only restore the saved layout on entry. Let users move items without
     // dragging the camera along with the furniture.
     const point = (x, y, z) => loftPoint(furniture, x, y, z).map((v, i) => v + initialOffset.current[i]);
     const timer = setTimeout(() => {
       let eye = [-10, 9.4, 14], target = [EXTRA_WIDTH / 2, 7.1, CENTER_Z];
-      if (preview === 'books') {
+      if (preview === 'kitchen') {
+        const [x,,z] = initialOffset.current;
+        target = [x-2.73,1.29,z-3.48];
+        eye = [x-3.86,1.77,z+.46];
+      } else if (preview === 'living') {
+        const [x,,z] = LIVING_ROOM.coffeeTable.position.map((v,i)=>v+initialOffset.current[i]);
+        target = [x,.5,z-.26];
+        eye = [x-1.78,1.21,z+.69];
+      } else if (preview === 'books') {
         const [x, y, z] = LIVING_ROOM.bookshelf.position.map((v, i) => v + initialOffset.current[i]);
         const row = shelves[Number(new URLSearchParams(window.location.search).get('row')) - 1];
         const cy = row ? LIVING_ROOM.bookshelf.floorOffset + row.base + .155 : 1;

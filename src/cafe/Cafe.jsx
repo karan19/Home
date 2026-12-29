@@ -9,12 +9,17 @@ const views=[
   ['Overview',[.32,.74,.82],[.4,.53,.92],21.8,27.2,'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'],
   ['Coffee bar',[-.29,1.66,-1.7],[.018,.106,1],6.42,12.3,'M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2'],
   ['Espresso',[-1.54,1.46,-1.39],[.32,.26,1],2.1,3.97,'M6 3h12v7H6zM4 4v16h16M10 10v3m4-3v3M8 15h8v2H8z'],
+  ['Bakery',[1.96,1.43,-1.35],[.24,.225,1],2.25,3.88,'M3 14a9 8 0 0 1 18 0v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 7.4l2 3.1M11 6l2 3.2M15.5 6.6l1.7 2.7'],
   ['Lounge',[-2.54,.69,2.61],[.68,.47,.81],6.76,10.3,'M5 11V7q0-3 3-3h8q3 0 3 3v4M6 19v2m12-2v2M3 17v-5a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5q0 2-2 2H5q-2 0-2-2z'],
   ['Records',[-4.18,.83,3.31],[1,.79,.11],4.72,7.71,'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 12a6 6 0 0 1 6-6'],
   ['Tables',[3.34,.65,1.92],[-.55,.59,.94],8.3,12.63,'M3 7h18v3H3zM6 10l-2 10m14-10 2 10M6 15h12']
 ];
 export default function Cafe(){
-  const [current,select]=useState({index:0});
+  const [current,select]=useState(()=>{
+    const view=new URLSearchParams(location.search).get('view');
+    const index=views.findIndex(([name])=>name.toLowerCase().replace(' ','-')===view);
+    return {index:Math.max(0,index)};
+  });
   return <main className="cafe">
     <Canvas shadows frameloop="demand" camera={{position:[8,10,17],fov:34,near:.025,far:130}} dpr={[1,2]}>
       <hemisphereLight args={['#ffefd4','#ffdbb3',1.15]}/>

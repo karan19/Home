@@ -1,0 +1,219 @@
+{
+  "original": "https://huggingface.co/datasets/nvidia/simready-assets",
+  "conversion": "https://huggingface.co/datasets/codepawl/simready-glb",
+  "revision": "c8164c030c555b1fac02f4c4eebecb28e028d4d4",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "models": {
+    "hood": {
+      "asset": "appliance_extractor_a01",
+      "rooms": [
+        "House"
+      ],
+      "bytes": 141012,
+      "triangles": 2980,
+      "draws": 7,
+      "metres": [
+        0.7501,
+        0.9945,
+        0.5063
+      ]
+    },
+    "fridge": {
+      "asset": "appliance_refrigerator_a01",
+      "rooms": [
+        "House"
+      ],
+      "bytes": 365032,
+      "triangles": 9438,
+      "draws": 13,
+      "metres": [
+        0.9066,
+        1.7348,
+        0.7354
+      ]
+    },
+    "toaster": {
+      "asset": "appliance_toaster_a01",
+      "rooms": [
+        "House"
+      ],
+      "bytes": 240444,
+      "triangles": 4428,
+      "draws": 1,
+      "metres": [
+        0.3063,
+        0.1791,
+        0.1548
+      ]
+    },
+    "coffee-table": {
+      "asset": "furniture_table_coffee_low_a01",
+      "rooms": [
+        "House"
+      ],
+      "bytes": 131772,
+      "triangles": 3544,
+      "draws": 3,
+      "metres": [
+        1.2,
+        0.4427,
+        0.6001
+      ]
+    },
+    "cooler": {
+      "asset": "water_cooler_a01",
+      "rooms": [
+        "House",
+        "Gym"
+      ],
+      "bytes": 294128,
+      "triangles": 7195,
+      "draws": 12,
+      "metres": [
+        0.6056,
+        2.0934,
+        0.5354
+      ]
+    },
+    "keyboard": {
+      "asset": "computer_keyboard_a01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 235540,
+      "triangles": 7199,
+      "draws": 1,
+      "metres": [
+        0.442,
+        0.0202,
+        0.1419
+      ]
+    },
+    "mouse": {
+      "asset": "computer_mouse_office_b01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 103684,
+      "triangles": 2433,
+      "draws": 6,
+      "metres": [
+        0.2535,
+        0.0405,
+        0.1903
+      ]
+    },
+    "monitor": {
+      "asset": "computer_monitor_office_a01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 138044,
+      "triangles": 2618,
+      "draws": 6,
+      "metres": [
+        0.5419,
+        0.3942,
+        0.1722
+      ]
+    },
+    "meeting-chair": {
+      "asset": "warehouse_chair_office_amf_black_a01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 127932,
+      "triangles": 3800,
+      "draws": 1,
+      "metres": [
+        0.5396,
+        0.8095,
+        0.5722
+      ]
+    },
+    "desk-chair": {
+      "asset": "chair_office_fabric_manager_a01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 223020,
+      "triangles": 6764,
+      "draws": 5,
+      "metres": [
+        0.6213,
+        1.0897,
+        0.7052
+      ]
+    },
+    "notebook": {
+      "asset": "misc_notebook_a01",
+      "rooms": [
+        "Office"
+      ],
+      "bytes": 28196,
+      "triangles": 749,
+      "draws": 2,
+      "metres": [
+        0.2289,
+        0.01,
+        0.17
+      ]
+    },
+    "lockers": {
+      "asset": "storage_locker_double_bench_b03",
+      "rooms": [
+        "Gym"
+      ],
+      "bytes": 470828,
+      "triangles": 14400,
+      "draws": 3,
+      "metres": [
+        1.2804,
+        2.09,
+        0.8303
+      ]
+    },
+    "towel": {
+      "asset": "consumable_microfiber_towel_folded_large_a01",
+      "rooms": [
+        "Gym"
+      ],
+      "bytes": 68484,
+      "triangles": 1250,
+      "draws": 1,
+      "metres": [
+        0.4064,
+        0.0167,
+        0.207
+      ]
+    },
+    "towel-stack": {
+      "asset": "consumable_microfiber_towel_stack_folded_a01",
+      "rooms": [
+        "Gym"
+      ],
+      "bytes": 206736,
+      "triangles": 6049,
+      "draws": 1,
+      "metres": [
+        0.431,
+        0.1488,
+        0.2753
+      ]
+    },
+    "thermos": {
+      "asset": "dishware_thermos_a01",
+      "rooms": [
+        "Gym"
+      ],
+      "bytes": 98760,
+      "triangles": 2515,
+      "draws": 6,
+      "metres": [
+        0.0991,
+        0.2565,
+        0.0798
+      ]
+    }
+  }
+}

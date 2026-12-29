@@ -5,6 +5,8 @@ import {DoubleSide,SRGBColorSpace} from 'three';
 import {useTexture} from '@react-three/drei';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
 import {Box,Disc,Prop,Print,Plant} from '../shared/Furniture';
+import BakeryCase from '../shared/BakeryCase';
+import SimReady from '../shared/SimReady';
 import {draw} from './art';
 
 const black='#222f30',walnut='#805033',white='#f6f0de',pine='#18443f',orange='#f66428';
@@ -43,10 +45,10 @@ function Meeting({cutaway}){
     <Plant x={-1.88} z={-1.8} h={1.59}/>
     <Model id="conference" x={0} z={.05} y={.03} s={[2.93,.76,1.27]} yaw={half}/>
     {[-1,1].map(side=><group key={side}>
-      {[-.91,.02,.95].map(z=><Model key={z} id="chair" x={side*1.12} z={z} y={.03} s={[.63,1.04,.62]} yaw={-side*half}/>)}
+      {[-.91,.02,.95].map(z=><SimReady key={z} id="meeting-chair" position={[side*1.12,.03,z]} size={[.55,.84,.59]} yaw={-side*half}/>)}
     </group>)}
     <Prop id="latte" x={-.38} z={.71} y={.79} s={[.18,.095,.18]}/>
-    <Box p={[.31,.808,-.03]} s={[.34,.036,.224]} c={black}/>
+    <SimReady id="notebook" position={[.31,.79,-.03]} size={[.23,.012,.17]} yaw={half-.08}/>
     <Plant x={0} z={-.94} h={.38} y={.79}/>
     {/* Slim glazed partitions with a walk-in opening on the right. */}
     <group visible={!cutaway}>
@@ -125,7 +127,7 @@ function BreakRoom(){
       <Prop id="espresso" x={-.49} z={0} y={.995} s={[.99,.61,.68]}/>
       <Prop id="grinder" x={-1.27} z={0} y={.995} s={[.28,.67,.35]}/>
       <Prop id="cups" x={.33} z={0} y={.995} s={[.2,.29,.21]}/>
-      <Prop id="pastry" x={1.09} z={0} y={.995} s={[.94,.45,.43]}/>
+      <BakeryCase position={[1.09,.995,0]} compact/>
     </group>
     <Box p={[-3.64,.018,3.06]} s={[4.58,.036,3.57]} c="#c0ac8a" r={.015}/>
     <Prop id="sofa" x={-3.77} z={1.91} y={.036} s={[2.61,.86,1]} path="sofa/sofa" tint="#b5612e"/>
@@ -133,7 +135,7 @@ function BreakRoom(){
     <Disc p={[-3.69,.26,3.26]} r={.31} top={.23} h={.46} c={walnut}/>
     <Disc p={[-3.69,.508,3.26]} r={.61} h={.07} c={white}/>
     <Prop id="latte" x={-3.45} z={3.2} y={.543} s={[.18,.094,.18]}/>
-    <Box p={[-3.87,.565,3.28]} s={[.24,.044,.32]} c={pine}/>
+    <SimReady id="notebook" position={[-3.87,.543,3.28]} size={[.23,.012,.17]} yaw={-half+.18}/>
     <Prop id="lamp" x={-5.56} z={1.89} y={.036} s={[.57,1.88,.48]}/>
     <Plant x={-1.78} z={1.74} h={1.48}/>
     <Prop id="retriever" x={-6.58} z={4.63} s={[1.07,.355,.74]} yaw={.25}/>
@@ -150,11 +152,10 @@ function Reception({cutaway}){
     </group>
     <Prop id="counter" x={0} z={2.11} s={[3.38,1.02,.83]}/>
     <Box p={[0,1.03,2.11]} s={[3.43,.063,.86]} c={white}/>
-    <Prop id="reception-chair" path="office-chair/office-chair" x={0} z={1.09} s={[.66,1.08,.64]}/>
-    <Box p={[-.26,1.077,2.11]} s={[.41,.031,.285]} c="#abb4b5"/>
-    <group position={[-.26,1.218,2.27]} rotation-x={.18}>
-      <Box p={[0,0,0]} s={[.41,.272,.018]} c="#bfc4c6"/>
-    </group>
+    <SimReady id="desk-chair" position={[0,0,1.09]} size={[.62,1.2,.69]}/>
+    <SimReady id="monitor" position={[0,1.062,2.23]} size={[.542,.394,.172]} yaw={Math.PI}/>
+    <SimReady id="keyboard" position={[0,1.062,1.865]} size={[.442,.02,.142]} yaw={Math.PI}/>
+    <SimReady id="mouse" position={[-.392,1.062,1.88]} size={[.25,.05,.19]} yaw={Math.PI}/>
     <Plant x={1.27} z={2.1} h={.53} y={1.062}/>
     {!cutaway&&<Plant x={-1.88} z={.64} h={1.87}/>}
 

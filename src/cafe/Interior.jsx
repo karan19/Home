@@ -3,6 +3,8 @@ import {SRGBColorSpace} from 'three';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
 import {useTexture} from '@react-three/drei';
 import {Box,Disc,Print,Prop,Plant} from '../shared/Furniture';
+import BakeryCase from '../shared/BakeryCase';
+import {cafeCasePosition} from './bakery.js';
 
 const oak='#895334',wood='#503023',green='#17534a',brass='#d39a53',cream='#f6dfbb',ink='#252722';
 const pi=Math.PI;
@@ -74,8 +76,7 @@ function CoffeeBar(){
     {/* Keep the pickup lane in front of the center aisle clear. */}
     <Prop id="pour" x={-.45} z={-1.43} y={1.075} s={[.39,.56,.29]}/>
     {[-.12,.13].map(x=><Prop key={x} id="cups" x={x} z={-1.38} y={1.075} s={[.225,.32,.23]}/>)}
-    <Prop id="pastry" x={1.94} z={-1.46} y={1.075} s={[1.76,.73,.68]}/>
-    <mesh position={[1.94,1.54,-1.105]}><planeGeometry args={[1.77,.49]}/><meshStandardMaterial color="#d5faff" transparent opacity={.11} roughness={.1}/></mesh>
+    <BakeryCase position={cafeCasePosition}/>
 
     {[-3.68,3.06].map(x=><Box key={x} p={[x,3.61,-2.4]} s={[.08,.075,2.15]} c={ink}/>)}
     {[-3.68,3.06].map(x=><Lamp key={x} x={x} z={-1.33}/>)}

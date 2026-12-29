@@ -193,7 +193,9 @@ export default function Street({opening}) {
   const [revealed,setRevealed] = useState(()=>!opening || opening.closed);
   useEffect(()=>{ opening?.update(controls.loadingPercent); },[opening,controls.loadingPercent]);
   const { night }=light;
-  const [shot,setShot]=useState({id:'street'});
+  const [shot,setShot]=useState(()=>({
+    id:new URLSearchParams(location.search).get('view')==='gym' ? 'gym' : 'street',
+  }));
   const place=shot.destination ?? shot.id;
   // A direct preview link plays once. The normal map waits for the button.
   const [preview] = useState(() => {

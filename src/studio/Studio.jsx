@@ -22,7 +22,10 @@ function Icon({path}){
 export default function Studio(){
   const [pov,setPov]=useState(false);
   const [immersed,enter]=useState(false);
-  const [current,select]=useState({index:0});
+  const [current,select]=useState(()=>{
+    const view=new URLSearchParams(location.search).get('view');
+    return {index:Math.max(0,views.findIndex(([name])=>name.toLowerCase()===view))};
+  });
   return <main className="studio">
     <Canvas shadows frameloop={pov?"never":"demand"} camera={{position:[11,17,23],fov:34,near:.035,far:160}} dpr={[1,2]}>
       <hemisphereLight args={['#fffaf0','#ffe0bd',1.05]}/>

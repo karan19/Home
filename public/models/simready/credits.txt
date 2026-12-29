@@ -1,0 +1,44 @@
+Street 19 · Home, office, gym and café
+
+Original models by NVIDIA from the NVIDIA SimReady collection
+https://huggingface.co/datasets/nvidia/simready-assets
+
+GLB conversions and library preview images by CodePawl
+https://huggingface.co/datasets/codepawl/simready-glb
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+The Street 19 adaptations use simplified, recentered and reoriented meshes,
+combined parts, adjusted materials and resized or recompressed textures.
+Physics and selected hidden components were removed. Six individual pastries
+were combined in bakery.glb. The preview images are unchanged.
+
+Source files from the pinned revision
+https://huggingface.co/datasets/codepawl/simready-glb/tree/c8164c030c555b1fac02f4c4eebecb28e028d4d4
+
+Original GLBs
+fridge.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/appliance_refrigerator_a01.glb
+toaster.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/appliance_toaster_a01.glb
+coffee-table.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/furniture_table_coffee_low_a01.glb
+cooler.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/water_cooler_a01.glb
+keyboard.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/computer_keyboard_a01.glb
+mouse.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/computer_mouse_office_b01.glb
+monitor.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/computer_monitor_office_a01.glb
+meeting-chair.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/warehouse_chair_office_amf_black_a01.glb
+desk-chair.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/chair_office_fabric_manager_a01.glb
+notebook.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/misc_notebook_a01.glb
+lockers.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/storage_locker_double_bench_b03.glb
+towel.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/consumable_microfiber_towel_folded_large_a01.glb
+towel-stack.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/consumable_microfiber_towel_stack_folded_a01.glb
+thermos.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/dishware_thermos_a01.glb
+hood.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/appliance_extractor_a01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_croissant_b01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_donut_a01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_bagel_e01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_cake_h01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_cake_e01.glb
+bakery.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/food_prepared_cake_g01.glb
+
+Each library preview uses the source filename with the .webp extension in
+https://huggingface.co/datasets/codepawl/simready-glb/tree/c8164c030c555b1fac02f4c4eebecb28e028d4d4/thumbs

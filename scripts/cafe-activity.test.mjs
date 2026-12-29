@@ -5,6 +5,7 @@ import { load } from './street-test-rig.mjs';
 import { createWalker } from '../src/street/walker.js';
 import { station, createActivity } from '../src/street/cafeActivity.js';
 import { cafeCenter, places } from '../src/street/plan.js';
+import { cafeCasePosition, displayLayout } from '../src/cafe/bakery.js';
 
 test('v4 customer and barista share one cup across the Chapter 19 counter', async ctx => {
   const [body, walk] = await Promise.all([load('resident'), load('walk')]);
@@ -29,6 +30,7 @@ test('v4 customer and barista share one cup across the Chapter 19 counter', asyn
     ['LeftToeBase', 'RightToeBase'].map(name => person.getObjectByName(name)));
   const planted = toes.map(world);
   const barTop = cafeCenter[1] + 1.0745;
+  const leftEdge = cafeCenter[0] + cafeCasePosition[0] - displayLayout(false).width/2;
   assert.equal(station.position[0], places.cafe.door[0]);
   let previous = start;
   for (let frame = 0; frame <= station.duration * 60; frame++) {
@@ -37,6 +39,7 @@ test('v4 customer and barista share one cup across the Chapter 19 counter', asyn
     toes.forEach((toe, i) => assert.ok(world(toe).distanceTo(planted[i]) < .001));
     assert.ok(center.distanceTo(previous) < .02, 'continuous cup travel');
     assert.ok(center.y - .08 >= barTop - .001, 'cup clears counter');
+    assert.ok(Math.max(center.x,staff.x,guest.x)+.09 < leftEdge, 'cup and wrists clear the bakery case');
     if (t >= 2.28 && t <= 3.68)
       assert.ok(staff.distanceTo(cup.localToWorld(new Vector3(-.074, -.004, -.115))) < .001);
     if (t >= 3.48 && t <= 7.32)
