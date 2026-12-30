@@ -2,7 +2,7 @@ import { ROOF } from '../config/loft';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useCursor } from '@react-three/drei';
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
+import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
 import { ROOF_QUOTES } from '../config/roofQuotes';
 import { restoreQuoteCycle, saveQuoteCycle } from './roofQuoteStorage';
 import { advanceQuoteCycle, nextQuote } from './roofQuoteCycle';
@@ -96,8 +96,9 @@ export default function RoofQuotes({ portraitActive, dayMode }) {
     canvas.height = 1232;
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
-    texture.minFilter = LinearFilter;
-    texture.generateMipmaps = false;
+    // The roof is often viewed almost edge-on from the street.
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = 8;
     return { canvas, texture, progress: -1, reduced: false };
   }, []);
   useEffect(() => () => display.texture.dispose(), [display]);

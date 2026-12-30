@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
+import { cabinPlant, deckPillows, foliage, leather } from './cabinDetails.js';
 
 const tau=Math.PI*2, bay=tau/8;
 const dark='#10151b', seal='#090d14', bronze='#815130', brass='#d69c60', gold='#ffce84', light='#fff3c7';
@@ -8,12 +9,14 @@ const point=(a,r,y,o=center)=>new Vector3(o.x-r*Math.sin(a),o.y+y,o.z+r*Math.cos
 // Sweep radial profiles around the viewing floor. The high and low edges
 // of every panel carry their own soft lighting from the recessed fixtures.
 export function observationGeometry() {
-  const g=[],col=[],windows=[],glaze=[],paint=new Color();
+  let treatment=0;
+  const treatments=[],g=[],col=[],windows=[],glaze=[],paint=new Color();
   const rgb=c=>paint.set(c).toArray();
   const shade=(c,v)=>paint.set(c).multiplyScalar(v).toArray();
   const glass=(c,alpha)=>[...rgb(c),alpha];
   function quad(a,b,c,d,A,B=A,C=B,D=A) {
     const sheet=A.length===4;
+    if(!sheet) treatments.push(treatment,treatment,treatment,treatment);
     const pos=sheet?windows:g, color=sheet?glaze:col;
     for (const p of [a,b,c,d]) pos.push(p.x,p.y,p.z);
     color.push(...A,...B,...C,...D);
@@ -141,6 +144,7 @@ export function observationGeometry() {
     sweep([[2.67,0,dark],[2.67,.141,seal],[2.64,.156,gold],[2.61,.18,light],
       [2.56,.18,bronze],[2.54,.212,'#623521'],[2.54,.29,'#a16339'],[2.57,.312,'#412624'],
       [3.45,.31,dark],[3.5,.835,'#331f1a'],[3.57,.834,brass],[3.57,0,seal]],28,start,end);
+    treatment=leather;
     for (let i=0;i<5;i++) {
       const lo=start+i*(end-start)/5+.0005,hi=start+(i+1)*(end-start)/5-.0005;
       const tone=i===2?.82:1;
@@ -151,17 +155,11 @@ export function observationGeometry() {
         [3.21,.819,'#ffe5b9'],[3.254,.854,'#bc8955'],[3.26,.86,'#f9dcac'],
         [3.34,.88,'#fff0ce'],[3.45,.87,'#ddbd90'],[3.545,.83,'#8c6244'],[3.5,.46,seal],[3.11,.457,dark]],tone);
     }
+    treatment=0;
     for (const angle of [start,end]) {
       cushion(angle-.031,angle+.031,[[2.57,.01,seal],[2.478,.083,bronze],[2.438,.5,'#57362c'],
         [2.46,.58,'#ab6446'],[2.56,.609,'#efba81'],[2.8,.625,'#914a2d'],
         [3.25,.82,'#c07b54'],[3.56,.84,brass],[3.58,.04,seal],[2.57,.01,seal]]);
-    }
-    for (const side of [-1,1]) {
-      const angle=a+tau/8+side*.364;
-      const pillow=side===1 ? ['#072329','#195761','#508989'] : ['#672716','#b65329','#f99d58'];
-      cushion(angle-.077,angle+.077,[[2.88,.467,seal],[2.84,.50,pillow[0]],[2.86,.599,pillow[1]],
-        [2.98,.762,pillow[1]],[3.047,.816,pillow[2]],[3.066,.811,pillow[1]],[3.171,.733,pillow[0]],
-        [3.088,.49,seal],[2.88,.467,seal]]);
     }
     // A shallow plinth keeps the complete lunar disk above the seat backs.
     for(let i=first+1;i<g.length;i+=3) g[i]-=.115*Math.min(1,g[i]/.2);
@@ -186,28 +184,24 @@ export function observationGeometry() {
     const at=point(a,3.99,0);
     sweep([[.21,.003,seal],[.23,.063,bronze],[.256,.49,'#30292b'],[.267,.585,'#556069'],
       [.272,.6,brass],[.272,.615,gold],[.258,.625,bronze],[.24,.615,seal],[0,.61,dark]],18,0,tau,at);
-    for(let i=0;i<19;i++) {
-      const h=.41+.42*i/18, length=.49-.34*i/18;
-      const az=i*2.4+a;
-      let last;
-      for(let j=0;j<=7;j++) {
-        const t=j/7,width=.066*Math.sin(Math.PI*t)**.75;
-        const y=.61+h*(1-(1-t)**2)-length*.68*t**5;
-        const r=.026+length*t;
-        const spine=point(az,r,y,at);
-        const row=[point(az-width/r,r,y-width*.55,at),spine,point(az+width/r,r,y-width*.56,at)];
-        if(last) {
-          const c=.45+.53*t+.32*Math.sin(i*2.2);
-          quad(last[0],last[1],row[1],row[0],shade('#153f38',c),shade('#428262',c));
-          quad(last[1],last[2],row[2],row[1],shade('#519768',c),shade('#244b39',c));
-        }
-        last=row;
-      }
+    // A closed growing bed with a retaining grid. Stems and leaves stay
+    // below the outer limb of both planets at the telescope eye position.
+    for(let i=0;i<24;i++) {
+      const b=i*tau/24;
+      sweep([[.067,.614,bronze],[.236,.616,brass]],1,b,b+.018,at);
     }
+    for(const r of [.12,.18,.23]) sweep([[r,.617,brass],[r+.004,.618,bronze]],24,0,tau,at);
+    treatment=foliage;
+    const toRoom=(a,b,c,d,...tones)=>quad(new Vector3(...a),new Vector3(...b),new Vector3(...c),
+      new Vector3(...d),...tones.map(t=>t.toArray()));
+    cabinPlant(at.x,.61,at.z,a,17,.85,.51,toRoom);
+    treatment=0;
   }
   for (let i=0;i<8;i++) {
     const a=i*bay;
-    arch(a+bay*.5);
+    // Widen the Earth-facing window. The Moon is close to the edge
+    // of this bay when seen from a station beyond lunar orbit.
+    arch(a+bay*.5+(i===0?.109:i===7?-.109:0));
     planter(a+bay*.5);
     readingTable(a+(i%2?bay-.48:.48));
     if(i%2===0) banquette(a);
@@ -217,6 +211,10 @@ export function observationGeometry() {
     const mesh=new BufferGeometry();
     const indices=[];
     for(let i=0;i<positions.length/3;i+=4) indices.push(i,i+1,i+2,i+2,i+3,i);
+    if(n===3) {
+      deckPillows(positions,colors,indices,treatments);
+      mesh.setAttribute('cabinFinish',new Float32BufferAttribute(treatments,1));
+    }
     mesh.setIndex(indices);
     mesh.setAttribute('position',new Float32BufferAttribute(positions,3));
     mesh.setAttribute('color',new Float32BufferAttribute(colors,n));

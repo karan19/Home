@@ -1,190 +1,262 @@
-import React, { memo, Suspense, useMemo } from 'react';
-import { Color, Object3D } from 'three';
-import { useHousePalette } from '../context/HousePalette';
+import React, { memo, useMemo } from 'react';
+import AssetBoundary from '../components/AssetBoundary';
+import { Object3D } from 'three';
 import { LOFT_OBJECTS } from '../config/loft';
 import FittedModel from '../components/FittedModel';
-import { Parts, Instances } from './Parts';
-import { back, flights, floors, front, halfWidth, housePosition, houseScale, rise, risers, tread, verandaSteps } from './beachPlan';
+import { Parts, Glazing, Instances } from './Parts';
+import { back, eaves, flights, floors, front, halfWidth, housePosition, houseScale, partitions,
+  rise, risers, stairEnd, telescope, tread, upperSlabs, verandaSteps } from './beachPlan';
 import BeachInterior from './BeachInterior';
+import BeachDetails, { planters } from './BeachDetails';
 
-const cream='#f4efdc', oak='#b8824d', cedar='#86502f', charcoal='#31433e';
-const bronze='#a17547', canvas='#e9e0c6', jade='#307876';
-
-function planter({box,leaf},x,y,z,width) {
-  box(x,y+.16,z,width,.32,.42,cream);
-  box(x,y+.32,z,width-.06,.04,.36,'#584031');
-  for (let i=0;i<width*6;i++) {
-    const dx=x-width*.44+i*.15;
-    const h=.24+.14*Math.sin(i*13.4);
-    leaf(dx,y+.34+h*.32,z,.085,h,.13,i%2?'#417147':'#759447',i*2.4,Math.sin(i),.65*Math.cos(4*i));
-    if (i%3===0) leaf(dx,y+.48,z-.16,.075,.065,.085,'#db815b');
-  }
+const stone='#dfdcd1', lime='#f4eee2', ash='#ab805a', cedar='#815539';
+const metal='#303233', aluminium='#858782', bark='#503b2e', basalt='#666862';
+const [ground,suite]=floors, width=halfWidth*2;
+const plank=['#bd9671','#b78a62','#bd9071','#b4845e','#b78964','#c49b77'];
+const glass=[];
+const pane=(x,y,z,w,h,d)=>glass.push([x,y+h/2,z,Math.max(w,d),h,1,'#a8bec2',w<d?Math.PI/2:0]);
+// Openings are measured from the floor. Keep the galley splashback and
+// both framed prints on solid wall. The high window serves the washstand.
+const rearWindows=[
+  [[-4.87,-3.48,.68,2.57],[.97,1.43,.785,2.57],[3.86,4.89,.785,2.57]],
+  [[-4.87,-3.48,.52,2.57],[-3.06,-.39,1.51,2.57],[.768,1.248,.698,2.57],[3.714,4.192,.698,2.57]],
+];
+for(const [i,windows] of rearWindows.entries()) {
+  for(const [lo,hi,sill,head] of windows) pane((lo+hi)/2,floors[i]+sill,back-.118,hi-lo,head-sill,.014);
+}
+for(const s of [-1,1]) {
+  pane(s*5.25,ground+.12,3.48,.018,2.68,5.36);
+  pane(s*5.25,suite+.12,4.26,.018,2.76,3.62);
+  pane(s*5.24,suite,.58,.016,.985,3.53);
+}
+pane(0,suite,-1.158,10.46,.987,.016);
+pane(-3.37,suite,3.4,.018,.93,4.8);
+pane(-4.21,suite,1,1.67,.93,.018);
+for(const [i,items] of partitions.entries()) {
+  for(const [x,z,w,d] of items) if(d<.1) pane(x,floors[i]+.043,z,w,2.755,.014);
 }
 
-// Each slab wraps only its own stair opening, so both landings and
-// the full-length veranda stay continuous.
-function structure(parts,palette) {
+function planter({box,pad},x,y,z,w) {
+  box(x,y+.17,z,w,.34,.48,basalt);
+  pad(x,y+.322,z,w+.018,.045,.492,'#888379');
+  box(x,y+.346,z,w-.062,.017,.423,bark);
+}
+
+function steps({box,tube,glow,night}) {
+  const stair=flights[0],rake=-Math.atan2(suite-ground,stairEnd-stair.z);
+  const length=Math.hypot(suite-ground,stairEnd-stair.z);
+  for(let i=0;i<risers;i++) {
+    const z=stair.z+(i+.5)*tread, y=ground+(i+1)*rise;
+    box(stair.x,y-.078,z,1.55,.093,tread,cedar);
+    box(stair.x,y-.024,z-.011,1.61,.049,tread+.021,plank[(3*i)%5]);
+    box(stair.x,y-.06,z-.146,1.49,.028,.021,bark);
+    if(i%2===0) glow(stair.x,y-.061,z-.159,1.36,.019,.012,night?'#ffd29a':ash);
+    if(i%3===0) for(const s of [-1,1]) tube(stair.x+s*.777,y+.434,z,.019,.915,metal);
+  }
+  for(const s of [-1,1]) {
+    const x=stair.x+s*.777;
+    box(x,ground+2.53,3.4,.069,.073,length,cedar,0,rake);
+    box(x,ground+1.45,3.4,.062,.157,length,metal,0,rake);
+  }
+  box(-3.37,suite+.968,3.4,.065,.064,4.86,ash);
+  box(-4.21,suite+.968,1,1.745,.064,.062,ash);
+  for(let i=0;i<5;i++) tube(-3.37,suite+.495,1+i*1.2,.022,.99,metal);
+  tube(-5.046,suite+.495,1,.022,.99,metal);
+}
+
+// Recessed windows, plaster returns, timber rainscreen and drip rails
+// on the side visible from Launch Island. The fixed panes maintain
+// the existing walking boundary along the full width of the wall.
+function gardenWall({box},i,y) {
+  function wall(lo,hi,h0,h1) {
+    box((lo+hi)/2,y+(h0+h1)/2,back-.115,hi-lo,h1-h0,.23,lime);
+  }
+  let start=-halfWidth;
+  for(const [lo,hi,sill,head] of rearWindows[i]) {
+    wall(start,lo,-.021,2.919);
+    wall(lo,hi,-.021,sill);
+    wall(lo,hi,head,2.919);
+    start=hi;
+    const w=hi-lo,h=head-sill,x=(lo+hi)/2,middle=y+(head+sill)/2;
+    for(const post of [lo+.032,hi-.032]) box(post,middle,back-.112,.064,h,.12,metal);
+    for(const rail of [sill+.033,head-.033]) box(x,y+rail,back-.112,w,.066,.123,metal);
+    if(w>1.25) {
+      box(x,middle,back-.112,.041,h,.083,metal);
+      box(x,y+head-.42,back-.112,w,.036,.092,metal);
+    }
+    box(x,y+sill-.024,back-.102,w+.094,.051,.377,ash);
+    box(x,y+head+.032,back+.058,w+.176,.067,.274,cedar);
+    box(x,y+head+.064,back+.089,w+.212,.017,.253,metal);
+  }
+  wall(start,halfWidth,-.021,2.919);
+  box(0,y+.052,back-.252,width-.31,.104,.039,ash);
+  box(0,y-.157,back+.026,width-.026,.215,.128,i?stone:basalt);
+  box(0,y-.035,back+.055,width-.012,.048,.112,metal);
+  // The cedar panel over the galley continues below the louvred window.
+  const top=i?1.418:2.792;
+  box(-1.734,y+top/2,back+.014,3.126,top,.044,bark);
+  for(let j=0;j<23;j++) {
+    box(-3.22+j*.1351,y+top/2,back+.063,.124,top,.062,plank[(j*17+i)%5]);
+  }
+  if(i) {
+    for(let j=0;j<7;j++) box(-1.725,y+1.564+j*.149,back+.073,2.73,.043,.18,cedar,0,.387);
+    for(const x of [-3.08,-1.725,-.37]) box(x,y+2.04,back+.022,.043,1.08,.048,metal);
+  }
+  // Ventilated screen over the stairwell shades the afternoon sun.
+  for(let j=0;j<9;j++) {
+    box(-4.853+j*.17,y+1.404,back+.064,.05,2.819,.187,j%3?cedar:ash,-.382);
+  }
+  for(const h of [.168,2.717]) box(-4.174,y+h,back+.028,1.612,.043,.066,metal);
+}
+
+// The suite sits back behind a glass guard. The thin mono-pitch roof
+// drains to the garden and shades the bedroom without covering the deck.
+function structure(parts) {
   const {box,tube,glow,night}=parts;
-  const width=2*halfWidth;
-  const grains=[.85,.78,.91,.83,.8,.86,.89].map(tone=>new Color(palette.floor).multiplyScalar(tone));
   function slab(x1,x2,z1,z2,y) {
-    box((x1+x2)/2,y-.14,(z1+z2)/2,x2-x1,.25,z2-z1,cream);
-    const rows=Math.round((z2-z1)/.19), d=(z2-z1)/rows;
+    const w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
+    box(x,y-.159,z,w,.26,d,lime);
+    const rows=Math.max(1,Math.round(d/.196));
     for(let i=0;i<rows;i++) {
-      box((x1+x2)/2,y-.016,z1+(i+.5)*d,x2-x1,.032,d-.003,grains[i%grains.length]);
+      box(x,y-.015,z1+(i+.5)*d/rows,w,.031,d/rows-.0038,plank[(i*17)%6]);
     }
   }
-  box(0,.46,3.21,width-.24,.58,back-front-.22,'#a49a82');
-  slab(-halfWidth,halfWidth,front,back,floors[0]);
+  box(0,.407,3.22,width-.28,.53,back-front-.27,basalt);
+  slab(-halfWidth,halfWidth,front,back,ground);
+  upperSlabs.forEach(bounds=>slab(...bounds,suite));
   verandaSteps.forEach((y,i)=>{
     const z=front-(2.5-i)*.32;
-    box(0,(y+.35)/2,z,4.2-.1*i,y-.35,.32,cedar);
-    box(0,y-.033,z-.018,4.25-.1*i,.066,.35,oak);
-    glow(0,y-.076,z-.18,3.78,.015,.012,night?'#ffe3b5':cedar);
+    box(0,(y+.281)/2,z,4.23-i*.1,y-.419,.314,bark);
+    box(0,y-.034,z-.018,4.29-i*.1,.068,.348,ash);
+    glow(0,y-.078,z-.166,3.86,.015,.012,night?'#ffdd9c':cedar);
   });
-  for (const [index,y] of floors.entries()) {
-    if (index>0) {
-      const {x}=flights[index-1];
-      slab(-halfWidth,halfWidth,front,1,y);
-      slab(-halfWidth,x-.85,1,5.8,y);
-      if (index===2) slab(x+.85,halfWidth,1,5.8,y);
-      slab(-halfWidth,halfWidth,5.8,back,y);
+  for (const [i,y] of floors.entries()) {
+    box(0,y-.14,front-.038,width+.19,.255,.114,i?stone:basalt);
+    box(0,y-.033,front-.097,width+.21,.055,.03,i?metal:ash);
+    gardenWall(parts,i,y);
+    for(const s of [-1,1]) {
+      const x=s*5.25,z=i?2.43:.81;
+      // Solid corner returns on both sides of the rear windows.
+      box(x,y+1.45,6.88,.197,2.9,1.62,lime);
+      box(x,y+.071,(6.09+z)/2,.204,.142,6.09-z,ash);
+      box(x,y+2.81,(6.09+z)/2,.215,.105,6.09-z,metal);
+      for(let j=0;j<4;j++) box(x,y+1.435,z+(6.08-z)*j/3,.11,2.87,.071,metal);
+      box(s*5.351,y-.142,3.225,.077,.24,8.95,stone);
+      if(i) continue;
+      box(x,y+1.399,-.99,.18,2.798,.18,cedar);
+      box(s*5.25,y+2.75,-.098,.195,.123,2.09,cedar);
+      for(let n=0;n<8;n++) box(x,y+1.403,-.795+n*.21,.092,2.81,.129,ash,s*.46);
     }
-    // Deep fascias, narrow timber shadow gaps, recessed eave lighting.
-    box(0,y-.136,front-.045,width+.2,.257,.102,cream);
-    box(0,y-.058,front-.103,width+.22,.054,.025,cedar);
-    if(index>0) glow(0,y-.274,front+.18,width-.36,.018,.042,night?'#ffe4ad':cream);
-    if(index===2) continue;
-    // Keep a view of open water through the middle of each room.
-    box(0,y+.325,7.59,2,.65,.22,palette.wall);
-    box(0,y+2.68,7.59,2,.34,.22,palette.wall);
-    box(0,y+.65,7.59,2.16,.085,.38,oak);
-    box(0,y+1.58,7.59,.045,1.86,.06,charcoal);
-    box(0,y+.067,7.46,width-.32,.134,.043,oak);
-    box(-.68,y+2.79,3.57,.59,.085,.59,bronze);
-    glow(-.68,y+2.74,3.57,.51,.04,.51,night?'#ffedc1':cream);
-    for(const sign of [-1,1]) {
-      box(sign*(halfWidth+1)/2,y+1.425,7.59,halfWidth-1,2.85,.22,palette.wall);
-      box(sign*.985,y+1.58,7.59,.05,1.86,.235,charcoal);
-      const edge=sign*5.25;
-      box(edge,y+1.425,-1.11,.22,2.85,.22,cream);
-      // Bands of casement windows along the garden elevations.
-      box(edge,y+.45,4.1,.2,.9,6.8,palette.wall);
-      box(edge,y+2.68,4.1,.2,.32,6.8,palette.wall);
-      for(const z of [.78,3.02,5.24,7.43]) box(edge,y+1.72,z,.21,1.72,.16,cream);
-      for(const z of [1.9,4.13,6.34]) box(edge,y+1.72,z,.065,1.72,.045,charcoal);
-      box(edge,y+.914,4.1,.29,.07,6.8,oak);
-      for(let i=0;i<9;i++) box(edge,y+1.42,-.86+i*.176,.12,2.84,.072,cedar,.3*sign);
-      // Front shutters fold away beside the open living space.
-      for(let i=0;i<5;i++) box(sign*(5.03-i*.115),y+1.425,.32,.065,2.85,.44,oak,sign*.35);
-      for(const x of [1.55,4.22]) {
-        box(sign*x,y+2.806,.12,.19,.07,.19,charcoal);
-        glow(sign*x,y+2.762,.12,.155,.025,.155,'#ffe5b4');
+    // Pocket sliders leave the center clear for people coming from the pier.
+    for(const [x,z,w,d] of partitions[i]) {
+      if(d>=.1) {
+        box(x,y+1.414,z,w,2.86,d,stone);
+        continue;
       }
+      for(const u of [-.5,0,.5]) box(x+u*w,y+1.415,z,.055,2.83,.082,metal);
+      for(const h of [.034,2.778]) box(x,y+h,z,w,.062,.082,metal);
+      const grip=x-Math.sign(x)*(w/2-.087);
+      box(grip,y+1.148,z-.061,.027,.389,.045,aluminium);
     }
   }
-  // Open oak steps, warm tread lights and rails along each flight.
-  for (const f of flights) {
-    for (let i=0;i<risers;i++) {
-      const z=f.z+f.dir*(i+.5)*tread,y=f.y+(i+1)*rise;
-      box(f.x,y-.065,z,1.61,.13,tread+.004,i%2 ? cedar : palette.stairs);
-      box(f.x,y-.017,z-f.dir*.014,1.64,.034,tread+.018,oak);
-      if (i%2===0) glow(f.x,y-.05,z-f.dir*.154,1.38,.021,.014,night?'#ffdc99':cedar);
-      if (i%3===0) for (const side of [-1,1]) {
-        tube(f.x+side*.775,y+.43,z,.024,.9,charcoal);
-      }
-    }
-    const tilt=-f.dir*Math.atan2(3.1,4.8);
-    for (const side of [-1,1]) {
-      const x=f.x+side*.775;
-      box(x,f.y+2.53,3.4,.073,.072,5.72,cedar,0,tilt);
-      box(x,f.y+1.436,3.4,.08,.158,5.72,charcoal,0,tilt);
-    }
+  // The vertical weather screen shades only the dressing room.
+  for(let j=0;j<21;j++) {
+    box(-3.29+j*.141,suite+1.426,2.297,.073,2.85,.146,j%3?cedar:ash,-.36);
   }
-  // Guard the two sides of the stairwell at the upper landing.
-  for (const [x,y] of [[3.52,3.93],[1.82,7.03],[3.47,7.03]]) {
-    box(x,y+.98,3.4,.07,.075,4.85,cedar);
-    for(let j=0;j<5;j++) tube(x,y+.49,1+j*1.2,.018,.98,charcoal);
+  for(let j=0;j<26;j++) box(-5.332,suite+1.412,2.51+j*.185,.153,2.824,.064,j%4?ash:cedar,.32);
+  for(const x of [-5.23,-3.368,5.23]) box(x,suite+1.45,2.442,.138,2.9,.138,cedar);
+  box(.9,suite+2.81,2.43,8.68,.111,.143,metal);
+  for(let i=0;i<8;i++) box(2.92+i*.069,suite+1.388,2.529,.038,2.749,.122,stone,.68);
+  box(0,suite+.987,-1.159,10.485,.047,.062,cedar);
+  for(const s of [-1,1]) box(s*5.237,suite+.987,.604,.062,.047,3.535,cedar);
+  for(let i=-4;i<=4;i++) tube(i*1.308,suite+.494,-1.16,.016,.988,metal);
+  for(let i=0;i<14;i++) box(-4.37,suite+2.848,1.16+i*.105,1.975,.08,.043,cedar);
+  for(const x of [-5.27,-3.46]) box(x,suite+2.774,1.822,.11,.148,1.54,cedar);
+  const slope=.052;
+  box(0,eaves,4.807,11.42,.206,6.614,metal,0,slope);
+  box(0,eaves-.113,4.807,11.31,.041,6.484,cedar,0,slope);
+  for(let n=0;n<=28;n++) box(-5.58+n*.397,eaves+.111,4.807,.026,.039,6.574,basalt,0,slope);
+  box(0,eaves+.136,1.497,11.51,.246,.111,metal);
+  box(0,eaves-.171,8.107,11.53,.231,.107,metal);
+  box(0,eaves+.033,1.552,11.38,.049,.12,ash);
+  for(const x of [-5.376,5.376]) {
+    tube(x,3.495,7.752,.057,6.192,metal);
+    for(let j=0;j<4;j++) tube(x,1.05+j*1.61,7.752,.067,.037,aluminium);
   }
-  for (const [x,y,z] of [[4.35,3.93,1],[2.65,7.03,5.8]]) {
-    box(x,y+.98,z,1.68,.075,.07,cedar);
-    for(const dx of [-.8,.8]) tube(x+dx,y+.49,z,.023,.98,charcoal);
+  for(const [x,y,z,r] of ceilingLights) {
+    tube(x,y+.018,z,r*1.32,.034,aluminium);
+    tube(x,y+.009,z,r*1.17,.019,metal);
   }
-  for (const y of floors.slice(1)) {
-    box(0,y+.97,-1.16,width,.064,.085,cedar);
-    for (let i=-4;i<=4;i++) tube(i*1.313,y+.49,-1.16,.023,.98,charcoal);
-  }
-  for (const side of [-1,1]) {
-    planter(parts,side*3.59,.83,-1.03,2.77);
-    planter(parts,side*4.16,3.93,-1.245,2);
-    box(side*5.23,7.51,3.23,.085,.96,8.88,cream);
-  }
-  box(0,7.51,7.58,width,.96,.12,cream);
+  glow(0,suite-.284,front+.07,width-.47,.023,.033,night?'#ffd594':ash);
+  glow(1.12,eaves-.028,2.248,7.83,.036,.036,night?'#ffdfae':cedar);
+  for(const lot of planters) planter(parts,...lot);
+  steps(parts);
 }
 
-// A slatted shade roof leaves an unobstructed strip of sky for the telescope.
-function terrace(parts) {
-  const {box,tube,leaf,glow}=parts;
-  const y=floors[2];
-  for (const x of [-4.92,-.42]) {
-    for (const z of [3.05,7.1]) box(x,y+1.34,z,.155,2.68,.155,cedar);
-    box(x,y+2.68,5.04,.18,.23,4.75,cedar);
-  }
-  for (let i=0;i<17;i++) box(-2.68,y+2.856,2.85+i*.275,5.25,.13,.127,oak);
-  for(const z of [3.05,7.1]) box(-2.68,y+2.57,z,4.63,.17,.14,cedar);
-  // Flush fixtures leave headroom beneath the smaller pergola.
-  for (const x of [-4.36,-.98]) {
-    tube(x,y+2.44,3.08,.174,.1,bronze);
-    glow(x,y+2.37,3.08,.21,.05,.21,'#ffe1a5');
-  }
-  for (let i=0;i<3;i++) {
-    const x=-3.66+i;
-    box(x,y+.21,5.95,.99,.42,.99,cedar);
-    box(x,y+.48,5.93,.965,.16,.93,canvas);
-    box(x,y+.81,6.3,.965,.63,.19,canvas,-.04,-.1);
-    box(x+.18,y+.765,6.08,.415,.45,.18,i===1?'#cf7452':jade,0,-.2,.13);
-  }
-  box(-4.37,y+.27,5,.82,.54,2.41,canvas);
-  box(-4.69,y+.76,5,.2,.65,2.44,canvas);
-  tube(-2.65,y+.27,4.45,.28,.54,cedar);
-  tube(-2.65,y+.57,4.45,.64,.078,oak);
-  tube(-2.65,y+.717,4.45,.117,.239,jade);
-  for(let i=0;i<7;i++) leaf(-2.65+.08*Math.sin(i),y+.89,4.45+.08*Math.cos(i),.052,.198,.042,'#62845a',i,.57);
-  planter(parts,2.61,7.03,7.2,4.27);
-  planter(parts,-4,7.03,-1.06,2.18);
-}
-
-const glass=[];
-for (const y of floors.slice(0,2)) {
-  for (const x of [-5.25,5.25]) glass.push([x,y+1.7,4.1,.012,1.61,6.64,'#8ab6bb']);
-  glass.push([0,y+1.58,7.59,2,1.86,.012,'#8ab6bb']);
-  glass.push([0,y+3.59,-1.16,10.46,.895,.018,'#95cace']);
-}
-
-function Downlight({y,night}) {
+const ceilingLights=[
+  ...[-4.28,-1.47,1.47,4.28].map(x=>[x,suite-.31,-.436,.076]),
+  [.09,ground+2.781,3.51,.114],[1.81,eaves-.164,4.88,.114],
+];
+function Downlight({x,y,z,night}) {
   const target=useMemo(()=>new Object3D(),[]);
-  return <group position={[-.68,y,3.57]}>
+  return <group position={[x,y,z]}>
     <primitive object={target}/>
-    <spotLight position-y={2.67} target={target} angle={1.46} penumbra={.42}
-      intensity={(night?24:13)*houseScale**1.85} distance={7.8*houseScale} decay={1.85} color={night?'#ffcb8b':'#fff0ce'}/>
+    <spotLight position-y={2.69} target={target} angle={1.39} penumbra={.41}
+      intensity={(night?29:9)*houseScale**1.85} distance={7.83*houseScale} decay={1.85}
+      color={night?'#ffd5a4':'#fff1d9'}/>
   </group>;
 }
 
-export default memo(function BeachHouse({night}) {
-  const palette=useHousePalette();
-  const build=useMemo(()=>parts=>{structure(parts,palette);terrace(parts);},[palette]);
+// Use the same construction coordinates as the wall and deck instances.
+// Skylight falls off under the overhangs and at the three-way corners.
+function beachBounce(shader) {
+  const varying='varying vec3 villaPoint;\n';
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`
+    villaPoint=(instanceMatrix*vec4(position,1.)).xyz;
+    #include <project_vertex>
+  `);
+  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <lights_fragment_maps>',`
+    #include <lights_fragment_maps>
+    vec3 pVilla=villaPoint;
+    vec3 nVilla=abs(normalize(cross(dFdx(pVilla),dFdy(pVilla))));
+    bool upperVilla=pVilla.y>3.876;
+    float altitudeVilla=pVilla.y-(upperVilla?3.93:.83);
+    float insideVilla=smoothstep(upperVilla?1.49:-1.19,upperVilla?3.78:1.94,pVilla.z);
+    float ceilingVilla=upperVilla ? 2.997-.052*(pVilla.z-4.807) : 2.811;
+    float cutVilla=min(altitudeVilla,ceilingVilla-altitudeVilla);
+    float edgeVilla=min(7.47-pVilla.z+nVilla.z,5.16-abs(pVilla.x)+nVilla.x);
+    edgeVilla=min(edgeVilla,cutVilla+nVilla.y);
+    float shelterVilla=smoothstep(-.055,.06,cutVilla+.07)*insideVilla;
+    if (abs(pVilla.x)<5.31 && pVilla.z<7.485 && pVilla.y<7.08) {
+      float diffuseVilla=1.-shelterVilla*(.21+.56*exp(-5.1*max(edgeVilla,0.)));
+      irradiance*=diffuseVilla;
+      irradiance+=vec3(.19,.127,.069)*insideVilla*(1.-nVilla.y)*exp(-1.4*max(0.,altitudeVilla));
+    }
+  `);
+}
+
+export default memo(function BeachHouse({night,onReady}) {
   const scope=LOFT_OBJECTS.telescope;
   return <group name="Beach house" position={housePosition} scale={houseScale}>
-    <Parts build={build} night={night}/>
-    <Instances items={glass} castShadow={false} material={
-      <meshStandardMaterial transparent opacity={.16} depthWrite={false} roughness={.21}/>
-    }><boxGeometry/></Instances>
-    <Suspense fallback={null}>
-      <group position={[-3.43,7.03,.36]} rotation-y={-2.35}>
-        <FittedModel modelPath={scope.modelPath} targetSize={scope.targetSize} name="Terrace telescope"/>
-      </group>
-    </Suspense>
-    <Suspense fallback={null}><BeachInterior night={night}/></Suspense>
-    {floors.slice(0,2).map(y=><Downlight key={y} y={y} night={night}/>)}
+    <Parts build={structure} night={night} shellMaterial={
+      <meshStandardMaterial roughness={.69} onBeforeCompile={beachBounce} userData={{surface:'deck'}}/>
+    }/>
+    <Glazing items={glass} opacity={.16}/>
+    <Instances items={ceilingLights.map(([x,y,z,r])=>[x,y-.002,z,r,.006,r,night?'#ffedcb':'#ddd9cc'])} luminous={night}>
+      <cylinderGeometry args={[1,1,1,40]}/>
+    </Instances>
+    <AssetBoundary id="beach" onReady={onReady}>
+      <BeachInterior night={night}>
+        <group position={[telescope[0],suite,telescope[2]]} rotation-y={-2.35}>
+          <FittedModel modelPath={scope.modelPath} targetSize={scope.targetSize} name="Terrace telescope"/>
+        </group>
+        <BeachDetails/>
+      </BeachInterior>
+    </AssetBoundary>
+    <Downlight x={.09} y={ground} z={3.51} night={night}/>
+    <Downlight x={1.81} y={suite} z={4.88} night={night}/>
+    <pointLight position={[-1.76,ground+1.86,4.32]} distance={2.25} intensity={night?3.4:0} color="#ffd69d"/>
+    <pointLight position={[1.01,suite+1.01,6.65]} distance={1.93} intensity={night?1.64:0} color="#ffbe74"/>
+    <pointLight position={[3.95,suite+1.01,6.65]} distance={1.93} intensity={night?1.64:0} color="#ffbe74"/>
   </group>;
 });

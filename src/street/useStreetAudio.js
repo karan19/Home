@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { mediaManager } from '../utils/mediaManager';
 import { boatSound, createFootsteps, streetSound } from './atmosphere';
+import { swimSound } from './swimSound.js';
 
 // Run in the page's input handler. Waiting for a canvas render or an effect
 // can lose the browser's permission to start audio on that gesture.
@@ -43,8 +44,16 @@ export default function useStreetAudio(settings, update, night, visible, walking
   useEffect(()=>{
     if (!running || !loop?.manual || !walking || !volume || !ambientVolume) return;
     const audio=engine.current;
-    let previous;
-    function updateMotor() {
+    let previous,air;
+    function updateWater() {
+      const w=loop.motion?.water;
+      if (w) audio.water ??= swimSound(audio.context);
+      if (w || air<1) audio.water?.(w,volume*ambientVolume);
+      const exposure=!w?1:w.depth>.31?.045:.44;
+      if (air!==exposure) {
+        audio.mix(weather,night,volume*exposure,ambientVolume,walking);
+        air=exposure;
+      }
       const speed=loop.boat.aboard ? Math.round(loop.boat.speed*10)/10 : null;
       if (speed===previous) return;
       previous=speed;
@@ -54,10 +63,10 @@ export default function useStreetAudio(settings, update, night, visible, walking
         audio.boat(speed,volume*ambientVolume);
       }
     }
-    updateMotor();
-    const timer=setInterval(updateMotor,70);
-    return ()=>{clearInterval(timer);audio.boat?.(0,0);};
-  },[running,walking,loop,volume,ambientVolume]);
+    updateWater();
+    const timer=setInterval(updateWater,60);
+    return ()=>{clearInterval(timer);audio.boat?.(0,0);audio.water?.(null,0);};
+  },[running,walking,loop,volume,ambientVolume,weather,night]);
   useEffect(() => () => {
     mediaManager.setMasterVolume(1);
     if (!engine.current) return;

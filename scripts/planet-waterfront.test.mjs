@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
 import { load } from './street-test-rig.mjs';
 import { createWalker } from '../src/street/walker.js';
+import { walkPace } from '../src/street/walkStairs.js';
 import { createPlanetPose } from '../src/street/planetMotion.js';
 import { furnitureFrame } from '../src/street/streetScale.js';
 import { wrappedX } from '../src/street/addresses.js';
 import { pavementY } from '../src/street/plan.js';
 import { advanceFreeWalk, freeWalk } from '../src/street/freeWalk.js';
-import { lapLength, midX } from '../src/street/planet.js';
+import { lapLength, midX, radius, streetFrame } from '../src/street/planet.js';
 import { islandRadius, gardenObstacles, forkZ } from '../src/street/islandGarden.js';
 import { islandFloors, flights, halfWidth, back, front } from '../src/street/beachPlan.js';
-import { houseSite, onSand, padSite, stretch } from '../src/street/islandLayout.js';
+import { houseSite, onSand, launchIsland, onLaunchLand, padSite, stretch, apronRadius } from '../src/street/islandLayout.js';
+import { coastalGrass, launchShore, pierGrade } from '../src/street/launchShore.js';
+import { createFlight, flightBase, launchFrame } from '../src/street/shuttleFlight.js';
 import { waterfrontView } from '../src/street/waterfrontCamera.js';
 import {
   createBoat, interactBoat, island, landAt, mainland, nearbyPort, onFootpath,
@@ -170,38 +173,119 @@ test('the covered berth is accessible from the pier and the boat clears it bow-f
   near(waterfrontView(run)?.pitch ?? run.pitch,run.pitch);
 });
 
-test('the island has level sand under the entire pad and house with a clear launch perimeter',()=>{
-  for (let i=0;i<96;i++) {
-    const angle=i*Math.PI/48;
-    assert.ok(onSand(padSite.x+padSite.radius*Math.cos(angle),padSite.z+padSite.radius*Math.sin(angle)));
-  }
-  for (const [x,z,w,d] of gardenObstacles) {
-    const dx=Math.max(0,Math.abs(x-padSite.x)-w);
-    const dz=Math.max(0,Math.abs(z-padSite.z)-d);
-    assert.ok(Math.hypot(dx,dz)>padSite.radius);
-  }
+test('the house sits on sand and the former launch site is walkable beach',()=>{
+  const run=landAt(freeWalk(),island);
+  run.distance=island.x+8;
+  run.z=island.z+.75;
+  advanceFreeWalk(run,dt);
+  assert.equal(waterLabel(run),island.name);
+  near(run.elevation,.38);
   for (const x of [-halfWidth,halfWidth]) for (const z of [front,back]) {
-    const ix=houseSite.x+x*houseSite.scale;
-    assert.ok(onSand(ix,houseSite.z+z*houseSite.scale));
-    assert.ok(ix<padSite.x-padSite.radius);
+    assert.ok(onSand(houseSite.x+x*houseSite.scale,houseSite.z+z*houseSite.scale));
   }
 });
 
-test('walk from the island jetty up both flights to the roof and back to the boat',()=>{
+test('the launch pier stays clear of the terrain and meets the boat on the curved globe',()=>{
+  const {berthX,berthZ}=launchIsland;
+  near(pierGrade(true),0);
+  near((berthZ+padSite.radius)*pierGrade(false),Math.sqrt(radius**2-berthX**2-berthZ**2)-radius);
+  for (const street of [true,false]) {
+    const shore=launchShore(street);
+    const {position}=shore.attributes;
+    for (let i=0;i<position.count;i++) {
+      const z=position.getZ(i);
+      if (z> -padSite.radius || Math.abs(position.getX(i))>1.6) continue;
+      assert.ok(position.getY(i)<.38+pierGrade(street)*(z+padSite.radius));
+    }
+    shore.dispose();
+  }
+});
+
+test('the sun and sky use the launch tangent when the pilot boards',()=>{
+  const frame=flightBase(createFlight(),streetFrame(0,0));
+  const up=new Vector3(0,1,0).transformDirection(frame);
+  const {angle,latitude}=launchFrame;
+  near(up.distanceTo(new Vector3(-Math.sin(angle)*Math.cos(latitude),
+    Math.cos(angle)*Math.cos(latitude),Math.sin(latitude))),0);
+  const shadowCenter=new Vector3(launchFrame.x,launchFrame.y,launchFrame.z);
+  assert.ok(shadowCenter.distanceTo(new Vector3().setFromMatrixPosition(frame))<1);
+});
+
+test('wind-blown vegetation and the windsock use one repeatable mesh clear of landing and boarding',()=>{
+  const g=coastalGrass(),copy=coastalGrass();
+  const {position:p,normal:n}=g.attributes;
+  assert.deepEqual(p.array,copy.attributes.position.array);
+  assert.ok(g.index.count/3<15000);
+  let low=0,high=0;
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    assert.ok(Math.hypot(x,z)>apronRadius-.3 && (z> -8 || Math.abs(x)>1.6));
+    near(Math.hypot(n.getX(i),n.getY(i),n.getZ(i)),1);
+    if (y>1) {
+      assert.ok(x< -8.5 && y>3.9 && y<4.8 && Math.abs(z-5.27)<.34);
+      high++;
+    } else low++;
+  }
+  assert.ok(low>1000 && high>100);
+  g.dispose();
+  copy.dispose();
+});
+
+test('the exposed apron remains clear of rock and wetness follows the globe waterline',()=>{
+  const g=launchShore(false);
+  const {position:p,shoreData:surface,normal:n}=g.attributes;
+  assert.equal(surface.count,p.count);
+  assert.ok(g.index.count/3<20000);
+  for(let i=0;i<p.count;i++) {
+    const r=Math.hypot(p.getX(i),p.getZ(i));
+    if(surface.getY(i)) assert.ok(r>apronRadius);
+    near(surface.getX(i),p.getY(i)+radius-Math.sqrt(radius**2-r**2),2e-6);
+    near(Math.hypot(n.getX(i),n.getY(i),n.getZ(i)),1);
+  }
+  g.dispose();
+});
+
+test('Launch Island has a continuous apron and remains separate from the beach on both maps',()=>{
+  for (let i=0;i<96;i++) {
+    const angle=i*Math.PI/48;
+    assert.ok(onLaunchLand(padSite.x+padSite.radius*Math.cos(angle),padSite.z+padSite.radius*Math.sin(angle)));
+  }
+  for (const street of [false,true]) {
+    const frame=street ? furnitureFrame : streetFrame;
+    const toBeach=frame(island.x,island.z).invert().multiply(frame(launchIsland.x,launchIsland.z));
+    const shore=launchShore(street);
+    const {position,normal}=shore.attributes;
+    const p=new Vector3();
+    assert.ok(normal.getY(0)>.99);
+    for (let i=0;i<position.count;i++) {
+      p.fromBufferAttribute(position,i).applyMatrix4(toBeach);
+      assert.ok(Math.hypot(p.x/stretch,p.z)>islandRadius+1);
+    }
+    shore.dispose();
+  }
+});
+
+test('walk from the jetty up one flight to the suite, across its terrace and back to the boat',()=>{
   const run=landAt(freeWalk(),island);
   function walk(key,metres) {
     run.keys=new Set([key]);
-    for(let i=0;i<Math.round(metres/1.65/dt);i++) {
+    const start=run.motion?.gait ?? 0;
+    for(let remaining=metres;remaining>1e-8;) {
       const before=run.elevation;
-      advanceFreeWalk(run,dt);
+      const pace=walkPace(run),tick=Math.min(remaining/pace,dt);
+      advanceFreeWalk(run,tick);
+      remaining-=tick*pace;
       assert.ok(Math.abs(run.elevation-before)<=.22,'only one riser per step');
       const view=waterfrontView(run);
       if (view) assert.ok(view.back>0 && view.back<=run.boom);
     }
+    near(run.motion.gait-start,metres,.001);
   }
   const across=run.distance-island.x-houseSite.x;
-  const stairs=flights[0].x*houseSite.scale;
-  const turn=(flights[0].x-flights[1].x)*houseSite.scale;
+  assert.equal(flights.length,1);
+  assert.equal(islandFloors.length,2);
+  const stairs=-flights[0].x*houseSite.scale;
+  const turn=stairs+.14;
   const landing=6.5*houseSite.scale;
   walk('w',forkZ-island.berthZ);
   walk('d',across);
@@ -209,22 +293,19 @@ test('walk from the island jetty up both flights to the roof and back to the boa
   near(run.distance,island.x+houseSite.x,.04);
   near(run.elevation,islandFloors[0]);
   assert.equal(waterLabel(run),'Beach house');
-  walk('a',stairs);
+  walk('d',stairs);
   walk('w',landing);
   near(run.elevation,islandFloors[1]);
   assert.equal(waterLabel(run),'Beach house · Upstairs');
-  walk('d',turn);
-  walk('s',landing);
-  near(run.elevation,islandFloors[2]);
-  assert.equal(waterLabel(run),'Beach house · Roof terrace');
-  walk('d',2);
-  walk('a',2);
-  walk('w',landing);
-  near(run.elevation,islandFloors[1]);
   walk('a',turn);
   walk('s',landing);
+  near(run.z,island.z+houseSite.z,.08);
+  near(run.elevation,islandFloors[1]);
+  walk('w',landing);
+  walk('d',turn);
+  walk('s',landing);
   near(run.elevation,islandFloors[0]);
-  walk('d',stairs);
+  walk('a',stairs);
   walk('s',houseSite.z-forkZ);
   walk('a',across);
   walk('s',forkZ-island.berthZ);

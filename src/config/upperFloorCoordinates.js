@@ -115,8 +115,8 @@ export const FITNESS = {
   punchingBag: { 
     position: [2.75, 3, 3.25],
     materials: {
-      chain: { color: 0x606060, metalness: 0.9, roughness: 0.4 },
-      bag: { color: 0xFF0000, roughness: 0.7, metalness: 0.1 }
+      chain: { color: 0x77797b, metalness: 0.76, roughness: 0.32 },
+      bag: { color: 0x81332a, roughness: 0.52, metalness: 0.01 }
     },
     chain: { radius: 0.015, height: 0.8, segments: 8, positionY: 2.3 },
     bag: { radius: 0.175, length: 1.0, capSegments: 16, radialSegments: 32, positionY: 1.4 },

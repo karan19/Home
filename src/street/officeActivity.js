@@ -27,11 +27,11 @@ function editor(group) {
   const ctx = canvas.getContext('2d');
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const geometry = new PlaneGeometry(.6, .38);
+  const geometry = new PlaneGeometry(.605, .385);
   const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
   const screen = new Mesh(geometry, material);
-  screen.position.copy(point(-.338, 1.092, 1.067));
-  screen.rotation.y = Math.PI;
+  screen.position.copy(point(-.334, 1.092, 1.065));
+  screen.rotation.set(.033, Math.PI, 0, 'YXZ');
   group.add(screen);
   const text = '  const next = route[index];\n  return next;';
   let previous = -1;

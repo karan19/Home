@@ -33,13 +33,13 @@ export default function PersonalProps({ dayMode }) {
       <group position={lamp.position}>
         <FittedModel modelPath={lamp.modelPath} modelSize={lamp.modelSize} name="Bedside_Lamp" />
         {/* Diffuse light through the shade without lighting the stem and base from within. */}
-        {!dayMode && <group userData={{ skipExport: true }}>
-          <mesh position-y={.314}>
+        <group userData={{ skipExport: true }}>
+          <mesh position-y={.314} visible={!dayMode}>
             <cylinderGeometry args={[.074, .124, .174, 40, 1, true]} />
             <meshStandardMaterial color="#f3dfc3" emissive="#ffc47c" emissiveIntensity={.83} roughness={1} />
           </mesh>
-          <pointLight position={[0, .3, 0]} intensity={.48} distance={1.75} color="#ffbc76" />
-        </group>}
+          <pointLight position={[0, .3, 0]} intensity={dayMode?0:.48} distance={1.75} color="#ffbc76" />
+        </group>
         <RoundedBox args={[.4,.035,.4]} radius={.015} position={[0,-.0175,0]} castShadow receiveShadow>
           <meshStandardMaterial color="#ad8b61" roughness={.8} />
         </RoundedBox>

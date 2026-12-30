@@ -7,7 +7,7 @@ function startWorker() {
   return new Worker(new URL('./detail.worker.js', import.meta.url), { type: 'module' });
 }
 
-export default function StreetDetail({ modelRef, ready, loop }) {
+export default function StreetDetail({ modelRef, ready, loop, flight }) {
   const details = useRef(), sector=useRef(null);
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => {
@@ -22,13 +22,14 @@ export default function StreetDetail({ modelRef, ready, loop }) {
   // React can replace fitted clones when a room or its palette changes.
   // Reconcile on commits and when a room moves to the next lap.
   useLayoutEffect(() => { details.current?.refresh(modelRef.current); });
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, gl }) => {
+    if (flight?.orbitOnly) return;
     const next=loop?.follow ? Math.floor(wrappedX(loop.distance)/spacing) : null;
     if (sector.current!==next) {
       sector.current=next;
       details.current?.refresh(modelRef.current);
     }
-    details.current?.update(camera, size.height);
+    details.current?.update(camera, size.height * gl.getPixelRatio(),loop?.follow ? size.height : 0);
   });
   return null;
 }

@@ -123,3 +123,38 @@
   #street-opening::before { animation: none; }
   .street-road::before, .street-road::after { transition: none; }
 }
+
+#street-opening[data-flight] {
+  background: radial-gradient(ellipse at 69% 78%,#214062 0,#091422 39%,#02070d 78%);
+  color:#effaff;
+}
+#street-opening[data-flight]::before {
+  background:
+    radial-gradient(.65px .65px at 17% 38%,#ffefe2 60%,transparent) 0 0/107px 227px,
+    radial-gradient(.75px .75px at 88% 41%,#9ebdd8 60%,transparent) 0 0/273px 179px,
+    radial-gradient(.95px .95px at 21% 93%,#d0ddf3 60%,transparent) 0 0/391px 311px,
+    radial-gradient(.68px .68px at 12% 27%,#a1c7f5 60%,transparent) 0 0/157px 109px;
+}
+#street-opening[data-flight]::after {
+  inset: 46% auto auto 49%;
+  transform:translateX(-50%) rotate(-9deg);
+  width:max(170vw,146vh); aspect-ratio:1; border-radius:50%;
+  background:
+    radial-gradient(circle at 63% -4%,transparent 4%,#00051455 17%,#020714 41%),
+    linear-gradient(180deg,#0815210f,#08121e 30%),
+    url('/surfaces/lroc.webp') 48% -11vh/142% auto no-repeat,#070f1a;
+  box-shadow:0 -1px 1px #b0d4e8,0 -4px 18px #558bba42,0 -25px 111px #6d90ce21;
+}
+#street-opening[data-flight] .street-title {
+  top:24%;transform:translate(-50%,-50%);font-size:min(14vw,13vh);letter-spacing:-.05em
+}
+#street-opening[data-flight] .street-title svg {display:none}
+#street-opening[data-flight] .street-arrival {
+  bottom:0;width:100%;box-sizing:border-box;background:linear-gradient(transparent,#050c16e3 55%);
+  padding:12vh max(14%,50% - 198px) max(6.4vh,26px)
+}
+#street-opening[data-flight] .street-road::after {
+  background:radial-gradient(circle at center,#fff 2px,#f9d393 3px,#d19d4244 6px,transparent 11px);
+  top:-10px;height:23px
+}
+#street-opening[data-flight] .street-road::before {background:#b4d9ea}

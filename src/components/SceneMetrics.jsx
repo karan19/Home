@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 
 // Whole-frame counters, including shadow and composer passes.
-export default function SceneMetrics({ onSample, continuous = false }) {
+export default function SceneMetrics({ onSample, continuous = false, count = 120 }) {
   const gl = useThree((state) => state.gl);
   const samples = useRef([]);
   useEffect(() => {
@@ -18,10 +18,11 @@ export default function SceneMetrics({ onSample, continuous = false }) {
       samples.current = [];
     } else if (delta > 0 && gl.info.render.calls) {
       samples.current.push({ ms: delta * 1000, calls: gl.info.render.calls, triangles: gl.info.render.triangles });
-      if (samples.current.length >= 120) {
+      if (samples.current.length >= count) {
         const frames = samples.current;
         const times = frames.map((frame) => frame.ms).sort((a, b) => a - b);
         onSample({
+          count:times.length,
           fps: Math.round(1000 * times.length / times.reduce((total, ms) => total + ms, 0)),
           frameMs: Number(times[Math.floor(times.length / 2)].toFixed(1)),
           p95Ms: Number(times[Math.ceil(times.length * .95) - 1].toFixed(1)),

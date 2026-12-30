@@ -1,5 +1,9 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { moon, moonRadius, moonRotation, siteRotation } from './spaceMap.js';
+import { ladderHit, moon, moonRadius, moonRotation, siteRotation } from './spaceMap.js';
+
+import { shipHit } from './stationWalk.js';
+import { lunarGravity, takeoffSpeed } from './gravity.js';
+export { lunarGravity } from './gravity.js';
 
 const tau=2*Math.PI;
 const up=new Vector3(0,1,0), normal=new Vector3(), position=new Vector3(), home=new Vector3();
@@ -7,7 +11,7 @@ const stepAxis=new Vector3(), forward=new Vector3(), turn=new Quaternion(), next
 const orientation=new Quaternion(), level=new Quaternion(), identity=new Quaternion();
 const siteToMoon=moonRotation.clone().invert().multiply(siteRotation);
 const ray=new Vector3(), cross=new Vector3(), a=new Vector3(), b=new Vector3(), c=new Vector3(), d=new Vector3();
-const beacons=Array.from({length:12},(_,i)=>{
+export const beacons=Array.from({length:12},(_,i)=>{
   const angle=(i+.5)*tau/12;
   return [5.8*Math.sin(angle),5.8*Math.cos(angle)];
 });
@@ -107,7 +111,7 @@ function clearLandingSite(n) {
   const x=n.x*moonRadius/n.y, z=n.z*moonRadius/n.y;
   const side=Math.abs(x);
   // The cabin, engines and swept wings leave room to circle the ship.
-  if ((side<1.89 && z>-5.9 && z<5.95) ||
+  if (shipHit(x,null,z,.38) || ladderHit(x,z,.34) || (side<1.89 && z>-5.9 && z<5.95) ||
       (side<3.13 && z>-5.9 && z<1.98) ||
       (side<4.96 && z>-4.58 && z<1.21)) return false;
   for (const [bx,bz] of beacons) {
@@ -147,10 +151,9 @@ export function moveMoonWalk(walk,dx,dz,geometry) {
 
 // Metres and seconds. Keep lunar surface gravity even on the miniature
 // globe. A 2.4 m/s push-off would raise the same person about 29 cm on Earth.
-export const lunarGravity=1.62;
 const previousUp=new Vector3(), previousGround=new Vector3(), groundStep=new Vector3();
 export function beginMoonJump(walk,vx,vz) {
-  walk.jump={vx,vz,velocity:2.4,time:0};
+  walk.jump={vx,vz,velocity:takeoffSpeed,time:0};
   walk.landing=0;
 }
 

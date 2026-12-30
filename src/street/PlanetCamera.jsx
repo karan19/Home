@@ -2,15 +2,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { depth, lapLength, longitude, midX, midZ, radius, roadFrame } from './planet';
-import { pavementY, road } from './plan';
-import { focusHeight, walkView, walkFrame, leaveSkyView } from './streetScale';
+import { pavementY } from './plan';
+import { focusHeight, horizon, walkView, walkFrame, leaveSkyView } from './streetScale';
 import { skyView } from './seattleSky';
 import { spacing } from './addresses';
+import { streetLens } from './shopfronts.js';
 import { overview, planetLens } from './planetLens';
 import { waterfrontView } from './waterfrontCamera';
-import { flightCamera } from './shuttleFlight';
+import { bayFloor } from './bay.js';
+import { swimView } from './swimming.js';
+import { flightCamera, frameRingChart } from './shuttleFlight';
 import { distanceToHome } from './spaceMap';
-import { island, islandRadius, stretch } from './islandLayout';
+import { earthRadiusInView } from './missionScale.js';
+import { nearSaturn, shiftedOrigin } from './saturnSystem.js';
+import { houseSite, island, islandRadius, launchIsland, launchRadius, stretch } from './islandLayout';
 import { resetWalkView } from './spaceWalk';
 
 const {clamp,lerp,smoothstep} = MathUtils;
@@ -35,6 +40,7 @@ function atmosphere() {
 export default function PlanetCamera({ shot, run, follow, controls, perspective, night, light }) {
   const { gl, invalidate, size, get, set } = useThree();
   const halo = useRef();
+  const chart = useRef(0);
   const haze = useMemo(atmosphere,[]);
   useEffect(()=>()=>haze.dispose(),[haze]);
   const lens = useMemo(()=>new PerspectiveCamera(55,1,.12,310),[]);
@@ -91,12 +97,17 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
     const zoom = factor=>{
       if (flight?.walk) {
         const w=flight.walk;
-        if (w.firstPerson) w.zoom=clamp((w.zoom ?? 1)/factor,1,4);
+        if (w.firstPerson) w.zoom=clamp((w.zoom ?? 1)/factor,1,w.earthView?12:4);
         else w.boom=clamp(w.boom*factor,1.85,w.area==='eva'?15:w.area==='moon'?11:5.5);
-      } else if (flight?.observing || flight?.cockpit) flight.lens=clamp(flight.lens*factor,flight.observing ? .32 : .54,1.12);
-      else if (flight) flight.distance=clamp(flight.distance*factor,.59,2.4);
-      else if (manual?.pitch<=0) manual.skyZoom=clamp((manual.skyZoom ?? 1)/factor,1,12);
-      else if (manual) manual.boom=clamp(manual.boom*factor,2.65,manual.z>22 ? 16 : 8);
+      } else if (flight?.observing || flight?.cockpit) {
+        const telescope=flight.lens<.3;
+        flight.lens=clamp(flight.lens*factor,flight.observing ? .012 : .54,1.12);
+        if(flight.observing && telescope!==(flight.lens<.3)) flight.notify?.();
+      } else if (flight) flight.distance=clamp(flight.distance*factor,.59,2.4);
+      else if (manual && (manual.eye && !manual.boat.aboard || manual.pitch<=0 && !manual.underwater)) {
+        manual.skyZoom=clamp((manual.skyZoom ?? 1)/factor,1,manual.pitch<=0?12:4);
+      }
+      else if (manual) manual.boom=clamp(manual.boom*factor,.19,manual.z>22 ? 16 : 8);
       else goal.span=clamp(goal.span*factor,6,tracking ? 22 : overview.span*1.4);
       invalidate();
     };
@@ -120,7 +131,7 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
       } else if (flight?.walk) {
         const w=flight.walk, scale=w.firstPerson ? w.zoom ?? 1 : 1;
         w.yaw-=(e.clientX-previous.clientX)*.006/scale;
-        w.pitch=clamp(w.pitch+(e.clientY-previous.clientY)*.005/scale,-1.55,w.area==='eva'?1.55:1.32);
+        w.pitch=clamp(w.pitch+(e.clientY-previous.clientY)*.005/scale,w.earthView?-Math.PI/2+.00001:-1.55,w.area==='eva'?1.55:1.32);
         invalidate();
       } else if (flight?.observing) {
         flight.lookYaw+=(e.clientX-previous.clientX)*.005*flight.lens;
@@ -139,7 +150,7 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         manual.skyTarget=null;
         manual.yaw+=(e.clientX-previous.clientX)*.006/scale;
         manual.pitch=clamp(manual.pitch+(e.clientY-previous.clientY)*.005/scale,-1.55,1.25);
-        if (manual.pitch>.05) {
+        if (manual.pitch>.05 && !manual.eye) {
           manual.skyZoom=1;
           manual.beforeSky=null;
         }
@@ -174,16 +185,20 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
     controls.current={zoom, reset:()=>{
       if (flight?.walk) {
         resetWalkView(flight.walk);
+        flight.notify?.();
         invalidate();
       } else if (flight) {
-        Object.assign(flight,{az:0,tilt:0,distance:1,lookYaw:0,lookPitch:flight.observing ? .12 : 0,lens:1});
+        Object.assign(flight,{az:0,tilt:0,distance:1,lookYaw:0,lookPitch:0,lens:flight.observing?.75:1});
+        if(flight.observing) {flight.observationTarget='home';flight.notify?.();}
         invalidate();
       }
       if (manual) {
         const restore=manual.beforeSky;
         leaveSkyView(manual);
         if (!restore) {
+          manual.eye=false;
           if (manual.boat.aboard) Object.assign(manual,{yaw:Math.PI/2-manual.boat.heading,boom:8,pitch:.39});
+          else if (manual.swim) Object.assign(manual,swimView,{yaw:Math.PI/2-(manual.motion?.heading ?? 0)});
           else Object.assign(manual,walkView);
         }
         invalidate();
@@ -200,11 +215,19 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
     if(camera!==lens) return;
     if (flight) {
       flightCamera(flight,camera,size.width/size.height);
+      const show=flight.saturn?.highlight && nearSaturn(flight)?1:0;
+      if(chart.current!==show) {
+        chart.current=motion.matches?show:MathUtils.damp(chart.current,show,14,Math.min(dt,.05));
+        if(Math.abs(chart.current-show)<.001) chart.current=show;
+        else invalidate();
+      }
+      if(chart.current) frameRingChart(camera,size.width,size.height,chart.current,flight.cockpit);
       const height=distanceToHome(flight);
-      halo.current.visible=height>14;
+      halo.current.visible=height>14 && !shiftedOrigin(flight);
       if (halo.current.visible) {
         const d=camera.position.distanceTo(halo.current.position);
-        halo.current.scale.setScalar(2.66*radius*d/Math.sqrt(d*d-radius*radius));
+        const r=earthRadiusInView(flight);
+        halo.current.scale.setScalar(2.66*r*d/Math.sqrt(Math.max(1,d*d-r*r)));
         halo.current.material.opacity=.61*smoothstep(height,14,38);
       }
       return;
@@ -212,9 +235,16 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
     camera.near=.12;
     camera.far=310;
     if (manual && manual.motion) {
+      // Full fog at 1.25 horizons. Leave a margin for the coastline,
+      // and keep the distant sky on the far plane in the sky shaders.
+      camera.far=horizon*1.32;
       const { motion:m, yaw, boom } = manual;
+      const water=m.water;
+      const sub=water?.submerged ?? 0;
+      const eye=manual.eye && !manual.boat.aboard;
+      if (water || eye) camera.near=.048;
       const fov=size.width<size.height ? 70 : 56;
-      const waterfront=manual.z>25 && waterfrontView(manual);
+      const waterfront=waterfrontView(manual);
       const pitch=waterfront ? waterfront.pitch : manual.pitch;
       const [up,along,forward,focus]=vectors;
       along.set(Math.cos(m.angle),Math.sin(m.angle),0);
@@ -222,41 +252,69 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
       forward.crossVectors(along,up).multiplyScalar(Math.sin(yaw)).addScaledVector(along,Math.cos(yaw));
       // Pull in over the shoulder when a building is behind the player.
       // Retain the chosen pitch so the crossing stays in sight.
-      const space=manual.z>19.66 ? Infinity : forward.z>0 ? m.z-road.near+4.4 : road.far+2.75-m.z;
-      const reach=waterfront ? waterfront.back : Math.min(boom*Math.cos(pitch),space/Math.max(.001,Math.abs(forward.z)));
-      const nearWall=waterfront ? 1-smoothstep(reach,.4,1.35) : 1-smoothstep(reach/(boom*Math.cos(pitch)),.25,1);
+      const reach=waterfront?.back ?? boom*Math.cos(pitch);
+      const nearWall=1-smoothstep(reach,.4,1.35);
       // Move the eye to head height before tilting up, so the orbit never
       // swings below the water or pavement, even when aiming at the zenith.
-      const overhead=1-smoothstep(pitch,0,.06), back=reach*(1-overhead);
-      manual.firstPerson=(!!waterfront || overhead>0) && back<.95;
-      focus.set(m.x,m.y,m.z).addScaledVector(up,focusHeight+.46*Math.max(nearWall,overhead))
-        .addScaledVector(along,waterfront ? 0 : -forward.z*.5*nearWall*(1-overhead));
-      camera.position.copy(focus).addScaledVector(forward,-back).addScaledVector(up,Math.tan(pitch)*back);
-      // On arrival, frame both halves of the island from over the water.
-      // Settle behind the resident on the walk to the fork or when turning.
-      const reveal=manual.boat.moored===island && !manual.boat.aboard ?
-        smoothstep(island.z-manual.z,7,16)*smoothstep(Math.sin(yaw),.68,.99)*
+      const overhead=eye ? 1 : (1-smoothstep(pitch,0,.06))*(1-sub);
+      let back=reach*(1-overhead);
+      const aim=lerp(focusHeight+.46*Math.max(nearWall,overhead),1.56-.32*sub,water?.weight ?? 0);
+      if (sub) {
+        // Shorten the submerged boom against the sand bank behind the
+        // swimmer. Check the entire segment when rounding a headland.
+        for (let d=.28;d<=back+.28;d+=.28) {
+          const sample=Math.min(back,d);
+          const floor=bayFloor(manual.distance-sample*Math.cos(yaw),manual.z-sample*Math.sin(yaw));
+          if (floor+.2>water.drop+aim+Math.tan(pitch)*sample) {
+            back=Math.max(.05,sample-.28);
+            break;
+          }
+        }
+      }
+      manual.firstPerson=back<.95;
+      focus.set(m.x,m.y,m.z).addScaledVector(up,aim);
+      const above=Math.tan(pitch)*back;
+      const offset=sub ? lerp(above,Math.min(above,-water.drop-aim-.18),sub) : above;
+      camera.position.copy(focus).addScaledVector(forward,-back).addScaledVector(up,offset);
+      manual.underwater=!!water && water.drop+aim+offset<-.015;
+      if (manual.underwater) camera.far=31;
+      // Frame the island from over its pier and settle behind the resident
+      // as they reach the shore or turn away from the approach.
+      const port=manual.boat.moored;
+      const pierSight=water?1-smoothstep(water.transfer ?? 1,0,.85):1;
+      const reveal=!eye && (port===island || port===launchIsland) && !manual.boat.aboard && pierSight ?
+        pierSight*(1-smoothstep(Math.abs(longitude(manual.distance-port.x+midX)),1.25,3.5))*
+        smoothstep(port.z-manual.z,7,16)*smoothstep(Math.sin(yaw),.68,.99)*
         smoothstep(pitch,0,.12)*(1-smoothstep(pitch,.32,.72))*smoothstep(boom,2.65,5.3) : 0;
       if (reveal>0) {
         const widthPerMetre=2*Math.tan(MathUtils.degToRad(fov/2))*size.width/size.height;
-        const fullWidth=islandRadius*stretch*2+2;
+        const fullWidth=port===launchIsland ? 2*launchRadius+4 : islandRadius*stretch*2+2;
         const range=Math.max(29,fullWidth/widthPerMetre)+2*(boom-5.3);
         const lookAhead=11*reveal;
         focus.addScaledVector(forward,lookAhead);
         camera.position.addScaledVector(forward,lookAhead+(back-range*Math.cos(pitch+.46))*reveal)
           .addScaledVector(up,(range*Math.sin(pitch+.46)-Math.tan(pitch)*back)*reveal);
       }
+      if(port===island && !eye && !manual.boat.aboard && !water) {
+        // Raise the view along the front garden path. Release the camera
+        // before reaching the veranda or turning to look toward the water.
+        const approach=smoothstep(island.z-manual.z,1,4.25)*(1-smoothstep(island.z-manual.z,5.9,7.7))*
+          (1-smoothstep(Math.abs(manual.distance-island.x-houseSite.x),.52,2.4))*
+          smoothstep(Math.sin(yaw),.73,.99)*smoothstep(pitch,.035,.156)*smoothstep(boom,1.2,4.85);
+        focus.addScaledVector(forward,4.8*approach).addScaledVector(up,1.34*approach);
+        camera.position.addScaledVector(up,1.18*approach);
+      }
       if (overhead) focus.addScaledVector(forward,1).addScaledVector(up,-Math.tan(pitch));
       camera.up.copy(up);
       camera.lookAt(focus);
       camera.aspect=size.width/size.height;
       const magnification=lerp(1,manual.skyZoom ?? 1,overhead);
-      camera.fov=fov/magnification;
+      camera.fov=streetLens(manual.storefront,camera.aspect,fov,m.gait)/magnification;
       if (manual.bearing) {
         const az=MathUtils.euclideanModulo(Math.round(yaw*180/Math.PI+90),360);
         const name=manual.skyTarget;
         const label=(name ? name[0].toUpperCase()+name.slice(1)+' · ' : '')+az+'° az · '+Math.round(-pitch*180/Math.PI)+'° alt';
-        const text=pitch<=0 ? label : '';
+        const text=pitch<=0 && !manual.underwater ? label : '';
         if (manual.bearing.textContent!==text) manual.bearing.textContent=text;
       }
       if (camera.view?.enabled) camera.clearViewOffset();

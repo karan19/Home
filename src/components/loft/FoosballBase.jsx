@@ -1,3 +1,4 @@
+import { modelUrl } from '../../shared/streetModels.js';
 import React, { useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { Box3, BufferAttribute, BufferGeometry, Vector3 } from 'three';
@@ -43,7 +44,7 @@ function walnutBase(source) {
 }
 
 export default function FoosballBase() {
-  const { scene } = useGLTF('/models/loft-foosball/foosball.glb');
+  const { scene } = useGLTF(modelUrl('loft-foosball/foosball'));
   const source = scene.children[0];
   const geometry = useMemo(() => walnutBase(source.geometry), [source]);
   useEffect(() => () => geometry.dispose(), [geometry]);

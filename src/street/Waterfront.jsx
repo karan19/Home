@@ -9,9 +9,10 @@ import { Parts, Sign } from './Parts';
 import Harbor from './Harbor';
 import Motorboat from './Motorboat';
 import PrivateIsland from './PrivateIsland';
+import LaunchIsland from './LaunchIsland';
 import BeachHouse from './BeachHouse';
 import { Shuttle } from './Shuttle';
-import { padSite } from './islandLayout';
+import { launchIsland, padSite } from './islandLayout';
 
 const atRest=createBoat();
 const boards=['#b48259','#ba8e64','#b48761','#c4976c','#b1835b'];
@@ -86,8 +87,9 @@ function Launch({run,street,night}) {
   return <group ref={ref}><group ref={yaw}><Motorboat run={run} night={night}/></group></group>;
 }
 
-export default memo(function Waterfront({street,run,night,flight,walk}) {
+export default memo(function Waterfront({street,run,night,flight,walk,saturn,loadGround=true,onReady}) {
   return <group name="Waterfront" position-y={pavementY}>
+    {loadGround && <>
     <Parts build={street ? streetPaths : boardwalks} frame={street ? furnitureFrame : streetFrame} night={night}/>
     {mainland.map(port=><React.Fragment key={port.id}>
       <Anchor port={port} street={street} run={run}>
@@ -103,11 +105,15 @@ export default memo(function Waterfront({street,run,night,flight,walk}) {
     </React.Fragment>)}
     <Anchor port={island} street={street} run={run}>
       <PrivateIsland night={night} street={street}/>
-      <BeachHouse night={night}/>
+      <BeachHouse night={night} onReady={onReady}/>
+    </Anchor>
+    </>}
+    <Anchor port={launchIsland} street={street} run={run}>
+      <LaunchIsland night={night} street={street}/>
       <group position={[padSite.x,0,padSite.z]}>
-        <Shuttle flight={flight} night={night} walk={walk}/>
+        <Shuttle flight={flight} night={night} walk={walk} saturn={saturn}/>
       </group>
     </Anchor>
-    <Launch run={flight?.previous ?? run} street={street} night={night}/>
+    {loadGround && <Launch run={flight?.previous ?? run} street={street} night={night}/>}
   </group>;
 });

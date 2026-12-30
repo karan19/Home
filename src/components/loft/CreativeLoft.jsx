@@ -1,6 +1,7 @@
 import FinalTable from './FinalTable';
 import React from 'react';
 import { RoundedBox } from '@react-three/drei';
+import AstronomyPrint from '../../shared/AstronomyPrint';
 import FittedModel from '../FittedModel';
 import Aquarium from './Aquarium';
 import { LOFT, LOFT_OBJECTS, LOFT_FURNITURE } from '../../config/loft';
@@ -24,15 +25,14 @@ function Lamp({ position, active }) {
     <Disc position={[0,.025,0]} radius={.13} height={.05} color={ink}/>
     <Disc position={[0,.24,0]} radius={.018} height={.43} color="#9b8154"/>
     <mesh position={[0,.49,0]}><cylinderGeometry args={[.14,.23,.25,32]}/><meshStandardMaterial color={cream} emissive="#ffcd8a" emissiveIntensity={active?.6:0} roughness={1}/></mesh>
-    {active&&<pointLight position={[0,.45,0]} color="#ffd4a1" intensity={.65} distance={1.65} decay={2}/>}
+    <pointLight position={[0,.45,0]} color="#ffd4a1" intensity={active?.65:0} distance={1.65} decay={2}/>
   </group>;
 }
 function Artwork({ position, variant=0 }) {
   return <group position={position}>
     <Box size={[.8,1.05,.035]} color={walnut}/>
-    <Box position={[0,0,.023]} size={[.73,.98,.012]} color={variant?'#c5cbbb':'#e9dcc3'}/>
-    <mesh position={[.08,.16,.033]}><circleGeometry args={[.19,32]}/><meshStandardMaterial color={variant?'#d3aa6f':'#a26c50'}/></mesh>
-    <Box position={[-.1,-.19,.038]} size={[.36,.23,.012]} color={variant?'#627768':'#87957c'}/>
+    <Box position={[0,0,.023]} size={[.747,.999,.012]} color="#eee5d4"/>
+    <AstronomyPrint name={variant?'lunar-orbit':'home-orbit'} position={[0,0,.031]} size={[.64,.8229]}/>
   </group>;
 }
 export default function CreativeLoft({ dayMode }) {

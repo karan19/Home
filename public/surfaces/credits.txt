@@ -1,0 +1,70 @@
+Orbital terrain
+
+NASA Scientific Visualization Studio, CGI Moon Kit
+https://science.nasa.gov/svs/cgi-moon-kit/
+The lroc.webp surface is the 4096 by 2048 sRGB LROC WAC mosaic by
+NASA, GSFC and Arizona State University (Ernie Wright and Noah Petro).
+The lola.bin heights and lola.webp slopes are derived from the Lunar
+Orbiter Laser Altimeter 16 pixels per degree unsigned elevation grid.
+The source files are lroc_color_16bit_srgb_4k.tif and ldem_16_uint.tif.
+Relief is enhanced at the scale of this world. The landing site is
+levelled for play. It is not a scientific terrain product.
+
+Earth as seen from high orbit
+
+NASA Earth Observatory, The Blue Marble (2002). Land, ocean, clouds.
+Reto Stöckli and Robert Simmon. NASA Terra MODIS composite via NOAA.
+https://sos.noaa.gov/catalog/datasets/blue-marble/
+https://sos.noaa.gov/ftp_mirror/land/blue_marble/blue_marble/4096.jpg
+NASA Earth Observatory, Black Marble 2016, 0.1 degree global mosaic.
+https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+Daytime texture and nighttime luminance were reduced to 2048 x 1024.
+Lighting and cloud scattering are simulated. These are historical mosaics.
+
+Saturn
+
+NASA Visualization Technology Applications and Development (VTAD), 2019.
+https://science.nasa.gov/resource/saturn-3d-model/
+https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/s/Saturn_1_120536.glb
+scripts/bake-saturn.mjs reprojects the planet's UV charts onto a 3072 by
+1536 equirectangular map. saturn-rings.png is the model's radial colour
+and opacity profile. The ring and cloud shadows are simulated.
+
+NASA Saturn Fact Sheet. Radii at 1 bar, 60,268 and 54,364 km.
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html
+NASA Planetary Data System, Ring-Moon Systems Node. Ring and gap radii.
+https://pds-rings.seti.org/saturn/saturn_rings_table.html
+JPL Solar System Dynamics, SAT441. Saturn GM 37,931,206.23 km³/s².
+https://ssd.jpl.nasa.gov/sats/phys_par/
+Astronomy Engine by Don Cross. Approximate Earth to Saturn separation.
+https://github.com/cosinekitty/astronomy
+
+Framed studies
+
+scripts/bake-lunar-print.mjs projects the credited maps onto lit spheres.
+home-orbit.webp uses the Blue Marble daytime mosaic. lunar-orbit.webp and
+lunar-studies.webp use LROC. The viewing angles and phases are illustrative.
+scripts/bake-gallery.mjs uses the Blue Marble, Black Marble, LROC and
+LOLA maps above to render the eight exhibits in gallery.webp.
+
+Materials and reflections
+
+Poly Haven. CC0 1.0 Universal. https://polyhaven.com/license
+These source materials supplied tileable reflectance, roughness and
+normal detail for the local surface library and lunar ground.
+https://polyhaven.com/a/wood_table_001
+https://polyhaven.com/a/white_plaster_02
+https://polyhaven.com/a/blue_metal_plate
+https://polyhaven.com/a/rough_linen
+https://polyhaven.com/a/wood_floor_deck
+https://polyhaven.com/a/concrete_floor_02
+https://polyhaven.com/a/sand_01
+https://polyhaven.com/a/moon_04
+https://polyhaven.com/a/moon_dusted_03
+The 1K environment for indirect illumination is Suburban Garden.
+https://polyhaven.com/a/suburban_garden
+
+scripts/bake-surface-library.mjs packs the camera and elevation data,
+the Diffuse, nor_gl and Rough maps at 1K and the HDR environment.
+garden.webp stores square-root encoded radiance for real-time reflections.
+The source files are cached outside the deployed site.

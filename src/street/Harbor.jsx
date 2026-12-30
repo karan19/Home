@@ -25,7 +25,8 @@ function pier(parts,small) {
     for (const z of [-3.78,-1.48,.82,3.12,5.42,7.72]) {
       // Leave a level crossing from the walkway to the covered berth.
       const low=side===1 && z>2 || (!small && side===-1 && z>0 && z<7);
-      tube(x,low ? -1 : -.52,z,.122,low ? 2.24 : 3.28,teak);
+      const top=low?.12:1.12;
+      tube(x,(top-8)/2,z,.122,top+8,teak);
       if (low) continue;
       for (const y of [.54,1.06]) tube(x,y,z,.13,.049,iron);
       for (let i=0;i<4;i++) tube(x,.87+i*.032,z,.142,.028,'#d9b987');
@@ -152,9 +153,9 @@ function fittings(parts) {
     box(center+side*2.037,y,z,.054,.21,.063,trim);
   }
   // A locker below the middle window, with a pair of brass latches.
-  box(-8.36,.732,ridge,.696,.704,2.04,green);
-  box(-8.36,1.113,ridge,.733,.079,2.12,'#c18651');
-  for (const dz of [-.78,.78]) box(-8,.999,ridge+dz,.042,.154,.079,brass);
+  box(-8.49,.732,ridge,.454,.704,2.04,green);
+  box(-8.49,1.113,ridge,.493,.079,2.12,'#c18651');
+  for (const dz of [-.78,.78]) box(-8.24,.999,ridge+dz,.042,.154,.079,brass);
   lifeRing(parts,-8.67,1.904,ridge-1.26);
   lifeRing(parts,-2.08,1.77,front);
   // Timber collar ties and a single brass-trimmed pendant.
@@ -175,7 +176,7 @@ function marina(parts) {
     const x=center+side*1.86;
     decking(parts,side<0 ? -9.24 : x,side<0 ? x : -1.6,.47,7.27);
     for (const dx of [1.99,3.49]) {
-      for (const z of [-1.1,1.63,4.34,7.05]) tube(center+side*dx,-.91,z,.137,2.12,teak);
+      for (const z of [-1.1,1.63,4.34,7.05]) tube(center+side*dx,-3.925,z,.137,8.15,teak);
     }
     box(x,.19,3.87,.08,.24,6.8,iron);
     for (const z of [1.42,3.6,5.8]) tube(x-side*.06,.388,z,.128,.6,'#f5e7cf');

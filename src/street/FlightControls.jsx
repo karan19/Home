@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useReducer } from 'react';
 import { flightDuration } from './shuttleFlight';
 import { guidedFlight, orbitMoon, pauseFlight, pilotInput, resumeFlight, returnToPad, takeOver, toggleCamera } from './pilotFlight';
 import { canDock } from './spaceMap';
+import { atVista, interplanetary, nearSaturn } from './saturnSystem.js';
+import { modelRange, signalTime } from './missionScale.js';
 import { cycleTarget, observe, setCourse } from './spaceFlight';
 import { stopStationFloat } from './stationFloat';
 import { faceDestination, interactOnFoot, jumpOnMoon, returnToShuttle, startSpacewalk, stepOutside, toggleWalkCamera, walkActions, walkInput } from './spaceWalk';
@@ -55,6 +57,31 @@ function SpacewalkButton({flight}) {
     <kbd aria-hidden="true">X</kbd>Spacewalk</button>;
 }
 
+// The middle of a real interplanetary view is nearly empty. Track
+// playback here and use the physical range only for the radio delay.
+function CruiseReadout({flight}) {
+  const [progress,setProgress]=React.useState(0);
+  const outbound=flight.navigation==='saturn';
+  useLayoutEffect(()=>{
+    function sample() {
+      if(interplanetary(flight)) setProgress(Math.min(1,flight.route.time/flight.route.legs[0].duration));
+    }
+    sample();
+    const id=setInterval(sample,100);
+    return ()=>clearInterval(id);
+  },[flight]);
+  return <div className="cruise-readout">
+    <div className="cruise-caption"><span>Time-lapse · {Math.floor(100*progress)}%</span>
+      <span>Light to Earth · <b>{signalTime(modelRange(flight))}</b></span>
+    </div>
+    <div className="cruise-path" role="progressbar" aria-label={outbound?'Time-lapse to Saturn':'Time-lapse to Earth'}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(100*progress)}>
+      <i className="cruise-earth"/><i className="cruise-saturn"/>
+      <i className="cruise-ship" style={{left:100*(outbound?progress:1-progress)+'%',scale:outbound?'1':'-1 1'}}/>
+    </div>
+  </div>;
+}
+
 function OnFoot({flight:f}) {
   const w=f.walk;
   const hints={
@@ -66,7 +93,8 @@ function OnFoot({flight:f}) {
     w.area==='eva' && w.action==='berth' ? 'Land on berth' : walkActions[w.action];
   return <>
     <div className="planet-instruction flight-hint">
-      {w.float ? 'Space to rise · Shift to descend · ' : ''}{hints[w.area]} · Drag to look{!w.float && ' · Scroll to zoom'}
+      {w.earthView ? 'The Moon spins once per orbit, keeping this side toward Earth. Scroll to zoom.' :
+        <>{w.float ? 'Space to rise · Shift to descend · ' : ''}{hints[w.area]} · Drag to look{!w.float && ' · Scroll to zoom'}</>}
     </div>
     <section className="street-playback flight-playback" aria-label={w.float?'Explore in zero gravity':'Explore on foot'}>
       <FlightKeys flight={f}/>
@@ -79,6 +107,8 @@ function OnFoot({flight:f}) {
         {w.area==='eva' && w.action!=='concourse' &&
           <button onClick={()=>faceDestination(f,'airlock')}>Face airlock</button>}
         {w.area==='moon' && !action && <button onClick={()=>faceDestination(f,'ship')}>Face shuttle</button>}
+        {w.area==='moon' && <button disabled={!w.earthVisible && !w.earthView}
+          onClick={()=>faceDestination(f,'home')}>{w.earthView?'Surface view':w.earthVisible?'Earth view':'Earth below horizon'}</button>}
         {w.area==='lounge' && <div className="flight-courses">
           <button onClick={()=>faceDestination(f,'home')}>Home view</button>
           <button onClick={()=>faceDestination(f,'moon')}>Moon view</button>
@@ -115,7 +145,8 @@ export default function FlightControls({flight:f,enabled,onExit}) {
     if (!enabled) { release(); return; }
     function down(e) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
-          e.target.closest?.('input:not([type=range]),select,textarea,[contenteditable]')) return;
+          e.target.closest?.('input:not([type=range]),.mission-map input,select,textarea,[contenteditable]') ||
+          (e.key===' ' && e.target.closest?.('.mission-map button, .mission-map a'))) return;
       const key=keyFor(e);
       if (key==='x' && f.mode==='docked') {
         e.preventDefault();
@@ -123,7 +154,7 @@ export default function FlightControls({flight:f,enabled,onExit}) {
         return;
       }
       if (!e.repeat && (key==='e' || Object.hasOwn(walkingKeys,key))) f.onGesture?.(e);
-      if (key==='n' && f.mode==='manual' && f.zone==='space') {
+      if (key==='n' && f.mode==='manual' && f.zone==='space' && !nearSaturn(f)) {
         e.preventDefault();
         if (!e.repeat) cycleTarget(f);
         return;
@@ -166,25 +197,29 @@ export default function FlightControls({flight:f,enabled,onExit}) {
   const guided=f.mode==='guided', pad=f.mode==='pad', manual=f.mode==='manual';
   const docked=f.mode==='docked', surface=f.mode==='surface', transfer=f.mode==='transfer';
   const lunar=f.zone==='moon', locked=f.route?.legs?.[0]?.to.locked;
+  const saturn=nearSaturn(f),wide=atVista(f);
   const course=target=>()=>setCourse(f,target);
   const pause=<button onClick={()=>f.paused ? resumeFlight(f) : pauseFlight(f)}>{f.paused?'Resume':'Pause'}</button>;
   if (f.walk) return <OnFoot flight={f}/>;
   if (f.observing) return <>
-    <div className="planet-instruction flight-hint">WASD to float · Space to rise · Shift to descend</div>
+    <div className="planet-instruction flight-hint">Drag to look · Scroll to zoom · WASD to float</div>
     <section className="street-playback flight-playback" aria-label="Meridian observation deck">
       <button className="walk-primary" onClick={()=>stepOutside(f,'lounge')}>Float on deck</button>
       <SpacewalkButton flight={f}/>
-      <button onClick={()=>observe(f,'home')}>Home view</button>
-      <button onClick={()=>observe(f,'moon')}>Moon view</button>
+      <button onClick={()=>observe(f,'home',f.lens<.3)}>Earth view</button>
+      <button onClick={()=>observe(f,'moon',f.lens<.3)}>Moon view</button>
+      <button onClick={()=>observe(f,f.observationTarget||'home',f.lens>=.3)}>{f.lens<.3?'Panorama':'Telescope'}</button>
       <button onClick={()=>observe(f,null)}>Back to shuttle</button>
     </section>
   </>;
   return <>
-    <div className="planet-instruction flight-hint">
-      {docked || surface ? 'E to step out · WASD to walk':canDock(f)?'Meridian in range · E to dock':locked?'Automatic maneuver':
+    {interplanetary(f)? <CruiseReadout flight={f}/>:<div className="planet-instruction flight-hint">
+      {docked || surface ? 'E to step out · WASD to walk':canDock(f)?'Meridian in range · E to dock':
+        locked?'Automatic maneuver':
+        saturn && manual?'WASD to fly · Space / Shift altitude · Mission map to inspect rings':
         pad || manual ? 'W / S thrust & brake · A / D turn · Space / Shift altitude' : 'WASD to take over'}
       {' · '}{f.cockpit?'Drag to look':'Drag to orbit'}
-    </div>
+    </div>}
     <section className="street-playback flight-playback" aria-label="Shuttle flight">
       {(pad || manual) && <FlightKeys flight={f}/>}
       <div className="flight-actions">
@@ -199,9 +234,11 @@ export default function FlightControls({flight:f,enabled,onExit}) {
           <button onClick={()=>guidedFlight(f)}>Guided tour</button>
         </> : manual ? <>
           {canDock(f) && <button className="walk-primary" title="Dock at Meridian (E)" onClick={course('dock')}>Dock</button>}
-          {f.zone==='space' && <button className="view-toggle" onClick={()=>cycleTarget(f)}
+          {f.zone==='space' && !saturn && <button className="view-toggle" onClick={()=>cycleTarget(f)}
             title="Cycle navigation target without autopilot (N)"><kbd aria-hidden="true">N</kbd> Target</button>}
           {lunar && <button className="walk-primary" onClick={()=>orbitMoon(f)}>Orbit</button>}
+          {saturn && <button className="walk-primary" onClick={course(wide?'rings':'saturn')}>
+            {wide?'Ring pass':'Wide view'}</button>}
           {f.paused && pause}
         </> : <>
           {!locked && <button className="walk-primary" onClick={()=>takeOver(f)}>Take over</button>}
@@ -211,6 +248,7 @@ export default function FlightControls({flight:f,enabled,onExit}) {
           {!docked && !canDock(f) && <button onClick={course('station')} title="Set course for Meridian Station">Station</button>}
           {!lunar && <button onClick={course('moon')} title="Set course for the Moon">Moon</button>}
           {lunar && !surface && <button onClick={course('land')}>Land on Moon</button>}
+          {!saturn && <button onClick={course('saturn')} title="Time-lapse flight to Saturn’s rings">Saturn</button>}
           {!pad && <button onClick={()=>returnToPad(f)}>{f.zone==='home'?'Return & land':'Home'}</button>}
         </div>}
         {transfer && <button aria-label="Flight speed" onClick={()=>{f.rate=f.rate===4?1:f.rate*2;refresh();}}>{f.rate}×</button>}

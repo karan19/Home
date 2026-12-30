@@ -40,7 +40,7 @@ function Downlight({ position, color, intensity, shadows = false, distance = 4.1
       <circleGeometry args={[.065, 24]} />
       <meshStandardMaterial color="#eae6dc" emissive={color} emissiveIntensity={intensity ? 1.45 : 0} />
     </mesh>
-    {intensity > 0 && <>
+    {(intensity > 0 || !shadows) && <>
       <primitive object={target} position-y={-1} />
       <spotLight target={target} position-y={-.025} color={color} intensity={intensity}
         angle={1.16} penumbra={.87} distance={distance} decay={2}
@@ -50,12 +50,12 @@ function Downlight({ position, color, intensity, shadows = false, distance = 4.1
   </group>;
 }
 
-function LandingLight({ name, position, target, distance }) {
+function LandingLight({ name, position, target, distance, active }) {
   const aim = useMemo(() => new Object3D(), []);
   return <group name={name} userData={{ skipExport: true }}>
     <primitive object={aim} position={target} />
     <spotLight position={position} target={aim} color="#ffd19a"
-      intensity={.75} angle={1.25} penumbra={1} distance={distance} decay={2} />
+      intensity={active?.75:0} angle={1.25} penumbra={1} distance={distance} decay={2} />
   </group>;
 }
 
@@ -71,17 +71,19 @@ export default function InteriorLights({ active = false, shadows = true }) {
     {/* The stair openings need a longer throw to reach the lower steps. */}
     <Downlight position={[STAIRCASE.x, 5.7, 1.4]} color="#ffdaab" intensity={active ? 15 : 0} distance={7} />
     <Downlight position={[LOFT.stairX, loftCeiling, 1.4]} color="#ffdaab" intensity={active ? 15 : 0} distance={7} />
-    {active && STAIR_RAIL.lights.map(({ position, rotation, length }) =>
+    {/* Leave the shadow-free street lights mounted at zero intensity by
+        day. Three keys every lit shader by the number of each lamp type. */}
+    {(active || !shadows) && STAIR_RAIL.lights.map(({ position, rotation, length }) =>
       <group key={position[0]} position={position} rotation={rotation} userData={{ skipExport: true }}>
-        <rectAreaLight position-z={-.026} width={.025} height={length} color="#ffd19a" intensity={38} />
+        <rectAreaLight position-z={-.026} width={.025} height={length} color="#ffd19a" intensity={active?38:0} />
       </group>
     )}
-    {active && <>
-      <LandingLight name="Landing_Light" {...STAIR_RAIL.landingLight} />
-      <LandingLight name="Loft_Landing_Light" {...STAIR_RAIL.loftLandingLight} />
+    {(active || !shadows) && <>
+      <LandingLight active={active} name="Landing_Light" {...STAIR_RAIL.landingLight} />
+      <LandingLight active={active} name="Loft_Landing_Light" {...STAIR_RAIL.loftLandingLight} />
     </>}
     {/* A narrow light on the inside of the front post washes the back of the loft steps. */}
-    {active && <rectAreaLight position={[LOFT.west + .16, 4.05, 3.58]} rotation-y={-.27}
-      width={.065} height={1.8} color="#ffdaac" intensity={43} userData={{ skipExport: true }} />}
+    {(active || !shadows) && <rectAreaLight position={[LOFT.west + .16, 4.05, 3.58]} rotation-y={-.27}
+      width={.065} height={1.8} color="#ffdaac" intensity={active?43:0} userData={{ skipExport: true }} />}
   </group>;
 }

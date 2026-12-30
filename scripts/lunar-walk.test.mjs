@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
-import { lunarGeometry } from '../src/street/lunarGeometry.js';
+import { lunarGeometry } from './lunar-fixture.mjs';
 import { initMoonWalk, lunarRadiusAt, moveMoonWalk } from '../src/street/lunarWalk.js';
 import { landingSite, moon, moonRadius, moonRotation, siteRotation } from '../src/street/spaceMap.js';
 
@@ -24,13 +24,18 @@ test('astronaut starts alongside the parked shuttle on the level landing circle'
   assert.ok(Number.isFinite(walk.frame.determinant()));
 });
 
-test('the hull, wings and landing lights block steps and allow a slide along the free axis',()=>{
+test('the boarding ladder, hull, wings and landing lights block steps and allow a slide along the free axis',()=>{
   const w=initMoonWalk({});
   moveMoonWalk(w,5,0,geometry);
-  assert.ok(w.x< -1.88 && w.x> -2.06);
+  assert.ok(w.x< -2.48 && w.x> -2.58);
+  assert.ok(w.canBoard);
   const x=w.x;
   moveMoonWalk(w,1,1,geometry);
   assert.ok(w.x< -1.88 && w.x>=x && w.z>4);
+  const nose=initMoonWalk({});
+  moveMoonWalk(nose,0,1.45,geometry);
+  moveMoonWalk(nose,5,0,geometry);
+  assert.ok(nose.x< -1.88 && nose.x> -2.06);
   const wing=initMoonWalk({});
   moveMoonWalk(wing,0,-12,geometry);
   assert.ok(wing.z>1.2 && wing.z<1.38);

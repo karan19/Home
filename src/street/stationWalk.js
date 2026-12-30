@@ -1,5 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
-import { deckEye, deckRotation, dock, station } from './spaceMap.js';
+import { airlockX, bridgeBounds, deckEye, deckRotation, dock, ladderCameraHit, portHeight, station } from './spaceMap.js';
 
 // The axial concourse fits inside the stationary pressure hull. Coordinates
 // increase toward the observation lift, opposite the exterior's local Z.
@@ -15,17 +15,23 @@ const lounge=new Matrix4().makeRotationFromQuaternion(deckRotation).setPosition(
 const areas={berth,concourse,lounge};
 const tau=2*Math.PI;
 
-// Box bounds enclose both engine bells, leading edges, nose and tail fins.
-// The same volumes keep the walking camera on the pilot's side of the ship.
-const ship=[
-  [-1.55,.9,-4.67,1.55,3.15,3.25],[-1.17,.96,3.25,1.17,2.55,4.2],
-  [-.94,1.11,4.2,.94,2.15,5.55],[-2.71,.96,-5.47,2.71,2.52,1.55],
-  [-1.92,1.32,1.55,1.92,1.88,2.21],
-  [-3.2,1.32,-4.13,3.2,1.88,.92],[-4.55,1.32,-4,4.55,1.88,.06],
-  ...[-1,1].map(s=>[s*2.54-.59,1.9,-4.8,s*2.54+.59,3.88,-1.48]),
+// Slice the lifting body along its swept leading edge. The cut-out
+// next to the forward hatch leaves the stair and gangway unobstructed.
+export const ship=[
+  [-1.58,.93,-4.8,1.58,3.17,2.2],[-1.69,.95,2.2,1.69,3,2.66],
+  [-1.53,.95,2.66,1.53,2.81,3.14],
+  [-1.36,.97,3.14,1.36,2.56,3.9],[-1.09,1.04,3.9,1.09,2.25,4.48],
+  [-.96,1.08,4.48,.96,2.17,5.55],[-2.88,.94,-5.47,2.88,2.68,.77],
+  [-2.68,.97,.77,2.68,2.49,1.57],[-1.97,1.16,1.57,1.97,2.44,2.2],
+  [-3.27,1.1,-5.15,3.27,2.35,.41],[-3.81,1.13,-4.97,3.81,2.12,-.4],
+  [-4.59,1.19,-4.87,4.59,2.09,-1.23],
+  ...[-1,1].map(s=>[s*3.1-.64,1.88,-4.88,s*3.1+.64,3.06,-1.54]),
 ];
 export const shipHit=(x,y,z,r,lift=0)=>ship.some(([x0,y0,z0,x1,y1,z1])=>
   (y==null || y+lift>=y0-r && y<=y1+r) && x>=x0-r && x<=x1+r && z>=z0-r && z<=z1+r);
+
+// Steps below the Kestrel's starboard hatch and the sill at the outer door.
+export const stepsHit=(x,z,r)=>x> -2.44-r && x< -1.01+r && z>2.37-r && z<3.97+r;
 
 // The four open aisles between the banquettes lead all the way to the
 // window sill. Place the lamps on their actual table radii, clear of the aisles.
@@ -39,9 +45,9 @@ for (let i=0;i<8;i++) {
 
 function canStand(area,x,z) {
   if (area==='berth') {
-    // Two chamfers at the outboard corners, then the lights and terminal.
-    return Math.abs(x)<=7 && z>=-7.52 && Math.abs(x)-z<=13.32 && z<=10.1 &&
-      !shipHit(x,null,z,.36);
+    const {left,right,near,far}=bridgeBounds;
+    return x>=left+.6 && x<=right-.6 && z>=near+.44 && z<=far-.55 &&
+      !shipHit(x,null,z,.36) && !stepsHit(x,z,.36);
   }
   if (area==='concourse') {
     // Leave clearance for the life-support pack at projecting sills and handles.
@@ -59,13 +65,14 @@ function canStand(area,x,z) {
 // Re-engage the boots only over walkable deck, never on a wing or railing.
 export function berthAction(x,z) {
   if (!canStand('berth',x,z)) return null;
-  if (Math.abs(x)<4 && z>8.45) return 'concourse';
-  return shipHit(x,null,z,2.15) ? 'board' : 'berth';
+  if (Math.abs(x-airlockX)<1.55 && z>8.45) return 'concourse';
+  return x>=airlockX-.77 && z<4.78 ? 'board' : 'berth';
 }
 
 function update(w) {
   const {x,z,area}=w;
-  const height=area==='lounge' ? -1.639 : .006;
+  const sill=area==='berth' && Math.abs(x-airlockX)<.87 ? Math.max(0,Math.min(.2,(z-9.91)*1.38)) : 0;
+  const height=area==='lounge' ? -1.639 : .006+sill;
   w.frame.makeTranslation(x,height,z).premultiply(areas[area]);
   w.action=null;
   if (area==='berth') {
@@ -79,8 +86,8 @@ function update(w) {
 export function initStationWalk(w,area,from) {
   w.frame ??= new Matrix4();
   const returning=area==='berth' ? from==='concourse' : area==='concourse' && from==='lounge';
-  const yaw=returning ? Math.PI : area==='berth' ? .45 : 0;
-  const x=area==='berth' ? -3.6 : 0;
+  const yaw=returning ? Math.PI : 0;
+  const x=area==='berth' ? airlockX : 0;
   const z=area==='berth' ? (returning ? 7.6 : 3.2) : area==='concourse' ? (returning ? 7 : -7) : 0;
   Object.assign(w,{area,x,z,yaw,heading:yaw});
   update(w);
@@ -192,8 +199,9 @@ export function moveStationFloat(w,dx,dy,dz) {
 function cameraHit(area,x,y,z,lift) {
   if (y<.15) return true;
   // Cover the full vertical sweep while jumping beside the tail fins.
-  if (area==='hull') return shipHit(x,y,z,.12,lift);
-  if (area==='berth') return z>10.27 || shipHit(x,y,z,.12);
+  if (area==='hull') return shipHit(x,y,z,.12,lift) || ladderCameraHit(x,y,z,.12,lift);
+  if (area==='berth') return z>10.27 || shipHit(x,y,z,.12) ||
+    (z>5.35 && Math.hypot(x,y-portHeight)<1.77) || (stepsHit(x,z,.12) && y<1.19);
   return y+lift>ceiling(area,x,z,.12)-.12 || y<obstacleTop(area,x,z,.12)+.12;
 }
 

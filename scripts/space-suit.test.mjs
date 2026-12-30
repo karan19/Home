@@ -1,10 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { stat } from 'node:fs/promises';
 import { Group, Vector3 } from 'three';
 import { load } from './street-test-rig.mjs';
 import { createWalker, stride } from '../src/street/walker.js';
 import { createPlanetPose } from '../src/street/planetMotion.js';
 import { equipSuit } from '../src/street/spaceSuit.js';
+
+test('the light flight rig preserves all joints, bind matrices and boot contacts for the entire gait',async()=>{
+  const [body,flight,clip]=await Promise.all(['resident','flight-rig','walk'].map(load));
+  const file=new URL('../public/models/lofi-resident-v4/flight-rig.glb',import.meta.url);
+  assert.ok((await stat(file)).size<150*1024);
+  const rigs=[body,flight].map(model=>createWalker(model.scene,clip.animations[0]));
+  const [original,compact]=rigs.map(r=>r.scene.getObjectByProperty('isSkinnedMesh',true).skeleton);
+  assert.equal(compact.bones.length,24);
+  assert.deepEqual(compact.boneInverses,original.boneInverses);
+  const remove=equipSuit(rigs[1],{eva:true});
+  assert.equal(rigs[1].scene.getObjectByName('Kestrel visor').skeleton,compact);
+  for(let n=0;n<=36;n++) {
+    for(const r of rigs) r.pose({distance:stride*n/36,t:n/36,speed:n?1.6:0,glance:.3});
+    assert.equal(rigs[0].scene.position.y,rigs[1].scene.position.y);
+    for(const [i,b] of original.bones.entries()) {
+      assert.equal(compact.bones[i].name,b.name);
+      assert.deepEqual(compact.bones[i].matrixWorld.elements,b.matrixWorld.elements);
+    }
+  }
+  remove();
+  for(const r of rigs) r.dispose();
+});
 
 test('the pressure suit follows the walking rig on a tilted surface and leaves the resident intact',async()=>{
   const [body,clip]=await Promise.all([load('resident'),load('walk')]);

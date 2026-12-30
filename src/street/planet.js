@@ -29,13 +29,16 @@ export function roadFrame(x,z=midZ,height=0) {
 
 // Small hills only beyond the occupied plots. Keep the road, the four
 // addresses, the shoreline and the polar caps on the sphere itself.
-export function landscapePoint(x,z,sample,relief,out) {
+export function landscapeHeight(x,z,relief) {
   const d=Math.abs(z-midZ), s=longitude(x);
   const quarter=lapLength/4;
   const fromLot=Math.abs(x-Math.round(x/quarter)*quarter);
-  const rise=relief*MathUtils.smoothstep(d,9,22)*MathUtils.smoothstep(fromLot,13,27)
+  return relief*MathUtils.smoothstep(d,9,22)*MathUtils.smoothstep(fromLot,13,27)
     *(1-MathUtils.smoothstep(d,21,29))*Math.sin(8*Math.PI*s/lapLength+z*.17)*Math.cos(14*Math.PI*s/lapLength-z*.3);
-  const f=sample(x,z,rise);
+}
+
+export function landscapePoint(x,z,sample,relief,out) {
+  const f=sample(x,z,landscapeHeight(x,z,relief));
   return out.set(f.x,f.y,f.z);
 }
 
@@ -62,4 +65,11 @@ export function coastAt(x,side) {
   const a = 2*Math.PI*((x-midX)/lapLength+.5);
   return 36 + 3.6*Math.cos(3*a+side*.7) + 2.9*Math.sin(5*a-.8)
     + .47*Math.sin(8*a+side) + .21*Math.cos(14*a-.8);
+}
+
+// Signed meridian distance to the nearer shore. Positive on the sea
+// side, negative on dry land. The two coasts have different contours.
+export function coastDistance(x,z) {
+  const d=z-midZ;
+  return Math.abs(d)-coastAt(x,d<0 ? -1 : 1);
 }

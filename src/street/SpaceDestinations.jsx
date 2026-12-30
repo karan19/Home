@@ -1,53 +1,55 @@
 import React, { useRef } from 'react';
-import { MathUtils } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { deckEye, deckRotation, distanceToHome, landingSite, moon, moonRadius, moonRotation,
   siteRotation, station } from './spaceMap';
+import OrbitalEarth from './OrbitalEarth';
+import { apparentRadius } from './missionScale.js';
 import LunarBody from './LunarBody';
 import ObservationDeck from './ObservationDeck';
 import OrbitalStation from './OrbitalStation';
 import SpaceTraveler from './SpaceTraveler';
+import AssetBoundary from '../components/AssetBoundary';
 import StationConcourse from './StationConcourse';
-import { Parts, Pool } from './Parts';
-
-function beacons({box,glow}) {
-  for (let i=0;i<12;i++) {
-    const angle=(i+.5)*Math.PI/6;
-    const x=5.8*Math.sin(angle), z=5.8*Math.cos(angle);
-    box(x,.095,z,.19,.24,.19,'#555660');
-    glow(x,.245,z,.16,.07,.16,i%3===0?'#ffab49':'#aaeaff');
-  }
-}
+import LandingLights from './LandingLights';
+const Saturn=React.lazy(()=>import('./Saturn.jsx'));
 
 // These are actual scene objects under the same transform as the launchpad.
 // Keep them out of the Seattle sky while the player is close to the street.
-export default function SpaceDestinations({flight,walk}) {
-  const group=useRef(), shadow=useRef();
-  useFrame(()=>{
+export default function SpaceDestinations({flight,walk,saturn,solar}) {
+  const group=useRef(), disk=useRef(), lights=useRef();
+  const point=useRef(new Vector3());
+  useFrame(({invalidate},dt)=>{
     const height=distanceToHome(flight);
+    flight.homeHeight=height;
+    const target=flight.trueScale?1:0;
+    const scale=MathUtils.damp(flight.referenceScale??target,target,8,dt);
+    flight.referenceScale=Math.abs(scale-target)<.0005?target:scale;
+    if(flight.referenceScale!==target) invalidate();
+    const range=point.current.setFromMatrixPosition(flight.frame).distanceTo(moon);
+    const apparent=apparentRadius('moon',range,flight.referenceScale);
+    solar.glass.moonSphere.value.w=apparent;
+    disk.current.scale.setScalar(apparent/moonRadius);
+    lights.current.visible=range<158;
     flight.visibility=MathUtils.smoothstep(height,48,68);
     group.current.visible=flight.visibility>0;
-    if (!group.current.visible) return;
-    const e=flight.frame.elements;
-    const distance=Math.hypot(e[12]-landingSite.x,e[13]-landingSite.y,e[14]-landingSite.z);
-    shadow.current.visible=distance<6;
-    shadow.current.material.opacity=.79*(1-MathUtils.smoothstep(distance,0,6));
   },-.8);
   return <group ref={group}>
-    <group position={moon} quaternion={moonRotation}>
-      <LunarBody flight={flight} radius={moonRadius} walk={walk?.area==='moon' ? walk : null}/>
+    {saturn && <AssetBoundary id="Saturn"><Saturn flight={flight} system={saturn} solar={solar}/></AssetBoundary>}
+    <OrbitalEarth flight={flight} solar={solar}/>
+    <group ref={disk} position={moon} quaternion={moonRotation}>
+      <LunarBody flight={flight} solar={solar} radius={moonRadius} walk={walk?.area==='moon' ? walk : null}/>
     </group>
-    <group position={landingSite} quaternion={siteRotation}>
-      <Parts build={beacons} night/>
-      <Pool ref={shadow} x={0} z={0} width={10.4} depth={11.3} color="#0c0e19" opacity={0}/>
+    <group ref={lights} position={landingSite} quaternion={siteRotation}>
+      <LandingLights solar={solar}/>
     </group>
     <group position={station} rotation-y={Math.PI} visible={walk?.area!=='concourse'}>
-      <OrbitalStation flight={flight}/>
+      <OrbitalStation flight={flight} solar={solar}/>
     </group>
     <group position={deckEye} quaternion={deckRotation}>
       <group position-y={-1.65}><ObservationDeck/></group>
     </group>
-    {walk?.area==='concourse' && <StationConcourse/>}
-    {walk && <React.Suspense fallback={null}><SpaceTraveler walk={walk}/></React.Suspense>}
+    {walk?.area==='concourse' && <StationConcourse solar={solar}/>}
+    {walk && <AssetBoundary id="astronaut"><SpaceTraveler walk={walk} solar={solar}/></AssetBoundary>}
   </group>;
 }

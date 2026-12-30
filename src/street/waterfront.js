@@ -1,53 +1,70 @@
 import { MathUtils } from 'three';
-import { addresses } from './addresses.js';
-import { coastAt, lapLength, midZ } from './planet.js';
 import { road } from './plan.js';
+import { coastalFloor } from './coastalWalk.js';
+import { pathStart, pathHeight, mainland, marina, nearestX, shore, ports } from './piers.js';
 import { leaveSkyView, walkingRadius, walkView } from './streetScale.js';
 import { beachFloor, islandFloors } from './beachPlan.js';
-import { island, islandRadius, stretch } from './islandLayout.js';
+import { island, islandRadius, launchIsland, launchRadius, onLaunchLand, stretch } from './islandLayout.js';
+import { launchFloor } from './launchShore.js';
 import { launchAccess, nearShuttle, pad } from './shuttleFlight.js';
+import { blocked, solid } from './walkBounds.js';
 
 const {clamp} = MathUtils;
-export const pathStart=road.far+2.5;
-export const nearestX=(x,viewer)=>x+lapLength*Math.round((viewer-x)/lapLength);
-const shore=x=>midZ+coastAt(x,1);
-// Each mooring is measured from its own pier. Leave a straight run long
-// enough for the outboard to clear the roof before the helm turns.
-export const marina={id:'marina',name:'Marina',x:addresses.home,z:shore(addresses.home),
-  berthX:-5.55,berthZ:3.6,launch:8};
-const cafe={id:'cafe',name:'Café pier',x:addresses.cafe,z:shore(addresses.cafe),
-  berthX:2.8,berthZ:5.6,launch:6};
-export { island };
-export const mainland=[marina,cafe];
-export const ports=[marina,island,cafe];
-const out=port=>port===island ? -1 : 1;
+export { island, launchIsland, pathStart, pathHeight, mainland, marina, nearestX, shore, ports };
+const out=port=>Math.sign(port.berthZ);
+const headingOut=port=>out(port)<0 ? Math.PI : 0;
 const berthZ=port=>port.z+port.berthZ;
-const berth=(port,x)=>({x:nearestX(port.x+port.berthX,x),z:berthZ(port),heading:port===island ? Math.PI : 0});
+const berth=(port,x)=>({x:nearestX(port.x+port.berthX,x),z:berthZ(port),heading:headingOut(port)});
 const distanceTo=(run,port)=>Math.hypot(run.distance-nearestX(port.x+port.berthX,run.distance),run.z-berthZ(port));
+const onPort=(port,x,z)=>{
+  const reach=port===island ? islandRadius*stretch : port===launchIsland ? launchRadius+1 : port===marina && x<nearestX(port.x,x)?9.3:4;
+  return z>=port.z+(out(port)<0 ? -18 : -4) && Math.abs(x-nearestX(port.x,x))<=reach;
+};
 
 export function createBoat(port=marina) {
   return {...berth(port,port.x), speed:0, moored:port, aboard:false, slip:null, route:null,edge:false};
 }
 
-// The walkway rises gently from the sidewalk to the pier's timber deck.
-export const pathHeight=z=>.38*MathUtils.smoothstep(z,pathStart,pathStart+9);
-export function walkingHeight(x,z,previous) {
-  if (z<=pathStart-.32) return 0;
+// The covered slip has a U-shaped pontoon. The walk behind the transom
+// joins both side decks, leaving the locker, posts and front wall solid.
+const boathouse=[
+  solid(-8.49,2.9,.493,2.12,.77),solid(-8.85,2.9,.21,7.8,3),
+  solid(-5.55,-.9,6.8,.27,3),
+  ...[-1,1].flatMap(s=>[
+    solid(-5.55+s*2.63,6.7,1.47,.19,3),
+    ...[1.42,3.6,5.8].map(z=>solid(-5.55+s*1.8,z,.29,.25,.34)),
+  ]),
+];
+function onPontoon(x,z) {
+  if (x< -8.65 || x>=-1.22 || z<-.48 || z>6.55) return false;
+  if (z>.2 && Math.abs(x+5.55)<2.1) return false;
+  return !blocked(boathouse,x,0,z,x< -5.55?.22:.36);
+}
+
+function waterfrontFloor(x,z,previous) {
+  if (z<=pathStart) return z>=road.near-2.5?0:null;
   if (Math.hypot(x-nearestX(pad.x,x),z-pad.z)<=pad.radius) return launchAccess(x,z) ? pad.y : null;
+  const lx=x-nearestX(launchIsland.x,x),lz=z-launchIsland.z;
+  if (Math.abs(lx)<14 && Math.abs(lz)<18 && onLaunchLand(lx,lz)) return launchFloor(lx,lz);
   for (const port of mainland) {
     const dx=x-nearestX(port.x,x), dz=z-port.z;
     if (Math.abs(dx)<=1.22 && dz<=7.65) return pathHeight(z);
-    if (port===marina && dx>=-3.25 && dx<0 && dz>=1.4 && dz<=5.8) return .38;
+    if (port===marina && onPontoon(dx,dz)) return .38;
   }
   return beachFloor(x-nearestX(island.x,x),z-island.z,previous);
 }
 
-export const onFootpath=(x,z)=>walkingHeight(x,z)!=null;
+// A path is only one kind of walkable surface. Include the terrain,
+// garden, buildings and actual room heights in the movement query.
+export const onFootpath=(x,z)=>waterfrontFloor(x,z)!=null;
+export function walkingHeight(x,z,previous,layout) {
+  return (z>pathStart ? waterfrontFloor(x,z,previous) : null) ?? coastalFloor(x,z,previous,layout);
+}
 
 export function deckHeight(x,z,elevation) {
-  // Both the beach and the pad are on the same rigid island tangent.
-  const port=z>island.z-19 ? island : mainland.find(p=>Math.abs(x-nearestX(p.x,x))<islandRadius);
-  if (!port || (port!==island && z<port.z-4)) return pathHeight(z);
+  // Each pier and its island lie on their own rigid tangent plane.
+  const port=ports.find(p=>onPort(p,x,z));
+  if (!port) return elevation ?? pathHeight(z);
   return elevation+((z-port.z)**2+(x-nearestX(port.x,x))**2)/(2*walkingRadius);
 }
 
@@ -58,8 +75,8 @@ export function landAt(run,port=marina,visiting=false) {
   Object.assign(boat,createBoat(port),{x:x+port.berthX});
   const yaw=visiting ? -2.8 : -out(port)*Math.PI/2;
   const landing=port===marina ? (visiting ? -2.9 : -1.05) : .45;
-  Object.assign(run,walkView,{distance:x+landing,z:berthZ(port),elevation:.38,
-    yaw, pitch:visiting ? .22 : port===island ? .13 : .3, boom:visiting ? 11.8 : 5.3});
+  Object.assign(run,walkView,{distance:x+landing,z:berthZ(port),elevation:.38,swim:null,
+    yaw, pitch:visiting ? .22 : out(port)<0 ? .13 : .3, boom:visiting ? 11.8 : 5.3});
   run.keys.clear();
   run.showKeys?.(new Set());
   if (run.motion) run.motion={...run.motion,heading:Math.PI/2-yaw,speed:0};
@@ -69,18 +86,32 @@ export function landAt(run,port=marina,visiting=false) {
 
 export function nearbyPort(run) {
   const {boat}=run;
+  if (run.swim) return;
   if (boat.aboard) return ports.find(port=>distanceTo(run,port)<8.4);
   const port=boat.moored;
   if (!port) return;
   const dx=run.distance-nearestX(port.x,run.distance);
   if (port===marina) {
-    if (dx>=-3.26 && dx<=1.22 && run.z>=port.z+1 && run.z<=port.z+7.65) return port;
+    if ((dx>=-3.41 && dx<=1.22 && run.z>=port.z+1 && run.z<=port.z+7.65) ||
+        (dx< -3.41 && onPontoon(dx,run.z-port.z))) return port;
   } else if (Math.abs(run.z-berthZ(port))<=3 && Math.abs(dx)<=1.25) return port;
 }
 
+// Signed clearance in the hull frame, including at the longitude seam.
+export function hullClearance(boat,x,z) {
+  const dx=x-nearestX(boat.x,x), dz=z-boat.z;
+  const c=Math.cos(boat.heading), s=Math.sin(boat.heading);
+  const along=dx*s+dz*c;
+  const width=1.02-.48*MathUtils.smoothstep(along,1.08,2.72);
+  return Math.hypot(Math.max(0,Math.abs(c*dx-s*dz)-width),Math.max(0,Math.abs(along)-2.72));
+}
+
+export const canReboard=run=>!!run.swim && !run.swim.crossing && run.swim.depth<.22 &&
+  hullClearance(run.boat,run.distance,run.z)<1.48;
+
 export function interactBoat(run) {
   const port=nearbyPort(run);
-  if (!port) return;
+  if (!port && !canReboard(run)) return;
   leaveSkyView(run);
   const {boat}=run;
   if (boat.aboard) {
@@ -88,8 +119,9 @@ export function interactBoat(run) {
     else sailTo(run,port);
     return;
   }
-  Object.assign(boat,berth(port,run.distance),{aboard:true,slip:port,moored:null});
-  Object.assign(run,{distance:boat.x,z:boat.z,yaw:Math.PI/2-boat.heading,pitch:.39,boom:8});
+  const slip=boat.moored;
+  Object.assign(boat,{x:nearestX(boat.x,run.distance),aboard:true,slip,moored:null});
+  Object.assign(run,{distance:boat.x,z:boat.z,yaw:Math.PI/2-boat.heading,pitch:.39,boom:8,swim:null});
   run.keys.clear();
   run.showKeys?.(new Set());
   run.invalidate?.();
@@ -104,8 +136,8 @@ export function waterLabel(run) {
     return port.name+(d>1 ? ' · '+d+' m' : '');
   }
   if (nearShuttle(run)) return 'Kestrel 19 · Launch pad';
-  if (run.z>island.z-19) {
-    if (run.elevation>=islandFloors[2]) return 'Beach house · Roof terrace';
+  if (onPort(launchIsland,run.distance,run.z)) return launchIsland.name;
+  if (onPort(island,run.distance,run.z)) {
     if (run.elevation>=islandFloors[1]) return 'Beach house · Upstairs';
     if (run.elevation>=islandFloors[0]) return 'Beach house';
     return island.name;
@@ -115,19 +147,22 @@ export function waterLabel(run) {
     if (Math.abs(run.distance-nearestX(port.x,run.distance))<1.3 && run.z>pathStart-.5) {
       const remaining=Math.round(berthZ(port)-run.z);
       if (remaining>3) return port.name+' · '+remaining+' m';
-      return port===boat.moored ? port.name : 'Boat at '+boat.moored.name;
+      return port===boat.moored ? port.name : boat.moored ? 'Boat at '+boat.moored.name : 'Boat at anchor';
     }
   }
 }
 
 // Reserve a turning circle for the entire hull. The final metres into
 // each narrow berth are a straight, guided approach beside the pier.
-const seaLimit=124;
-const reefX=islandRadius*stretch+3.5, reefZ=islandRadius+3.5;
+export const seaLimit=124;
+const reefs=[
+  {port:island,rx:islandRadius*stretch+3.5,rz:islandRadius+3.5},
+  {port:launchIsland,rx:launchRadius+3.5,rz:launchRadius+3.5},
+];
 const structures=[
   [marina,-12.35,0,-4,10.15],
   ...mainland.map(p=>[p,-4.45,4.45,-4,10.85]),
-  [island,-4.45,4.45,-20.85,0],
+  ...reefs.map(({port})=>[port,-4.45,4.45,-20.85,0]),
 ];
 export function openWater(x,z) {
   if (z>seaLimit || z<shore(x)+3.25) return false;
@@ -138,11 +173,13 @@ export function openWater(x,z) {
 // over that interval. Sampling just the endpoints can miss corners.
 function clearStructures(x,z,dx,dz) {
   const middle=x+dx/2;
-  // Test the complete leg in a unit circle scaled to the new shoreline.
-  const ix=(nearestX(island.x,middle)-x)/reefX, iz=(island.z-z)/reefZ;
-  const vx=dx/reefX, vz=dz/reefZ;
-  const t=clamp((ix*vx+iz*vz)/(vx*vx+vz*vz || 1),0,1);
-  if ((ix-vx*t)**2+(iz-vz*t)**2<1) return false;
+  // Test the whole leg against each island in its own scaled unit circle.
+  for (const {port,rx,rz} of reefs) {
+    const ix=(nearestX(port.x,middle)-x)/rx, iz=(port.z-z)/rz;
+    const vx=dx/rx, vz=dz/rz;
+    const t=clamp((ix*vx+iz*vz)/(vx*vx+vz*vz || 1),0,1);
+    if ((ix-vx*t)**2+(iz-vz*t)**2<1) return false;
+  }
   for (const [port,left,right,near,far] of structures) {
     const offset=x-nearestX(port.x,middle);
     if (Math.min(offset,offset+dx)>right || Math.max(offset,offset+dx)<left) continue;
@@ -170,18 +207,24 @@ function approach(port,x) {
   return {x:p.x,z:p.z+port.launch*out(port)};
 }
 
-// Find a short line of sight route around the island or a projecting pier.
+// Find a short line of sight route around the islands and their piers.
 // Work in unrolled metres so a crossing of the lap boundary has no jump.
 function course(start,end) {
   if (clearLine(start,end)) return [end];
-  const nodes=[start,end,{x:start.x,z:64},{x:end.x,z:64}];
-  const cx=nearestX(island.x,(start.x+end.x)/2);
-  for (let i=0;i<16;i++) {
-    const a=i*Math.PI/8;
-    const x=cx+(reefX+1.5)*Math.cos(a), z=island.z+(reefZ+1.5)*Math.sin(a);
+  const nodes=[start,end];
+  function waypoint(x,z) {
     if (openWater(x,z)) nodes.push({x,z});
   }
-  for (const dx of [-5,5]) nodes.push({x:cx+dx,z:approach(island,cx).z});
+  waypoint(start.x,64);
+  waypoint(end.x,64);
+  for (const {port,rx,rz} of reefs) {
+    const cx=nearestX(port.x,(start.x+end.x)/2);
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      waypoint(cx+(rx+1.5)*Math.cos(a),port.z+(rz+1.5)*Math.sin(a));
+    }
+    for (const dx of [-5,5]) waypoint(cx+dx,approach(port,cx).z);
+  }
   const costs=nodes.map(()=>Infinity), from=[], seen=new Set();
   costs[0]=0;
   while (true) {
@@ -274,12 +317,18 @@ export function advanceBoat(run,dt) {
   if (boat.route) autopilot(run,dt);
   else {
     const {slip}=boat;
-    if (slip) boat.heading=slip===island ? Math.PI : 0;
+    if (slip) boat.heading=headingOut(slip);
     const turn=slip ? 0 : steer*dt*1.37;
     boat.heading+=turn;
     run.yaw-=turn;
     const drive=slip && steer && !throttle ? 1 : throttle;
-    const speed=drive>0 ? 9 : drive<0 ? -3.4 : 0;
+    let speed=drive>0 ? 9 : drive<0 ? -3.4 : 0;
+    // The launch pier faces a narrow channel. Slow to a turning speed
+    // before clearing the slip so the bow can swing clear of the coast.
+    if (speed>0 && Math.abs(boat.x-nearestX(launchIsland.x,boat.x))<8) {
+      const remaining=boat.z-(berthZ(launchIsland)-launchIsland.launch);
+      speed=Math.min(speed,Math.sqrt(1.25**2+2*5*Math.max(0,remaining-.2)));
+    }
     const change=dt*(speed*boat.speed<0 ? 9 : drive ? 5.5 : 4.5);
     boat.speed+=clamp(speed-boat.speed,-change,change);
     const x=boat.x+Math.sin(boat.heading)*dt*boat.speed;

@@ -1,7 +1,11 @@
+import CabinSurface from './CabinSurface';
 import React, { memo, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CanvasTexture, DoubleSide, SRGBColorSpace } from 'three';
 import { cockpitGeometry } from './cockpitGeometry.js';
+import { courseDistance, deepSpace, modelRange, lightSpeed } from './missionScale.js';
+import { outerMission } from './saturnSystem.js';
+import { lunarDistanceKm } from './spaceMap.js';
 
 const ice='#82e8ed', pale='#e2faff', amber='#ffb64a', muted='#5b939f';
 
@@ -53,9 +57,9 @@ function instruments() {
     ring(768,96,8,amber,5);
     rect(765,12,6,12,amber);
   }
-  function homing(bearing,range,target) {
+  function homing(bearing,range,target,reached) {
     label(261,48,target,32,ice);
-    label(261,111,range+' m',49);
+    label(274,111,range,Math.min(49,305/range.length));
     ctx.save();
     ctx.translate(96,93);
     ring(0,0,71,muted,4);
@@ -63,7 +67,7 @@ function instruments() {
       rect(-1,-68,3,i%6?6:13,ice);
       ctx.rotate(Math.PI/12);
     }
-    if (range<1) ring(0,0,20,ice,6);
+    if (reached) ring(0,0,20,ice,6);
     else {
       ctx.rotate(bearing);
       ctx.fillStyle=amber;
@@ -88,27 +92,35 @@ function instruments() {
     if (f.playing && now-sampled<.05) return;
     sampled=now;
     const {pitch,bank,padBearing:bearing}=f;
-    const alt=Math.round(f.altitude), velocity=(Math.round(f.speed*10)/10).toFixed(1);
-    const range=Math.round(f.padDistance);
-    const target=f.zone==='home'?'PAD 19':f.navigation==='moon'?'LUNA':f.navigation==='station'?'DOCK':'HOME';
-    const power=Math.round(f.power*100), lift=Math.round(f.lift*100);
+    const far=deepSpace(f);
+    const outer=outerMission(f);
+    const distance=far||outer?modelRange(f):0;
+    const alt=outer?distance.toFixed(0):far?distance.toFixed(2):Math.round(f.altitude);
+    const velocity=outer?(distance*lunarDistanceKm/lightSpeed/60).toFixed(1):(Math.round(f.speed*10)/10).toFixed(1);
+    const range=courseDistance(f);
+    const target=f.zone==='home'?'PAD 19':f.navigation==='moon'?'LUNA':f.navigation==='station'?'DOCK':f.navigation==='saturn'?'SATURN':'HOME';
+    const capture=!!f.dockingCue || f.mode==='docked';
+    const power=Math.round((capture ? f.probe : f.brake || f.power)*100);
+    const lift=Math.round((capture ? f.latch : f.lift)*100);
     const gear=f.gear>.98?'DOWN':f.gear<.02?'UP':'TRANSIT';
-    const next=[alt,velocity,range,target,power,lift,gear,f.phase,
+    const phase=f.dockingCue ?? f.phase;
+    const next=[f.zone,far,alt,velocity,range,target,power,lift,gear,phase,
       Math.round(pitch*80),Math.round(bank*80),Math.round(bearing*50)].join('/');
     if (next===last) return;
     last=next;
     rect(0,0,1536,192,backdrop);
-    homing(bearing,range,target);
-    engine(1255,'MAIN',power);
-    engine(1440,'LIFT',lift);
+    homing(bearing,range,target,f.padDistance<.5);
+    engine(1255,capture?'PROBE':f.brake?'RETRO':'MAIN',power);
+    engine(1440,capture?'LOCK':'LIFT',lift);
     attitude(pitch,bank);
-    label(530,36,'ALT  M',30,ice);
+    label(530,36,far||outer?'EARTH LD':f.zone==='space'?'SIM ALT M':'ALT  M',30,ice);
     label(530,108,alt,80);
-    label(1006,36,'SPD  M/S',30,ice);
+    label(1006,36,outer?'LIGHT MIN':f.zone==='space'?'SIM M/S':'SPD  M/S',30,ice);
     label(1006,108,velocity,80);
     for(const x of [408,884]) rect(x,126,244,2,'#2e515d');
-    label(530,170,f.phase.toUpperCase(),30,amber);
-    label(1006,170,'GEAR '+gear,30,gear==='TRANSIT'?amber:ice);
+    label(530,170,phase.toUpperCase(),Math.min(30,382/phase.length),amber);
+    label(1006,170,capture ? (f.latch>.99?'SEALED':f.probe>.98?'PROBE OUT':'ALIGN') : 'GEAR '+gear,
+      30,gear==='TRANSIT'?amber:ice);
     map.needsUpdate=true;
   }
   return {map,update};
@@ -121,7 +133,7 @@ export default memo(function Cockpit({flight}) {
   useFrame(({clock})=>{ if (flight?.cockpit) update(flight,clock.elapsedTime); });
   return <group name="Kestrel 19 cockpit">
     <mesh geometry={hardware}>
-      <meshBasicMaterial vertexColors side={DoubleSide} toneMapped={false}/>
+      <CabinSurface/>
     </mesh>
     <mesh geometry={displays}>
       <meshBasicMaterial map={map} side={DoubleSide} toneMapped={false}/>

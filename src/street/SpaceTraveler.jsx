@@ -11,18 +11,23 @@ import { createStationFloatPose } from './stationFloatPose';
 import { equipSuit } from './spaceSuit';
 
 const files=['resident','walk'].map(id=>'/models/lofi-resident-v4/'+id+'.glb');
+const suitedFiles=['/models/lofi-resident-v4/flight-rig.glb',files[1]];
 const up=new Vector3(0,1,0);
 
-export default function SpaceTraveler({walk}) {
-  const [model,clip]=useGLTF(files);
+export default function SpaceTraveler({walk,solar}) {
   const anchor=useRef(),floor=useRef(),actor=useRef(),pose=useRef();
   const shadow=useRef(), surface=useRef(), lunarPose=useRef(), stridePose=useRef();
   const moon=walk.area==='moon';
   const eva=walk.area==='eva';
   const exterior=moon || walk.area==='berth' || eva;
+  const [model,clip]=useGLTF(exterior ? suitedFiles : files);
   const floating=!!walk.float;
   const floatPose=useRef();
   const invalidate=useThree(s=>s.invalidate);
+  useEffect(()=>{
+    // The unsuited resident is only visible after crossing the airlock.
+    if(walk.area==='berth') useGLTF.preload(files);
+  },[walk.area]);
   useEffect(()=>{
     if (!floating || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // Only the visible floating resident needs a gentle idle animation.
@@ -34,7 +39,7 @@ export default function SpaceTraveler({walk}) {
   useLayoutEffect(()=>{
     const root=actor.current;
     const rig=createWalker(model.scene,clip.animations[0]);
-    const removeSuit=exterior ? equipSuit(rig,{eva}) : null;
+    const removeSuit=exterior ? equipSuit(rig,{eva,solar}) : null;
     root.add(rig.scene);
     pose.current=createPlanetPose(rig,floor.current,root);
     lunarPose.current=moon ? createLunarPose(rig) : null;
@@ -45,7 +50,12 @@ export default function SpaceTraveler({walk}) {
       removeSuit?.();
       rig.dispose();
     };
-  },[model,clip,exterior,moon,floating,eva]);
+  },[model,clip,exterior,moon,floating,eva,solar]);
+  useLayoutEffect(()=>{
+    walk.modelReady=true;
+    invalidate();
+    return ()=>{delete walk.modelReady;};
+  },[walk,invalidate]);
 
   // Start each airborne pose from the neutral rig so the walk clip
   // never plants a boot during a glide.
@@ -69,7 +79,7 @@ export default function SpaceTraveler({walk}) {
   },-.4);
 
   return <group name="Explorer" ref={anchor} matrixAutoUpdate={false}>
-    <group ref={surface} visible={!eva}>
+    <group ref={surface} visible={!eva && !moon}>
       <Pool ref={shadow} x={0} y={.018} z={0} width={1.35} depth={1.06} color="#090d19" opacity={.7}/>
     </group>
     <group ref={floor}>

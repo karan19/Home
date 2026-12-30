@@ -1,3 +1,4 @@
+import { modelUrl } from '../../../shared/streetModels.js';
 import React from 'react';
 import { RoundedBox } from '@react-three/drei';
 import FittedModel from '../../FittedModel';
@@ -16,7 +17,7 @@ export default function WorldCupDisplay() {
         </mesh>
       )))}
       <pointLight position={[.25,1.12,-.4]} intensity={.8} distance={2.2} color="#fff0d5" />
-      <FittedModel modelPath="/models/world-cup/worldcup.glb" targetSize={.42} floorOffset={.4575} name="World_Cup_Trophy" />
+      <FittedModel modelPath={modelUrl('world-cup/worldcup')} targetSize={.42} floorOffset={.4575} name="World_Cup_Trophy" />
     </group>
   );
 }

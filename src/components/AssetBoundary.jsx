@@ -1,6 +1,10 @@
 import React, { Suspense, useEffect } from 'react';
 import { Html } from '@react-three/drei';
 
+// Signal a newly mounted model before the next render, independently of
+// the delayed loading indicator. This avoids rescanning an unchanged scene.
+export const AssetRevision = React.createContext(null);
+
 class AssetError extends React.Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -12,6 +16,13 @@ class AssetError extends React.Component {
 }
 
 function Committed({ id, onReady, delay, children }) {
+  const revision=React.useContext(AssetRevision);
+  // Free walk and guided visits share one ready flag but mount different
+  // actors. Signal a replacement after its private materials are attached,
+  // without restarting the loading screen or scanning on every pose.
+  React.useLayoutEffect(()=>{
+    if(revision) revision.current++;
+  },[id,revision,children?.type,children?.key]);
   useEffect(() => {
     const timer = setTimeout(() => onReady(id, true), delay);
     return () => { clearTimeout(timer); onReady(id, false); };

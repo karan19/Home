@@ -1,3 +1,4 @@
+import { modelUrl } from '../shared/streetModels.js';
 import { EXTRA_WIDTH, EXTRA_DEPTH, WEST, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z } from './footprint.js';
 // Dimensions are in house metres. The return flight leaves the existing landing
 // at y=3 and arrives at the new floor at y=6 without crossing occupied rooms.
@@ -27,5 +28,5 @@ export function loftPoint(activity, dx, dy, dz) {
 }
 
 export const LOFT_OBJECTS = {
-  telescope: { modelPath: '/models/loft-telescope/telescope.glb', position: LOFT_FURNITURE.telescope, targetSize: 1.65, rotation: .85 },
+  telescope: { modelPath: modelUrl('loft-telescope/telescope'), position: LOFT_FURNITURE.telescope, targetSize: 1.65, rotation: .85 },
 };

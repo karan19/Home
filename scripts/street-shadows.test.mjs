@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Camera, DirectionalLight, Mesh, Scene, Vector3 } from 'three';
 import { WebGLShadowMap } from 'three/src/renderers/webgl/WebGLShadowMap.js';
-import { createStreetShadowCache } from '../src/street/streetShadowCache.js';
+import { createStreetShadowCache, shadowTile } from '../src/street/streetShadowCache.js';
 
 // Exercise the installed Three caster traversal and render-target ordering.
 // Only the GPU commands are replaced by a recorder.
@@ -62,6 +62,8 @@ test('walking updates the real shadow locally, restores old casters on seek and 
   run.motion = { ...run.motion, t:.02, z:10.03 };
   const walk = draw(run);
   assert.deepEqual(walk.calls, ['Resident', 'Sidewalk']);
+  assert.ok(shadowTile(shadow.camera).containsPoint(actor.position));
+  assert.ok(!shadowTile(shadow.camera).containsPoint(new Vector3(17,1,24)));
   assert.ok(walk.tile.z * walk.tile.w < shadow.map.width * shadow.map.height * .01);
   assert.deepEqual(shadow.matrix, matrix);
   actor.position.set(17, 1, 24);
@@ -71,10 +73,29 @@ test('walking updates the real shadow locally, restores old casters on seek and 
   assert.deepEqual(draw(run).calls, ['Resident', 'Office']);
   assert.equal(shadow.getFrustum().containsPoint(new Vector3(0, 1, 10)), true);
   assert.deepEqual(draw(run).calls, []);
+  assert.equal(shadowTile(shadow.camera),undefined);
   assert.equal(draw(null).tile, null);
   assert.equal(actor.castShadow && actor.visible, true);
   cache.dispose();
   assert.equal(shadow.autoUpdate, true);
+});
+
+test('first person clears the old silhouette once and restores it when the camera backs out', t => {
+  const {actor,draw}=fixture(t);
+  const run={motion:{manual:true,t:0,x:0,y:0,z:10,angle:0}};
+  assert.ok(draw(run).calls.includes('Resident'));
+  actor.visible=false;
+  run.firstPerson=true;
+  const entering=draw(run);
+  assert.ok(entering.tile && entering.calls.includes('Sidewalk'));
+  run.motion={...run.motion,t:2};
+  assert.deepEqual(draw(run).calls,[]);
+  run.firstPerson=false;
+  actor.visible=true;
+  assert.ok(draw(run).calls.includes('Resident'));
+  run.firstPerson=true;
+  run.motion={...run.motion,pilot:true,t:3};
+  assert.ok(draw(run).tile);
 });
 
 test('mail delivery and interrupted updates restore the cleared region on a static street', t => {

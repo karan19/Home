@@ -141,5 +141,29 @@ export function cockpitGeometry() {
   consolePanel(point(-.827,-.44,.635),l,0,.25);
   consolePanel(l,r,.25,.75,true);
   consolePanel(r,point(.827,-.44,.635),.75,1);
+  // A shallow, matte anti-glare hood follows the edge of the screens.
+  // The centre of the windshield stays clear all the way to contact.
+  for (const s of sides) {
+    const deck=(x,t,h=0)=>point(s*x,-.516+t*.069+h,.916+t*.167);
+    const strip=(x0,x1,t0,t1,h,tone)=>quad([
+      deck(x0,t0,h),deck(x1,t0,h),deck(x1,t1,h),deck(x0,t1,h)
+    ],tone);
+    const front=point(s*.827,-.44,.635),rear=point(s*.911,-.49,1.009);
+    const corner=point(s*.42,-.527,.906);
+    quad([point(0,-.527,.906),corner,deck(.42,0),deck(0,0)],alloy);
+    strip(0,.42,0,1,0,[shadow,shadow,'#32404b','#283943']);
+    quad([corner,front,rear,deck(.42,1)],[shadow,seal,'#32404b',alloy]);
+    quad([corner,deck(.42,0),deck(.42,1),deck(.42,1)],seal);
+    quad([deck(.42,1),rear,point(s*.917,-.64,1.005),deck(.42,1,-.22)],seal);
+    quad([deck(0,1),deck(.42,1),deck(.42,1,-.22),deck(0,1,-.22)],seal);
+    strip(.003,.414,.88,.914,.001,alloy);
+    strip(.016,.391,.192,.65,.001,seal);
+    for(let i=0;i<24;i++) {
+      const x=.022+i*.01525;
+      strip(x,x+.004,.199,.645,.002,'#3b4b56');
+    }
+    strip(.359,.391,.045,.088,.002,edge);
+    strip(.023,.077,.72,.763,.001,s===1?'#cc8945':'#92bbc0');
+  }
   return {hardware:geometry(body,'color',colors,3),displays:geometry(screens,'uv',uv,2)};
 }

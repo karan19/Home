@@ -18,7 +18,7 @@ function Bollard({ position, active }) {
       <meshStandardMaterial color="#333a34" roughness={.7} metalness={.25} />
     </mesh>
     {/* Short-range fill lights avoid additional shadow-map passes. */}
-    {active && <pointLight position={[0,.33,0]} color="#ffcf94" intensity={.48} distance={1.85} decay={2} />}
+    <pointLight position={[0,.33,0]} color="#ffcf94" intensity={active?.48:0} distance={1.85} decay={2} />
   </group>;
 }
 

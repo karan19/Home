@@ -1,13 +1,15 @@
 import {
   BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Matrix4,
-  MeshBasicMaterial, MeshStandardMaterial, SkinnedMesh, SphereGeometry,
+  CatmullRomCurve3, TubeGeometry, SkinnedMesh, SphereGeometry,
   Uint16BufferAttribute, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const shell='#f6f6ef', textile='#d9e0e2', fold='#a8b8c2', trim='#637686';
-const seal='#172938', rubber='#263947', orange='#e97124', copper='#bd773a';
-const cyan='#77f7ff', gold='#ffbf57';
+import { flightFinish } from './flightFinish.js';
+
+const shell='#f6f6ef', textile='#d9e0e2', fold='#a8b8c2', trim='#676860';
+const seal='#2c2927', rubber='#363631', orange='#af4428', copper='#bd773a';
+const cyan='#b5d6cf', gold='#ffbf57';
 const tau=2*Math.PI, origin=new Matrix4();
 const v=(x,y,z)=>new Vector3(x,y,z);
 
@@ -56,12 +58,17 @@ function tailor(skeleton,eva) {
   }
   // Profile rows are ordered from bottom to top. Edge colours represent
   // shadows between quilted folds without using more textures or lights.
-  function profile(rows,segments=14) {
+  function profile(rows,segments=22) {
     const start=position.length/3;
     rows.forEach(([y,w,d,c],row)=>{
       for(let i=0;i<segments;i++) {
         const angle=tau*i/segments;
-        vertex(w*Math.sin(angle),y,d*Math.cos(angle),c);
+        // Offset the fabric weave around each joint without moving the
+        // metal coupling rings or changing the height of the sole.
+        const cloth=rows.length>=5 && [fold,textile,shell].includes(c);
+        const gather=cloth ? .025*Math.cos(5*angle+row*.42)+.018*Math.sin(8*angle+joint) : 0;
+        const pleat=cloth ? .006*Math.sin(angle*2+row*.35)+.002*Math.cos(angle*7+joint) : 0;
+        vertex(w*(1+gather)*Math.sin(angle),y+pleat,d*(1+gather)*Math.cos(angle),c);
         if(row) {
           const a=start+(row-1)*segments+i, b=start+(row-1)*segments+(i+1)%segments;
           index.push(a,b,a+segments,b,b+segments,a+segments);
@@ -118,7 +125,32 @@ function tailor(skeleton,eva) {
     box(.13*s,1.319,.106,.03,.167,.026,trim,.008);
     box(.13*s,1.36,.124,.031,.035,.012,orange);
   }
+  // Supply and return hoses loop from the chest sockets around the
+  // waist, leaving the shoulders and elbows free to rotate.
+  function hose(points,width,tone,ribbed=false) {
+    const path=new CatmullRomCurve3(points.map(p=>v(...p)));
+    const tube=new TubeGeometry(path,64,width,8,false);
+    if(ribbed) {
+      const positions=tube.attributes.position;
+      for(let i=1;i<64;i+=2) {
+        const centre=path.getPointAt(i/64);
+        for(let j=0;j<=8;j++) {
+          const n=i*9+j, q=v().fromBufferAttribute(positions,n).lerp(centre,.17);
+          positions.setXYZ(n,q.x,q.y,q.z);
+        }
+      }
+    }
+    solid(tube,0,0,0,tone);
+  }
+  for(const s of [-1,1]) {
+    hose([[.091*s,1.16,.158],[.102*s,1.124,.198],[.173*s,1.061,.115],
+      [.207*s,1.04,-.036],[.174*s,1.078,-.21]],.017,s<0?trim:fold,true);
+    hose([[.118*s,1.31,.126],[.128*s,1.391,.095],[.129*s,1.421,-.051],
+      [.124*s,1.391,-.193]],.018,textile);
+  }
   // Rigid life-support chassis, twin flasks, cooling fins and berth number.
+  // Without the EVA thrusters the chassis rides closer to the harness.
+  if(!eva) attach('Spine',new Matrix4().makeTranslation(0,0,.026));
   box(0,1.227,-.16,.328,.45,.155,rubber,.035);
   for(const s of [-1,1]) {
     oval(.146*s,1.208,-.212,.052,.211,.068,fold);
@@ -129,18 +161,55 @@ function tailor(skeleton,eva) {
     box(.131*s,1.443,-.19,.052,.035,.075,trim,.007);
   }
   box(0,1.233,-.242,.259,.447,.123,shell,.026);
-  box(0,1.403,-.302,.192,.042,.009,seal,.004);
-  for(const s of [-1,1]) box(.063*s,1.404,-.309,.039,.015,.006,cyan);
-  box(0,1.287,-.307,.19,.147,.015,seal,.007);
-  box(0,1.229,-.316,.187,.018,.004,orange);
-  box(.044,1.3,-.316,.016,.082,.004,shell);
-  box(.055,1.333,-.316,.03,.016,.004,shell);
-  box(.044,1.267,-.316,.046,.015,.004,shell);
-  box(-.055,1.3,-.316,.015,.082,.004,shell);
-  box(-.007,1.32,-.316,.015,.042,.004,shell);
-  for(const y of [1.333,1.3,1.267]) box(-.031,y,-.316,.055,.015,.004,shell);
-  for(let i=0;i<6;i++) box(0,1.091+i*.017,-.305,.17,.009,.008,i===5?seal:trim);
-  box(0,1.051,-.302,.104,.023,.012,rubber);
+  // Layered radiators, channelled access covers and pressure fasteners.
+  box(0,1.333,-.304,.227,.179,.009,fold,.003);
+  box(0,1.334,-.311,.212,.16,.008,shell,.003);
+  box(0,1.365,-.317,.163,.056,.008,trim,.004);
+  for(let i=0;i<5;i++) box(0,1.348+i*.009,-.322,.154,.003,.004,rubber);
+  for (const s of [-1,1]) {
+    box(.116*s,1.214,-.309,.017,.345,.022,trim,.005);
+    box(.116*s,1.214,-.321,.011,.298,.011,textile);
+    for(const y of [1.094,1.247,1.379]) {
+      box(.117*s,y,-.329,.025,.032,.02,seal,.004);
+      box(.117*s,y,-.341,.019,.016,.009,fold);
+    }
+  }
+  box(-.052,1.29,-.322,.069,.038,.011,seal,.003);
+  for(let i=0;i<3;i++) box(-.074+i*.021,1.292,-.33,.012,.01,.005,i===1?orange:cyan);
+  box(.043,1.291,-.32,.071,.032,.009,orange,.004);
+  box(.043,1.292,-.326,.056,.014,.003,textile);
+  box(0,1.186,-.312,.189,.097,.013,trim,.006);
+  box(0,1.184,-.322,.18,.083,.009,textile,.004);
+  // Sewn flight identifier. Viewed from behind, positive X is left.
+  // The two painted numerals share the suit's skinned fabric draw.
+  function ink(x,y,w,h,tone=seal) {
+    const base=position.length/3;
+    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]) {
+      vertex(-.001*(x+w*u),1.184+.001*(y+h*v),-.327,tone);
+    }
+    index.push(base,base+1,base+2,base,base+2,base+3);
+  }
+  for(const s of [-1,1]) {
+    ink(64*s-12,12,24,9,orange);
+    ink(64*s-12,0,24,6,trim);
+    ink(64*s-12,-12,24,6,trim);
+  }
+  ink(-22,-26,9,54);
+  ink(-34,14,12,8);
+  ink(-30,22,8,6);
+  ink(-35,-26,13,8);
+  ink(-13,-26,9,8);
+  ink(4,2,9,26);
+  ink(13,20,19,8);
+  ink(13,-5,19,8);
+  ink(4,-26,28,8);
+  ink(32,-26,9,54);
+  for(const s of [-1,1]) for(let i=0;i<13;i++) ink(-79+i*13,35*s-1,7,1.5,fold);
+  for(let i=0;i<6;i++) box(0,1.063+i*.011,-.305,.17,.006,.008,i===5?seal:trim);
+  hose([[-.148,1.366,-.27],[-.174,1.227,-.294],[-.133,1.05,-.308],
+    [-.024,1.042,-.322],[.004,1.158,-.33]],.009,trim,true);
+  box(.069,1.055,-.31,.043,.035,.021,copper,.006);
+  box(.069,1.055,-.329,.029,.025,.019,seal,.006);
   if (eva) {
     for (const s of [-1,1]) {
       const x=.176*s;
@@ -158,6 +227,7 @@ function tailor(skeleton,eva) {
       }
     }
   }
+  attach('Spine');
   const aerialX=eva ? .145 : .113, aerialZ=eva ? -.25 : -.198;
   box(aerialX,eva ? 1.5 : 1.506,aerialZ,.012,eva ? .151 : .139,.012,seal);
   box(aerialX,1.578,aerialZ,.014,.018,.014,orange);
@@ -205,12 +275,17 @@ function tailor(skeleton,eva) {
     profile([[-shin,.058,.064,rubber],[-.303,.071,.076,fold],[-.237,.075,.081,shell],
       [-.219,.068,.077,fold],[-.2,.078,.085,textile],[-.128,.081,.089,shell],
       [-.091,.076,.08,fold],[-.059,.078,.083,textile],[-.031,.069,.072,trim]]);
-    band(-.27,.077,.082,.03,orange);
+    band(-.27,.077,.082,.018,trim);
+    for(let i=0;i<4;i++) band(-.224+i*.026,.078,.086,.011,i%2?textile:fold);
     band(-.318,.075,.078,.049,seal);
     const heel=point(name+'Foot');
     const boot=new Matrix4().makeRotationY(.23*s).setPosition(heel.x,0,heel.z);
     attach(name+'Foot',boot);
-    box(0,.092,0,.14,.144,.16,textile,.032);
+    box(0,.092,0,.14,.144,.16,fold,.032);
+    for(const h of [.064,.109]) {
+      box(0,h,.004,.147,.019,.177,trim,.007);
+      box(.071*s,h,.017,.009,.026,.047,seal,.003);
+    }
     box(0,.06,.036,.14,.073,.257,shell,.026);
     box(0,.03,.036,.144,.032,.265,rubber,.013);
     box(0,.047,.036,.141,.014,.261,trim,.006);
@@ -233,9 +308,13 @@ function tailor(skeleton,eva) {
     box(.097*s,1.731,.091,.053,.043,.066,seal,.012);
     box(.097*s,1.731,.126,.036,.024,.008,cyan);
   }
+  for(const sign of [-1,1]) {
+    hose([[.038*sign,1.482,-.107],[.066*sign,1.543,-.143],
+      [.075*sign,1.674,-.14],[.057*sign,1.763,-.089],[.045*sign,1.79,.046]],.006,fold);
+  }
   box(0,1.582,-.155,.156,.054,.018,trim,.007);
   box(0,1.582,-.166,.123,.025,.011,seal);
-  box(0,1.582,-.173,.074,.008,.004,cyan);
+  box(0,1.582,-.173,.074,.008,.004,fold);
   // Deep curved faceplate with an amber horizon, blue upper reflection
   // and narrow inset seal. The glints follow the curvature of the glass.
   function lens(w,h,r,paint) {
@@ -262,25 +341,26 @@ function tailor(skeleton,eva) {
     if(a<=0) reflection.copy(sunlit).lerp(horizon,Math.min(1,-a+.12));
     else if(a<.12) reflection.copy(sunlit).lerp(horizon,.12+.88*a/.12);
     else reflection.copy(horizon).lerp(sky,Math.min(1,Math.sqrt((a-.12)*1.6)));
-    const gleam=Math.exp(-100*((u+.5)**2+(t-.47)**2));
+    const gleam=.05*Math.exp(-100*((u+.5)**2+(t-.47)**2));
     return reflection.multiplyScalar(.94-.52*u**4).lerp(glare,gleam);
   });
   return {suit,visor:finish()};
 }
 
-export function equipSuit(rig,{eva=false}={}) {
+export function equipSuit(rig,{eva=false,solar}={}) {
   const original=[];
   rig.scene.traverse(o=>{if(o.isSkinnedMesh && o.visible) original.push(o);});
   const skeleton=original[0].skeleton;
   const {suit,visor}=tailor(skeleton,eva);
   const layers=[
-    new SkinnedMesh(suit,new MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:.08})),
-    new SkinnedMesh(visor,new MeshBasicMaterial({vertexColors:true,toneMapped:false})),
+    new SkinnedMesh(suit,flightFinish(solar,'fabric',{roughness:.79,metalness:.024})),
+    new SkinnedMesh(visor,flightFinish(solar,'visor',{roughness:.09,metalness:.58})),
   ];
   // Keep the original shoes available to the walker's live contact solver.
   for(const o of original) o.visible=false;
   for(const [i,mesh] of layers.entries()) {
     mesh.name=i?'Kestrel visor':'Kestrel pressure suit';
+    mesh.userData.sunCaster='suit';
     mesh.frustumCulled=false;
     mesh.bind(skeleton,origin);
     rig.scene.add(mesh);

@@ -7,7 +7,7 @@ import { equatorialDirection, seattleSky } from '../src/street/seattleSky.js';
 import { advanceFreeWalk, freeWalk } from '../src/street/freeWalk.js';
 import { lapLength, midX, midZ, radius, streetFrame } from '../src/street/planet.js';
 import { pavementY } from '../src/street/plan.js';
-import { island, landAt, nearbyPort, onFootpath, waterLabel } from '../src/street/waterfront.js';
+import { launchIsland, landAt, nearbyPort, onFootpath, waterLabel } from '../src/street/waterfront.js';
 import { padSite } from '../src/street/islandLayout.js';
 import { homeCenter, homeRadius } from '../src/street/spaceMap.js';
 import { createFlight, flightBase, flightCamera, flightDuration, nearShuttle, pad, sampleFlight } from '../src/street/shuttleFlight.js';
@@ -79,9 +79,9 @@ test('daylight and the lunar disc prevent selecting invisible stars',()=>{
   assert.equal(pick(),undefined);
 });
 
-test('the island pier leads to the shuttle, and the old marina spur is gone on every lap',()=>{
+test('the launch pier leads straight to the tail of the shuttle and back on every lap',()=>{
   for (const start of [0,lapLength,-lapLength]) {
-    const run=landAt(freeWalk(start),island);
+    const run=landAt(freeWalk(start),launchIsland);
     function walk(key,metres) {
       run.keys.add(key);
       for(let i=0;i<Math.round(metres/.055);i++) advanceFreeWalk(run,1/30);
@@ -90,25 +90,23 @@ test('the island pier leads to the shuttle, and the old marina spur is gone on e
     assert.ok(!nearShuttle(run));
     assert.ok(!onFootpath(start+4,38));
     assert.ok(!onFootpath(start+17,38));
-    walk('w',padSite.z-island.berthZ);
-    near(run.z,pad.z,.05);
-    walk('a',4);
+    walk('w',padSite.z-launchIsland.berthZ);
     assert.ok(nearShuttle(run));
     near(run.elevation,pad.y);
     assert.match(waterLabel(run),/Launch pad/);
-    assert.ok(run.distance-start<pad.x-4.9);
+    near(pad.z-run.z,5.93,.06);
+    near(run.distance-start,pad.x+.45);
     assert.ok(!onFootpath(start+pad.x,pad.z));
     assert.equal(createFlight(run).previous,run);
-    walk('d',run.distance-start-island.x-.45);
-    walk('s',padSite.z-island.berthZ);
-    assert.equal(nearbyPort(run),island);
+    walk('s',run.z-launchIsland.z-launchIsland.berthZ);
+    assert.equal(nearbyPort(run),launchIsland);
     assert.ok(!nearShuttle(run));
   }
 });
 
 test('grounded shuttle shares the island plane and the flight axis points away from the globe',()=>{
   const f=createFlight();
-  const islandFrame=new Matrix4().makeTranslation(0,pavementY,0).multiply(streetFrame(island.x,island.z));
+  const islandFrame=new Matrix4().makeTranslation(0,pavementY,0).multiply(streetFrame(launchIsland.x,launchIsland.z));
   const site=new Vector3(padSite.x,padSite.y,padSite.z).applyMatrix4(islandFrame);
   const base=flightBase(f,new Matrix4());
   near(site.distanceTo(new Vector3().setFromMatrixPosition(base)),0);

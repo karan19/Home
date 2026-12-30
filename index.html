@@ -33,7 +33,16 @@
         const house = ['home','view','pov','time','debug','loading-preview'].some(key => route.has(key));
         if (!route.has('studio') && !route.has('coffee') && (route.has('street') || route.has('walk') || !house)) {
             document.getElementById('root').inert = true;
-            document.getElementById('street-opening').hidden = false;
+            const cover=document.getElementById('street-opening');
+            const destination=route.get('view');
+            if (destination==='station' || destination==='moon' || destination==='saturn') {
+                const name=destination==='station'?'Meridian':destination==='saturn'?'Saturn':'The Moon';
+                cover.dataset.flight=name;
+                cover.querySelector('.street-title').firstChild.nodeValue=name;
+                cover.querySelector('[role="progressbar"]').setAttribute('aria-label',name+' loading progress');
+                cover.querySelector('[role="status"]').textContent='Preparing the flight';
+            }
+            cover.hidden=false;
         } else document.title = 'Home';
     </script>
     <script type="module" src="/src/main.jsx"></script>

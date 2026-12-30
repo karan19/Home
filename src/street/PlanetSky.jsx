@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AdditiveBlending, BackSide, BufferGeometry, Color, Float32BufferAttribute, MathUtils, Quaternion, TextureLoader, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BufferGeometry, Color, Float32BufferAttribute, MathUtils, Matrix4, Quaternion, TextureLoader, Vector2, Vector3 } from 'three';
 import { horizon } from './streetScale';
 import { midX, midZ, radius, roadFrame } from './planet';
 import { pavementY } from './plan';
 import { equatorialDirection } from './seattleSky';
 import { StarPicker } from './StarInfo';
-import { distanceToHome } from './spaceMap';
+import { flightBase, launchFrame } from './shuttleFlight';
+import { distanceToHome, orbitalSun } from './spaceMap';
+import { launchSky } from './flightFinish.js';
 
 // Use directions at infinity, so turning changes the view but taking a few
 // steps never makes nearby scenery drag the stars along with it.
@@ -48,7 +50,7 @@ const fragmentShader=`
       float r=length(vec2(gl_FragCoord.xy)/viewport-.5);
       sky=mix(mix(vec3(.023,.054,.146),vec3(.045,.144,.233),daylight),
               vec3(.0018,.0047,.016),smoothstep(.09,.71,r));
-      sky=mix(sky,vec3(.0009,.002,.008),space*.95);
+      sky=mix(sky,vec3(.00012,.00021,.00037),space);
       if (air>0.) {
         float elevation=max(0.,dot(d,localUp)+dip);
         sky=mix(sky,mix(edge,zenith,1.-exp(-3.8*elevation)),air);
@@ -104,7 +106,7 @@ const starVertex=`
     float bright=clamp((6.5-magnitude)/7.,0.,1.);
     float extinction=mix(1.,smoothstep(.0,.28,d.y),ground);
     float visible=step(moonRadius,length(d-moon))*step(sunRadius,length(d-sun));
-    gl_PointSize=(2.6+5.*bright*bright+.7*space)*density;
+    gl_PointSize=(2.6+5.*bright*bright-.36*space)*density;
     opacity=(.23+bright*1.14)*extinction*starlight*visible;
     tint=spectralColor;
   }
@@ -184,9 +186,11 @@ function skyValues(light,ground,weather) {
 }
 
 export default function PlanetSky({light,ground,run,weather,inspector,modelRef,flight}) {
-  const ref=useRef();
+  const ref=useRef(),fog=useRef();
   const inverse=useMemo(()=>new Quaternion(),[]);
   const invalidate=useThree(state=>state.invalidate);
+  const base=useMemo(()=>new Matrix4(),[]);
+  const solar=useMemo(()=>new Vector3(),[]);
   const values=useMemo(()=>skyValues(light,ground,weather),[light,ground,weather]);
   // Both compiled materials retain references to these uniform slots.
   const [uniforms]=useState(()=>({
@@ -208,15 +212,29 @@ export default function PlanetSky({light,ground,run,weather,inspector,modelRef,f
   },[uniforms,invalidate]);
   useLayoutEffect(()=>{
     for (const [key,value] of Object.entries(values)) uniforms[key].value=value;
+    launchSky.padHorizon.value=values.edge;
+    launchSky.padZenith.value=values.zenith;
   },[uniforms,values]);
   useFrame(({camera,gl})=>{
     const group=ref.current;
-    group.visible=camera.isPerspectiveCamera;
-    const frame=ground ? run?.motion : home;
+    group.visible=camera.isPerspectiveCamera && !run?.underwater;
+    if (fog.current) {
+      const above=!run.underwater;
+      fog.current.near=above?horizon*.5:1.6;
+      fog.current.far=above?horizon*1.25:15;
+      if (above) fog.current.color.copy(values.edge);
+      else fog.current.color.setRGB(.006,.111,.144).multiplyScalar(.3+.7*light.day);
+    }
+    const frame=ground ? run?.motion : flight?launchFrame:home;
     group.rotation.set(frame?.latitude ?? 0,0,frame?.angle ?? 0,'ZXY');
     uniforms.density.value=gl.getPixelRatio();
     const height=flight ? distanceToHome(flight) : 0;
     uniforms.space.value=MathUtils.smoothstep(height,3,38);
+    if(flight) {
+      solar.copy(orbitalSun).transformDirection(flightBase(flight,base))
+        .applyQuaternion(inverse.copy(group.quaternion).invert());
+      uniforms.sun.value=solar.lerp(values.sun,1.-MathUtils.smoothstep(height,16,68)).normalize();
+    } else uniforms.sun.value=values.sun;
     uniforms.moonRadius.value=values.moonRadius*(1-MathUtils.smoothstep(height,43,48));
     // The visible horizon dips and turns with the aircraft. Fade daylight
     // into the catalog sky on the climb, including the hit-test brightness.
@@ -231,7 +249,7 @@ export default function PlanetSky({light,ground,run,weather,inspector,modelRef,f
     gl.getDrawingBufferSize(uniforms.viewport.value);
   });
   return <>
-    {ground && run && <fog attach="fog" args={[values.edge,horizon*.5,horizon*1.25]}/>}
+    {ground && run && <fog ref={fog} attach="fog" args={[values.edge,horizon*.5,horizon*1.25]}/>}
     <group ref={ref} name="Seattle sky">
       <mesh renderOrder={1000} raycast={ignore} frustumCulled={false}>
         <sphereGeometry args={[1,32,16]}/>

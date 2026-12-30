@@ -4,6 +4,8 @@ import { lapLength, roadFrame, wrap } from './planet.js';
 import { walkFrame } from './streetScale.js';
 import { pavementY } from './plan.js';
 import { stepAt, stride } from './walker.js';
+import { createSwimPose } from './swimPose.js';
+import { stairPose } from './walkStairs.js';
 
 // Fit whole gait cycles to the circuit so a seek, lap or direction change
 // can always recover the same foot phase from a street coordinate.
@@ -46,7 +48,9 @@ export function advancePlanetWalk(run, delta, street=false) {
 }
 
 export function createPlanetPose(rig, floor, actor) {
+  const swim=createSwimPose(rig.scene,actor);
   const feet = ['LeftFoot','RightFoot'].map(name => rig.scene.getObjectByName(name));
+  const climb=stairPose(rig,actor,feet);
   const hands = ['LeftHand','RightHand'].map(name => rig.scene.getObjectByName(name));
   const ankle = new Vector3(), target = new Vector3(), pole = new Vector3();
   const axis = new Vector3(0,1,0), up = new Vector3();
@@ -58,7 +62,7 @@ export function createPlanetPose(rig, floor, actor) {
     const step = stepAt(m.gait);
     const d = m.gait - step * stride / 2;
     const hold = smoothstep(d,-.075,.04) * (1-smoothstep(d,.51,.63))
-      * smoothstep(m.speed,.03,.89);
+      * smoothstep(m.speed,.03,.89)*(1-(m.stairs?.weight ?? 0));
     if (!hold) return;
     const side = step % 2;
     actor.worldToLocal(feet[side].getWorldPosition(ankle));
@@ -109,7 +113,11 @@ export function createPlanetPose(rig, floor, actor) {
     floor.position.set(m.x,m.y,m.z);
     floor.rotation.set(m.latitude,0,m.angle,'ZXY');
     actor.rotation.set(m.trim ?? 0,m.heading,m.bank ?? 0,'YXZ');
-    rig.pose({ distance:m.gait, speed:m.speed, t:m.t, glance:0 });
+    rig.pose({ distance:m.gait, speed:m.speed*(1-(m.water?.weight ?? 0)), t:m.t, glance:0 });
+    if (m.water && (m.water.weight>0 || m.water.transfer!=null)) {
+      swim(m.water);
+      return;
+    }
     if (m.pilot) hands.forEach((hand,i)=>{
       const side=i ? -1 : 1;
       actor.localToWorld(target.set(side*.17,1.11,.405));
@@ -121,6 +129,7 @@ export function createPlanetPose(rig, floor, actor) {
       hand.rotateY(side*1.57);
     });
     plant(m);
+    if (m.stairs) climb(m);
     rig.scene.updateMatrixWorld(true);
     up.copy(axis).transformDirection(floor.matrixWorld);
   }

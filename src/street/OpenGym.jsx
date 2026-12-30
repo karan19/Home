@@ -1,46 +1,66 @@
-import React from 'react';
+import React, { useMemo, useEffect } from 'react';
+import { CanvasTexture, SRGBColorSpace } from 'three';
 import SimReady from '../shared/SimReady';
-import { Parts, Pool, Sign } from './Parts';
+import { Glazing, Instances, Parts, Pool, Sign } from './Parts';
 
-const ink = '#1f2a2b', steel = '#647374', chrome = '#cbd1c9', rubber = '#182123';
-const orange = '#ec622d', pine = '#276353', oak = '#c68c5a', cream = '#fff0cb';
+const ink = '#303a3c', steel = '#889697', chrome = '#dce3e1', rubber = '#242b2e';
+const orange = '#cd5431', pine = '#276353', oak = '#c68c5a', cream = '#fff0cb';
 const half = Math.PI / 2, sides = [-1, 1];
 const mats = [[2.11,'#347675',-.055], [3.53,'#ba6243',.04]];
 const benchPadY = .455, benchPadThickness = .105;
 
-function bench({ box }, x, z) {
+function bench({ box,metal,pad,rod }, x, z) {
   for (const d of sides) {
-    box(x,.085,z+d*.54,.54,.07,.12,ink);
-    box(x,.25,z+d*.54,.09,.36,.095,steel);
+    metal(x,.085,z+d*.54,.54,.07,.12,ink);
+    metal(x,.25,z+d*.54,.09,.36,.095,steel);
+    for(const sign of sides) {
+      pad(x+sign*.24,.083,z+d*.54,.086,.091,.135,rubber);
+      rod(x+sign*.05,.277,z+d*.54,.019,.015,chrome,0,0,half);
+    }
   }
   box(x,.376,z,.12,.084,1.38,ink);
-  box(x,benchPadY,z-.23,.37,benchPadThickness,.98,rubber);
-  box(x,benchPadY,z+.51,.37,benchPadThickness,.43,rubber);
+  for(const [dz,length] of [[-.23,.98],[.51,.43]]) {
+    pad(x,benchPadY,z+dz,.37,benchPadThickness,length,'#333a40');
+    pad(x,benchPadY-.012,z+dz,.372,.005,length+.002,'#697175');
+    metal(x,benchPadY-.061,z+dz,.293,.03,length-.057,ink);
+  }
 }
 
 function liftingStation(parts, x, plates) {
-  const { box, tube } = parts;
+  const { box, tube, metal, rod, pad } = parts;
   const z = -7.15;
   box(x,.044,z+.38,1.2,.026,2.32,oak);
   for (const d of sides) {
     const post = x+d*.57;
     box(post,.093,z,.115,.088,1.64,ink);
-    for (const dz of [-.61,.29]) box(post,1.18,z+dz,.081,2.21,.081,orange);
+    for (const dz of [-.61,.29]) {
+      metal(post,1.18,z+dz,.081,2.21,.081,orange);
+      metal(post,.168,z+dz,.096,.154,.096,ink);
+      for(let i=0;i<20;i++) tube(post,.35+.09*i,z+dz+.041,.012,.003,'#242c2d',0,half);
+      for(const h of [.134,.207,2.149,2.242]) rod(post+.049*d,h,z+dz,.014,.022,chrome,0,0,half);
+    }
+    pad(post,1.254,z+.396,.084,.03,.167,rubber);
+    metal(post,1.255,z+.472,.083,.125,.02,ink);
     box(post,2.25,z-.16,.093,.101,1.02,ink);
     box(post,.74,z-.12,.083,.07,1,ink);
     box(post,1.215,z+.345,.083,.093,.24,steel);
     // A plate stack and collar on each end of the bar.
     for (let i = 0; i < 3; i++) {
-      tube(x+d*(.7+i*.064),1.29,z+.38,.226-i*.013,.056,i===2 ? plates : rubber,0,0,half);
+      const cx=x+d*(.7+i*.064);
+      tube(cx,1.29,z+.38,.226-i*.013,.056,i===2 ? plates : rubber,0,0,half);
+      tube(cx+d*.027,1.29,z+.38,.191-i*.013,.006,i===2?'#141d20':ink,0,0,half);
+      rod(cx+d*.03,1.29,z+.38,.078,.012,chrome,0,0,half);
     }
-    tube(x+d*.879,1.29,z+.38,.079,.045,steel,0,0,half);
+    rod(x+d*.879,1.29,z+.38,.061,.045,steel,0,0,half);
+    rod(x+d*.33,1.29,z+.38,.022,.195,'#a4aaad',0,0,half);
+    rod(x+d*.93,1.29,z+.38,.028,.262,chrome,0,0,half);
   }
-  tube(x,1.29,z+.38,.029,2.13,chrome,0,0,half);
+  rod(x,1.29,z+.38,.018,2.13,chrome,0,0,half);
   tube(x,2.25,z+.29,.035,1.15,ink,0,0,half);
   bench(parts,x,z+.77);
 }
 
-function weights({ box, tube }) {
+function weights({ box, tube, rod, metal, pad }) {
   const x = -3.72;
   for (const d of sides) {
     box(x+d*1.63,.082,-3.36,.1,.08,.75,ink);
@@ -48,32 +68,82 @@ function weights({ box, tube }) {
   }
   for (let row = 0; row < 3; row++) {
     const y = .31+row*.31, z = -3.22-row*.11;
-    box(x,y,z,3.44,.064,.29,ink);
+    metal(x,y,z,3.44,.064,.29,ink);
+    metal(x,y-.008,z+.149,3.44,.056,.017,steel);
+    pad(x,y+.023,z+.141,3.34,.024,.027,rubber);
     for (let i = 0; i < 8; i++) {
       if (row === 2 && (i === 3 || i === 4)) continue; // Working pair in gymActivity.
       const cx = x+(i-3.5)*.407, r = .108-row*.014;
-      tube(cx,y+r+.03,z,.021,.31,chrome,0,0,half);
+      rod(cx,y+r+.03,z,.018,.31,chrome,0,0,half);
       for (const d of sides) {
         tube(cx+d*.12,y+r+.03,z,r,.114,rubber,0,0,half);
-        tube(cx+d*.18,y+r+.03,z,.04,.012,orange,0,0,half);
+        tube(cx+d*.178,y+r+.03,z,r*.84,.005,'#414b4c',0,0,half);
+        tube(cx+d*.182,y+r+.03,z,.04,.012,orange,0,0,half);
+        rod(cx+d*.19,y+r+.03,z,.014,.007,chrome,0,0,half);
       }
     }
   }
 }
 
-function treadmill({ box, glow }, x) {
-  const z = -6.48;
-  box(x,.123,z,.96,.204,2.14,ink);
-  box(x,.231,z,.678,.025,1.99,'#424b4e');
-  box(x,.288,z-.84,.94,.17,.44,steel);
-  for (const d of sides) {
-    box(x+d*.423,.23,z,.046,.014,2.02,orange);
-    box(x+d*.417,.78,z-.64,.077,1.16,.102,ink,0,.16);
-    box(x+d*.417,1.07,z-.207,.064,.078,.804,ink,0,.11);
+const tracks=[1.78,3.08,4.38],consolePitch=-.52;
+
+// Recessed LCDs share a single unlit texture and instanced plane.
+function Consoles() {
+  const display=useMemo(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=640;canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#101f27';ctx.fillRect(0,0,640,256);
+    ctx.fillStyle='#92acb4';
+    ctx.font='600 21px system-ui';
+    for(const [i,title] of ['KM/H','TIME','KM'].entries()) ctx.fillText(title,32+203*i,43);
+    ctx.fillStyle='#e7f7ef';ctx.font='56px monospace';
+    for(const [i,value] of ['0.0','00:00','0.00'].entries()) ctx.fillText(value,28+203*i,113);
+    for(let i=0;i<54;i++) {
+      ctx.fillStyle=i<6?'#ec9068':'#84bfb2';
+      ctx.fillRect(27+i*11,219,7,-(12+42*Math.sin(i*.135)**2));
+    }
+    const texture=new CanvasTexture(canvas);
+    texture.colorSpace=SRGBColorSpace;
+    texture.anisotropy=4;
+    return texture;
+  },[]);
+  useEffect(()=>()=>display.dispose(),[display]);
+  const items=useMemo(()=>tracks.map(x=>[x,1.416,-6.963,.45,.18,1,'#ffffff',0,consolePitch]),[]);
+  return <Instances items={items} luminous material={<meshBasicMaterial map={display} toneMapped={false}/>}>
+    <planeGeometry/>
+  </Instances>;
+}
+
+function treadmill({ box, metal, pad, rod, tube }, x) {
+  const z=-6.48;
+  metal(x,.134,z,.95,.158,2.09,ink);
+  pad(x,.219,z,.684,.046,2.019,'#43494a');
+  pad(x,.273,z-.84,.94,.205,.449,steel);
+  // Belt texture, hood vents and recessed rollers.
+  for(let i=0;i<42;i++) box(x,.242,z-.612+.038*i,.67,.0016,.003,'#343939');
+  rod(x,.158,z+1.01,.082,.78,steel,0,0,half);
+  for(let i=-7;i<=7;i++) box(x+i*.033,.375,z-.889,.012,.003,.159,ink);
+  for(const d of sides) {
+    const edge=x+d*.413;
+    metal(edge,.209,z,.139,.078,2.094,steel);
+    pad(edge,.25,z,.095,.009,1.92,rubber);
+    box(edge+d*.04,.255,z,.011,.003,1.88,orange);
+    for(const dz of [-.81,.81]) pad(edge,.071,z+dz,.116,.086,.15,rubber);
+    metal(edge,.756,z-.617,.076,1.179,.108,ink,0,.219);
+    metal(edge,.762,z-.56,.052,1.163,.037,steel,0,.219);
+    rod(edge,1.087,z-.215,.037,.781,steel,0,half+.112);
+    tube(edge,1.062,z+.035,.041,.345,rubber,0,half+.112);
+    rod(edge,1.083,z-.142,.042,.071,chrome,0,half+.112);
+    // Recessed bottle pockets and incline keys.
+    pad(x+d*.351,1.245,z-.392,.17,.067,.195,ink);
+    tube(x+d*.351,1.281,z-.391,.065,.014,'#1a2528');
+    for(let i=0;i<3;i++) pad(x+d*(.155+i*.047),1.241,z-.379,.032,.021,.034,i===0?orange:steel);
   }
-  box(x,1.355,z-.55,.98,.37,.142,ink,0,-.32);
-  glow(x,1.378,z-.465,.43,.188,.018,'#92dae0',0,-.32);
-  glow(x,1.238,z-.429,.143,.039,.027,orange,0,-.32);
+  metal(x,1.224,z-.436,.873,.105,.28,ink);
+  pad(x,1.376,z-.543,.628,.293,.111,'#21292a',0,consolePitch);
+  pad(x,1.409,z-.496,.505,.224,.023,'#536366',0,consolePitch);
+  tube(x,1.292,z-.365,.043,.03,'#b14835',0,.28);
 }
 
 function planter({ tube, leaf }, x, z) {
@@ -87,7 +157,7 @@ function planter({ tube, leaf }, x, z) {
 }
 
 function gym(parts) {
-  const { box, glow, tube, leaf } = parts;
+  const { box, glow, tube, ball, pad, rod } = parts;
   // Local +Z leads onto the sidewalk. Keep both sides and the front open.
   box(0,-.16,-4.53,12.78,.32,9.04,ink);
   box(0,-.076,-4.53,12.8,.028,9.06,orange);
@@ -119,9 +189,12 @@ function gym(parts) {
   for (const d of sides) {
     box(d*4.395,.23,-8.954,4,.46,.191,steel);
     for (let i = 0; i < 4; i++) box(d*(3.39+i*.977),1.6,-8.954,.072,2.77,.097,ink);
+    box(d*4.395,.455,-8.846,4.02,.046,.286,'#938d83');
+    box(d*4.395,2.29,-8.935,4.02,.049,.105,ink);
+    box(d*6.317,1.475,-8.932,.126,2.96,.166,ink);
     box(d*4.395,2.836,-8.87,4,.203,.24,ink);
     glow(d*4.395,2.727,-8.779,3.84,.049,.094,cream);
-    planter(parts,d*1.58,-8.136);
+    planter(parts,d*.965,-8.45);
     planter(parts,d*5.95,-.54);
   }
   box(0,3.013,-8.873,12.8,.162,.34,ink);
@@ -131,16 +204,26 @@ function gym(parts) {
   liftingStation(parts,-2.52,'#407eb8');
   weights(parts);
   for (const x of [-4.66,-2.78]) bench(parts,x,-1.64);
-  for (const x of [1.78,3.08,4.38]) treadmill(parts,x);
+  for (const x of tracks) treadmill(parts,x);
   // Stretching mats, foam rollers and balance balls.
   for (const [x,c] of mats) {
-    box(x,.05,-2.31,.81,.04,2.04,c);
+    pad(x,.05,-2.31,.81,.04,2.04,c);
     tube(x,.127,-3.28,.083,.81,c,0,0,half);
+    for(const d of sides) {
+      box(x+d*.361,.0704,-2.31,.008,.001,1.842,'#d9cbb5');
+      tube(x+d*.406,.127,-3.28,.052,.003,rubber,0,0,half);
+    }
   }
   for (const d of sides) {
-    leaf(5.19,.405,-2.88+d*.405,.379,.379,.379,d===1 ? '#7d9fa7' : '#c56b47');
+    const shade=d===1?'#829fa6':'#bd6948', az=-2.88+d*.405;
+    ball(5.19,.405,az,.379,shade);
+    for(let j=-9;j<=9;j++) {
+      const dy=.036*j;
+      tube(5.19,.405+dy,az,.38*Math.sqrt(1-(dy/.379)**2),.004,d===1?'#638489':'#994a36');
+    }
     tube(5.21+d*.16,.366,-1.47,.125,.67,ink);
     tube(5.21+d*.16,.708,-1.47,.097,.017,orange);
+    rod(5.21+d*.16,.718,-1.47,.063,.009,ink);
   }
 }
 
@@ -148,6 +231,8 @@ export default function OpenGym({ night }) {
   // The 3 cm floor finish meets the entrance at local y=0.
   return <group name="Gym 19" position-y={-.03}>
     <Parts build={gym} night={night}/>
+    <Consoles/>
+    <Glazing items={sides.map(d=>[d*4.395,1.617,-8.959,3.91,2.34,1,'#8faeb5'])}/>
     {/* Set the lockers beside the treadmills so there’s room to step off each belt. */}
     <group position={[5.65,.03,-8.36]}>
       <SimReady id="lockers" position={[0,0,0]} size={[1.08,2.1,.7]}/>
@@ -159,7 +244,7 @@ export default function OpenGym({ night }) {
       size={[.1,.26,.08]} yaw={-.22}/>
     {mats.map(([x,,yaw]) => <SimReady key={x} id="towel" position={[x,.07,-1.55]}
       size={[.409,.017,.209]} yaw={yaw}/>)}
-    <Sign text="GYM 19" position={[0,2.39,-8.721]} width={4.26} height={1.16} face="bold italic 139px Arial"/>
+    <Sign text="←  STRENGTH      /      CARDIO  →" position={[0,2.39,-8.721]} width={4.24} height={.5} face="bold 78px Arial"/>
     <Sign text="GYM 19" position={[0,2.17,-9.052]} width={4.26} height={1.16} face="bold italic 139px Arial" yaw={Math.PI}/>
     {night && [-3.7,3.7].map(x => <Pool key={x} x={x} z={-6.53} y={.062}
       width={5.17} depth={5.05} color="#ffcd8b" opacity={.32}/>)}

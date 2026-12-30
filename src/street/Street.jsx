@@ -5,49 +5,55 @@ import { useHouseDesign } from '../hooks/useHouseDesign';
 import { usePageVisible } from '../hooks/usePageVisible';
 import { HOUSE_PALETTES, HousePaletteContext } from '../context/HousePalette';
 import { PlacementContext } from '../components/Placement';
+import { AssetRevision } from '../components/AssetBoundary';
 import { TableReplayContext } from '../components/loft/TableReplayContext';
 import TableControls from '../components/ui/TableControls';
 import GoalPOV from '../components/stadium/GoalPOV';
 import CameraBar from '../components/ui/CameraBar';
 import SceneMetrics from '../components/SceneMetrics';
-import AdaptiveQuality from '../components/AdaptiveQuality';
+import { approachingHome, surfaceVisibility } from './earthDetail.js';
+import StreetResolution from './StreetResolution';
+import StreetReflections from './StreetReflections';
 import CoordinateExplorer from '../components/CoordinateExplorer';
-import PostProcessing from '../components/PostProcessing';
 import HomeCamera from './HomeCamera';
 import StreetAtmosphere from './StreetAtmosphere';
 import StreetControls from './StreetControls';
 import useStreetControls from './useStreetControls';
 import useStreetAudio from './useStreetAudio';
 import { CameraControls, CameraControlsImpl, Line } from '@react-three/drei';
-import Block from './Block';
 import PlanetCamera from './PlanetCamera';
-import PlanetWalk from './PlanetWalk.jsx';
 import { freeWalk } from './freeWalk';
+import { startSwim } from './swimming.js';
 import Waterfront from './Waterfront.jsx';
-import { island, landAt } from './waterfront';
+import { housePosition, houseScale, islandFloors } from './beachPlan';
+import { island, launchIsland, landAt } from './waterfront';
 import { useWalkKeys, WalkPad } from './FreeWalkControls';
 import PlanetSky from './PlanetSky';
 import { StarInfo } from './StarInfo';
-import { createFlight } from './shuttleFlight';
+import { createFlight, flightScene } from './shuttleFlight';
 import { arrive, observe } from './spaceFlight';
 import { returnToShuttle, stepOutside } from './spaceWalk';
 import FlightControls from './FlightControls';
+import MissionMap from './MissionMap';
+import { retainSurfaces } from '../shared/surfaceLibrary.js';
 import { skyView } from './seattleSky';
 import PlanetTransition from './PlanetTransition';
 import { lapLength } from './planet';
 import { addresses, streetRoute } from './addresses';
 import { streetArc } from './streetScale';
-import Buildings from './Buildings';
 import { buildingLots, tripMatrix } from './buildingLots';
-import WalkToWork from './WalkToWork';
-import AssetBoundary from '../components/AssetBoundary';
 import { activities, streetTrips as trips } from './activities';
 import { streetMaterials } from './localLights';
+import { openFronts, shopfronts } from './shopfronts.js';
+import { joinWalk, nearEntrance } from './entryWalk.js';
 import StreetDetail from './StreetDetail';
 import StreetShadows from './StreetShadows';
 import { scenes } from '../shared/scenes';
 import { places, pavementY, roomCenter, routeLength } from './plan';
 import './street.css';
+
+const EarthPlaces=React.lazy(()=>import('./EarthPlaces.jsx'));
+const PostProcessing=React.lazy(()=>import('../components/PostProcessing.jsx'));
 
 const makeTrip = (destination, paused = false) => ({ destination, elapsed: paused ? 1 : 0, paused, rate: 1 });
 
@@ -208,23 +214,54 @@ function Route({ points }) {
   </>;
 }
 
-function Light({ street, place, light, shadowSize, modelRef, ready, paletteId, offsets, showRoof, journey, atHome }) {
+function EarthDetail({flight,modelRef,ready,loadGround,requestGround,revision}) {
+  const [layers]=useState(surfaceVisibility);
+  const far=useRef(false), requested=useRef(false), scanned=useRef(-1);
+  useLayoutEffect(()=>{
+    far.current=false;
+    return ()=>layers.restore();
+  },[flight,layers,ready,loadGround]);
+  useFrame(()=>{
+    if(!loadGround && !requested.current && approachingHome(flight)) {
+      requested.current=true;
+      React.startTransition(()=>requestGround(true));
+    }
+    const distant=!!flight?.orbitOnly;
+    if(!modelRef.current || (far.current===distant && scanned.current===revision.current)) return;
+    scanned.current=revision.current;
+    far.current=distant;
+    if(distant) layers.mute(modelRef.current);
+    else layers.restore();
+  },-.65);
+  return null;
+}
+
+function Light({ street, place, light, shadowSize, modelRef, ready, paletteId, offsets, showRoof, cutaway, journey, atHome, loadGround, flight, revision }) {
+  const invalidate=useThree(s=>s.invalidate);
+  useEffect(()=>retainSurfaces(invalidate),[invalidate]);
   const target=useRef(), sun=useRef();
-  const [surfaces] = useState(streetMaterials);
+  const gl=useThree(s=>s.gl);
+  const [surfaces] = useState(()=>streetMaterials(Math.min(8,gl.capabilities.getMaxAnisotropy())));
+  const scanned=useRef(-1);
   // Suspense can attach a furnished room before the other models finish.
   // Install its local light shader before the renderer compiles the surface.
   useFrame(() => {
-    if (!ready && modelRef.current) surfaces.update(modelRef.current);
+    if (scanned.current===revision.current || !modelRef.current) return;
+    surfaces.update(modelRef.current);
+    scanned.current=revision.current;
   });
   useLayoutEffect(() => {
-    if (modelRef.current) surfaces.update(modelRef.current);
-  }, [surfaces, modelRef, ready, light.night, light.mail, light.newspaper, paletteId, street]);
+    if (!modelRef.current) return;
+    surfaces.update(modelRef.current);
+    scanned.current=revision.current;
+  }, [surfaces, modelRef, ready, loadGround, revision, light.night, light.mail, light.newspaper, paletteId, street]);
   useLayoutEffect(() => () => surfaces.dispose(), [surfaces]);
   useLayoutEffect(()=>{sun.current.target=target.current;},[shadowSize]);
   return <>
+    <StreetReflections day={light.day}/>
     <StreetShadows street={street} place={place} sun={sun} modelRef={modelRef} ready={ready} light={light}
-      showRoof={showRoof} offsets={offsets} journey={journey} atHome={atHome}/>
-    <hemisphereLight color={light.sky} groundColor={light.night?'#98aad2':'#f5e5d7'} intensity={light.ambient}/>
+      showRoof={showRoof} cutaway={cutaway} offsets={offsets} journey={journey} atHome={atHome} flight={flight}/>
+    <hemisphereLight color={light.sky} groundColor={light.night?'#98aad2':'#f5e5d7'} intensity={light.ambient*(.97-.16*light.day)}/>
     {/* A cool, shadowless bounce on the underside. Its direction keeps it
         off the upstairs floors and the level street. */}
     <directionalLight color="#bbdcff" position={[.14,-1,-.2]} intensity={.38+.59*light.day}/>
@@ -238,7 +275,7 @@ function Light({ street, place, light, shadowSize, modelRef, ready, paletteId, o
 
 // useFrame runs before Three draws. Cross the next display boundary so a
 // slow shader compilation can't uncover an incomplete canvas.
-function FirstStreetFrame({opening, onReveal}) {
+function FirstStreetFrame({opening, onReveal, orbit}) {
   const invalidate = useThree(state=>state.invalidate);
   const frame = useRef(null);
   useLayoutEffect(()=>{
@@ -249,6 +286,12 @@ function FirstStreetFrame({opening, onReveal}) {
     };
   },[invalidate]);
   useFrame(()=>{
+    if(orbit) {
+      const total=2+(orbit.lunarExpected||1)+(orbit.walk?1:0)+(orbit.saturn?1:0);
+      const completed=(orbit.earthAssets||0)+(orbit.lunarAssets||0)+(orbit.walk?.modelReady?1:0)+(orbit.saturn?.loaded?1:0);
+      opening.update(Math.round(10+80*completed/total));
+      if(!orbit.lunarExpected || completed<total || (orbit.zone==='moon' && !orbit.lunarGround)) return;
+    }
     frame.current ??= requestAnimationFrame(()=>opening.complete(onReveal));
   });
   return null;
@@ -264,17 +307,48 @@ export default function Street({opening}) {
   const visible=usePageVisible();
   const { edits,setEdits,offsets,paletteId,setPaletteId }=useHouseDesign();
   const controls=useStreetControls();
-  const { settings,update,light,quality,modelRef,onReady,ready,lowerAutoQuality,setMetrics }=controls;
+  const { settings,update,light,quality,modelRef,onReady,ready,lowerAutoQuality,metrics,setMetrics }=controls;
   const [revealed,setRevealed] = useState(()=>!opening || opening.closed);
   useEffect(()=>{ opening?.update(controls.loadingPercent); },[opening,controls.loadingPercent]);
   const { night }=light;
   const orbit=useRef();
   const inspector=useRef();
+  const [storefront]=useState(()=>{
+    const params=new URLSearchParams(location.search), id=params.get('view');
+    return params.has('outside') && !params.has('walk') && (id==='home' || Object.hasOwn(shopfronts,id)) ? id : null;
+  });
   const [loop,setLoop]=useState(()=>{
     const params=new URLSearchParams(location.search);
     const id=params.get('sky');
-    if (params.get('view')==='island' && !params.has('walk') && !params.has('debug')) {
-      return landAt(freeWalk(),island);
+    // A street-level view from the far end of each marked crossing.
+    if(storefront) {
+      if (storefront==='home') return Object.assign(freeWalk(0,1,'home'),{yaw:-Math.PI/2,pitch:.19});
+      const opposite=storefront==='cafe';
+      return Object.assign(freeWalk(addresses[storefront],1,storefront),{
+        storefront,z:opposite?18.84:9.15,yaw:(opposite?-1:1)*Math.PI/2,pitch:0,
+      });
+    }
+    if(params.get('view')==='swim' && !params.has('walk')) {
+      return startSwim(landAt(freeWalk(),island),params.has('dive'));
+    }
+    if(params.get('view')==='beach' && !params.has('walk')) {
+      const run=landAt(freeWalk(),island);
+      const room=params.get('room');
+      // Room links start at reachable eye positions on the same walkable
+      // plan as the stairs. The terrace faces the sea, the scope faces the marina.
+      const views={
+        suite:[.19,3.13,.927,.294,1], terrace:[.18,-.09,-Math.PI/2,.158,1],
+        scope:[.105,1.738,-2.409,.31,1], living:[-.18,.54,1.102,.308,0],
+      };
+      const inside=Object.hasOwn(views,room);
+      const [x,z,yaw,pitch,floor]=inside?views[room]:[0,-6.35,Math.PI/2,.17,0];
+      return Object.assign(run,{distance:island.x+housePosition[0]+x*houseScale,
+        z:island.z+housePosition[2]+z*houseScale,elevation:inside?islandFloors[floor]:.38,
+        pitch,boom:inside?.19:5.19,yaw});
+    }
+    const port=[island,launchIsland].find(p=>p.id===params.get('view'));
+    if (port && !params.has('walk') && !params.has('debug')) {
+      return landAt(freeWalk(),port);
     }
     if (params.has('walk') || params.has('debug') || params.has('view')) return null;
     if (!['sun','moon','polaris'].includes(id) || light[id].altitude<0) return null;
@@ -284,13 +358,21 @@ export default function Street({opening}) {
   const [shot,setShot]=useState(()=>{
     const params=new URLSearchParams(location.search);
     const id=params.get('view');
-    if (id==='gym') return {id};
+    if (storefront) return {id:'planet'};
+    if (['home','gym','office','cafe'].includes(id)) return {id};
     if (params.has('walk') || params.has('debug') || id==='street') return {id:'street'};
     if (id==='shuttle') return {id:'planet',flight:createFlight(null,params.has('cockpit'))};
+    if (id==='saturn') {
+      const flight=createFlight(null,params.has('cockpit'));
+      flight.epoch=light.instant;
+      arrive(flight,params.has('rings')?'rings':'saturn');
+      return {id:'planet',flight};
+    }
     if (id==='station'||id==='moon') {
       const flight=createFlight(null,params.has('cockpit'));
       const explore=params.has('explore');
-      arrive(flight,id==='station'?'dock':explore?'land':'moon');
+      const approach=params.has('approach') && !explore && !params.has('deck');
+      arrive(flight,id==='station' ? (approach?'station':'dock') : explore?'land':'moon');
       if (id==='station' && params.has('deck')) observe(flight,params.get('deck')==='moon'?'moon':'home');
       if (explore) stepOutside(flight,params.get('explore'));
       return {id:'planet',flight};
@@ -299,10 +381,17 @@ export default function Street({opening}) {
   });
   const globe=shot.id==='planet';
   const flight=shot.flight;
+  const [orbitalStart]=useState(()=>!!flight && flight.zone!=='home');
+  const [loadGround,setLoadGround]=useState(!orbitalStart);
+  const revision=useRef(0);
+  const inOrbit=!!flight && orbitalStart;
+  const usable=ready || inOrbit;
+  const canvasRatio=useRef(Math.min(window.devicePixelRatio||1,quality.dpr));
+  useLayoutEffect(()=>{if(flight) flight.epoch=light.instant;},[flight,light.instant]);
   useLayoutEffect(()=>{
     if (!flight) return;
-    flight.onWalkChange=()=>setShot(current=>current.flight===flight ? {...current} : current);
-    return ()=>{delete flight.onWalkChange;};
+    flight.onSceneChange=()=>setShot(current=>current.flight===flight ? {...current} : current);
+    return ()=>{delete flight.onSceneChange;};
   },[flight]);
   const place=shot.destination ?? shot.id;
   // A direct preview link plays once. The normal map waits for the button.
@@ -320,6 +409,7 @@ export default function Street({opening}) {
   const [follow, setFollow] = useState(true);
   const walking = stage !== null || !!loop;
   const manual=loop?.manual;
+  const entry=journey.current?.entry;
   const audio=useStreetAudio(settings,update,night,visible && !pov,walking && !arrived && playback==='playing',loop,flight?.walk);
   useLayoutEffect(()=>{
     if (!flight) return;
@@ -328,9 +418,13 @@ export default function Street({opening}) {
     return ()=>{delete flight.onFootstep;delete flight.onGesture;};
   },[flight,audio.step,audio.onGesture]);
   const tracking = walking && follow;
+  const cutaway=openFronts(settings.showFronts,place,walking && !loop ? destination : null);
   const streetScale=!globe || tracking;
   const atHome = !walking && shot.id==='home';
-  const continuous = atHome || (walking && playback === 'playing');
+  // Free walk sleeps between inputs. A still frame can be seconds old
+  // when the next pan starts, even while the play button is active.
+  const playingActivity = walking && !manual && playback === 'playing';
+  const continuous = atHome || playingActivity;
   const resetView = ()=>manual || flight ? orbit.current?.reset() : setShot({id:globe?'planet':walking?'street':place});
   const focusMarker = ()=>{
     if (loop) { setLoop(null); journey.current=null; }
@@ -342,6 +436,8 @@ export default function Street({opening}) {
   const beginLoop = run => {
     journey.current=run;
     setLoop(run);
+    setStage(null);
+    setDestination(null);
     setPanel(null);
     setShot({id:'planet'});
     setPlayback('playing');
@@ -367,13 +463,21 @@ export default function Street({opening}) {
   };
   const walkFreely = ()=>{
     const run=freeWalk(loop?.distance ?? addresses[place] ?? 0,loop?.direction,place);
-    if (!loop && (place==='gym' || place==='office')) run.z=18.82;
+    if (!loop && Object.hasOwn(addresses,place)) {
+      const south=place==='gym' || place==='office';
+      if (south) run.z=18.82;
+      run.yaw=south?Math.PI/2:-Math.PI/2;
+      run.pitch=.19;
+    }
     return beginLoop(run);
   };
-  useWalkKeys(journey,ready && revealed && visible && !panel && !table && !pov && !flight &&
-    (globe || (!walking && place==='street')),walkFreely,audio.onGesture,visitShuttle);
-  const start = id => {
+  const start = (id,arrival=null) => {
     journey.current = makeTrip(id);
+    if(arrival) {
+      journey.current.entry=arrival;
+      journey.current.elapsed=arrival.time;
+      setLoop(null);
+    }
     setDestination(id);
     setArrived(false);
     setShot({id:'street'});
@@ -383,6 +487,13 @@ export default function Street({opening}) {
     setPlayback('loading');
     setRate(1);
   };
+  const visit = id => {
+    if(!loop || nearEntrance(loop)!==id) return;
+    loop.keys.clear();
+    start(id,joinWalk(trips[id],loop));
+  };
+  useWalkKeys(journey,ready && revealed && visible && !panel && !table && !pov && !flight &&
+    (globe || (!walking && (place==='street' || Object.hasOwn(addresses,place)))),walkFreely,audio.onGesture,visitShuttle,visit);
   const updateStage = (label, finished, atStation) => {
     setStage(label);
     setArrived(atStation);
@@ -417,6 +528,7 @@ export default function Street({opening}) {
       if (inspector.current?.dismiss()) return;
       if(table) { setShot({id:'home'}); return; }
       if(panel) setPanel(null);
+      else if(entry) beginLoop(entry.walk);
       else if(flight?.walk) returnToShuttle(flight);
       else if(flight?.observing) observe(flight,null);
       else if(flight) leaveFlight();
@@ -424,17 +536,17 @@ export default function Street({opening}) {
     };
     window.addEventListener('keydown',escape);
     return ()=>window.removeEventListener('keydown',escape);
-  },[panel,table,pov,globe,loop,flight]);
+  },[panel,table,pov,globe,loop,flight,entry]);
   return <>
   <main className={'street-scene'+(night?' after-dark':'')+(globe?' planet-mode':'')}
     onPointerDownCapture={audio.onGesture} onClickCapture={event=>{
       audio.onGesture(event);
       // Keep Space available to climb after a pointer click on zoom/reset.
       // Tab-focused buttons keep their normal keyboard activation.
-      if (flight && event.detail>0) event.target.closest('button')?.blur();
+      if ((flight || manual) && event.detail>0) event.target.closest('button')?.blur();
     }} onKeyDownCapture={audio.onGesture}>
     <Canvas orthographic frameloop={!visible || pov?'never':atHome?'always':'demand'}
-      shadows dpr={[1,quality.dpr]} onCreated={({raycaster})=>raycaster.layers.set(1)}
+      shadows dpr={canvasRatio.current} onCreated={({raycaster})=>raycaster.layers.set(1)}
       style={{pointerEvents:tracking && !loop?'none':'auto', touchAction:'none'}}
       camera={{position:[-30,45,67],near:.1,far:240,zoom:14}}>
       <HousePaletteContext.Provider value={HOUSE_PALETTES[paletteId]}>
@@ -443,25 +555,28 @@ export default function Street({opening}) {
             {globe ? <PlanetCamera light={light} night={night} perspective={settings.planetPerspective} shot={shot} run={loop} follow={follow} controls={orbit}/> :
               atHome ? <HomeCamera shot={shot} pan={pan} modelRef={modelRef}/> :
               !tracking && <Rig shot={shot} pan={pan} modelRef={modelRef} tripId={walking ? destination : null}/>}
-            <group name="Street 19" ref={modelRef}>
-              <Block street={streetScale} night={night} daylight={light.day} onReady={onReady}/>
-              <Waterfront street={streetScale} run={loop} night={night} flight={flight} walk={flight?.walk}/>
-              <Buildings loop={loop} street={streetScale} night={night} onReady={onReady} showRoof={settings.showRoof}
-                mail={ready && light.mail} newspaper={ready && light.newspaper}/>
-              <AssetBoundary id="the walk to work" onReady={onReady}>
-                {loop ? <PlanetWalk run={loop} ready={ready} revealed={revealed} night={night} onStep={audio.step}/> :
-                <WalkToWork street={streetScale} journey={journey} onStage={updateStage} onStep={audio.step}
-                  night={night} follow={follow} walking={walking} ready={ready} revealed={revealed}/>}
-              </AssetBoundary>
+            {/* Let Suspense commit every model behind the opening screen.
+                This avoids compiling a fresh set of shaders on each light-count change. */}
+            <AssetRevision.Provider value={revision}>
+            <group name="Street 19" ref={modelRef} visible={usable || revealed}>
+              <Waterfront street={streetScale} run={loop} night={night} {...flightScene(flight)}
+                loadGround={loadGround} onReady={onReady}/>
+              {loadGround && <React.Suspense fallback={null}>
+                <EarthPlaces street={streetScale} loop={loop} night={night} daylight={light.day} ready={ready}
+                  onReady={onReady} showRoof={settings.showRoof} cutaway={cutaway} mail={light.mail} newspaper={light.newspaper}
+                  journey={journey} onStage={updateStage} onStep={audio.step} follow={follow} walking={walking} revealed={revealed}/>
+              </React.Suspense>}
             </group>
+            </AssetRevision.Provider>
           </TableReplayContext.Provider>
         </PlacementContext.Provider>
       </HousePaletteContext.Provider>
-      <Light place={place} street={streetScale} light={light} shadowSize={quality.shadowSize} modelRef={modelRef} ready={ready}
-        paletteId={paletteId} offsets={offsets} showRoof={settings.showRoof} journey={journey} atHome={atHome}/>
+      <EarthDetail flight={flight} modelRef={modelRef} ready={ready} loadGround={loadGround} requestGround={setLoadGround} revision={revision}/>
+      <Light place={place} street={streetScale} light={light} shadowSize={quality.shadowSize} modelRef={modelRef} ready={ready} flight={flight} loadGround={loadGround} revision={revision}
+        paletteId={paletteId} offsets={offsets} showRoof={settings.showRoof} cutaway={cutaway} journey={journey} atHome={atHome}/>
       <PlanetTransition globe={globe} active={!flight && !walking && (globe || place==='street')}/>
-      <StreetDetail loop={loop} modelRef={modelRef} ready={ready}/>
-      {ready && !revealed && <FirstStreetFrame opening={opening} onReveal={setRevealed}/>}
+      <StreetDetail loop={loop} modelRef={modelRef} ready={ready} flight={flight}/>
+      {usable && !revealed && <FirstStreetFrame orbit={inOrbit?flight:null} opening={opening} onReveal={setRevealed}/>}
       {!walking && !atHome && !flight && <Destinations select={select} current={shot.id}/>}
       {!walking && routing && <Route points={route}/>}
       {settings.showGrid && <gridHelper args={[36,36,0x385648,0x9ca294]} position={[8.5,pavementY+.04,13]}/>}
@@ -469,15 +584,23 @@ export default function Street({opening}) {
       <PlanetSky light={light} ground={streetScale} run={tracking ? loop : null} flight={flight} weather={settings.weather}
         inspector={inspector} modelRef={modelRef}/>
       <StreetAtmosphere loop={loop} street={streetScale} weather={settings.weather} night={night}/>
-      {open && ready && visible && <SceneMetrics key={[night,shot.id,tracking,playback,quality.shadowSize].join('/')}
-        continuous={continuous} onSample={setMetrics}/>}
-      {/* Allow normal display jitter around 60 Hz. An idle or weather-only
-          demand canvas intentionally runs at a much lower rate. */}
-      {settings.performanceMode==='Auto' && ready && visible && continuous &&
-        <AdaptiveQuality minimumFps={57} onDecline={lowerAutoQuality}/>}
-      <PostProcessing bloomEnabled={quality.bloom && settings.bloom} bloomIntensity={settings.bloomIntensity}
-        ssaoEnabled={quality.ssao && settings.ssao} ssaoIntensity={settings.ssaoIntensity}/>
+      {(open || settings.showStats) && usable && visible && revealed && <SceneMetrics key={[night,shot.id,tracking,playback,quality.shadowSize].join('/')}
+        count={settings.showStats?45:120} continuous={continuous} onSample={setMetrics}/>}
+      <StreetResolution mode={settings.performanceMode} quality={quality} flight={flight} loop={loop}
+        walking={walking && !flight} playing={playingActivity}
+        canvasRatio={canvasRatio} active={usable && visible && revealed} onDecline={lowerAutoQuality}/>
+      {((quality.bloom && settings.bloom) || (quality.ssao && settings.ssao)) &&
+        <React.Suspense fallback={null}>
+          <PostProcessing bloomEnabled={quality.bloom && settings.bloom} bloomIntensity={settings.bloomIntensity}
+            ssaoEnabled={quality.ssao && settings.ssao} ssaoIntensity={settings.ssaoIntensity}/>
+        </React.Suspense>}
     </Canvas>
+    {orbitalStart && revealed && !ready && !inOrbit && <div className="ground-progress" role="status">
+      Preparing the neighborhood · {controls.loadingPercent}%
+    </div>}
+    {settings.showStats && !table && <output className="street-stats">
+      {metrics ? <>{metrics.fps} FPS · {metrics.frameMs} ms · {metrics.calls} draws · {Math.round(metrics.triangles/1000)}k tris · DPR {metrics.dpr}</> : 'Sampling frames…'}
+    </output>}
     {!table && <>
     {!open && (globe || atHome) && <StarInfo inspector={inspector}/>}
     <header className={loop || flight?'loop-heading':undefined}>
@@ -489,6 +612,11 @@ export default function Street({opening}) {
       loop ? <p ref={element=>{loop.readout=element;}}>{'0 / '+Math.round(lapLength)+' m'}</p> :
       <p aria-live="polite">{globe ? 'Little planet' : stage ?? (place==='street'?'Neighborhood':places[place].label)}</p>}
       {flight && <p className="walk-next" ref={el=>{flight.telemetry=el;}}/>}
+      {inOrbit && revealed && !ready && loadGround && <div className="ground-status">
+        Preparing the neighborhood
+        <progress aria-label="Neighborhood loaded" value={controls.loadingPercent} max={100}/>
+      </div>}
+      {flight && !open && <MissionMap flight={flight}/>}
       {manual && <p className="walk-next" ref={element=>{loop.nextStop=element;}}/>}
       {manual && <p className="sky-bearing" ref={element=>{loop.bearing=element;}}/>}
     </header>
@@ -521,8 +649,8 @@ export default function Street({opening}) {
         <CameraBar mode={mode} onMode={setMode} edits={edits} onChange={setEdits} onReset={resetView}
           arranging={panel==='arrange'} onArrange={show=>setPanel(show?'arrange':null)}/>
       </div>}
-      {flight ? <FlightControls flight={flight} onExit={leaveFlight} enabled={ready && visible && revealed && !panel}/> :
-      manual ? <WalkPad run={loop} onExit={()=>select(loop.returnTo)} onShuttle={visitShuttle}/> : loop ?
+      {flight ? <FlightControls flight={flight} onExit={leaveFlight} enabled={usable && visible && revealed && !panel}/> :
+      manual ? <WalkPad run={loop} onExit={()=>select(loop.returnTo)} onShuttle={visitShuttle} onVisit={visit}/> : loop ?
       <section className="street-playback planet-playback" aria-label="Walk around the planet">
         <button className="walk-primary" onClick={()=>{
           loop.paused=!loop.paused;
@@ -551,11 +679,11 @@ export default function Street({opening}) {
       : walking ?
       <section className="street-playback" aria-label={activities[destination].label}>
         {playback === 'loading' ? <span>Preparing the walk…</span> : <>
-          <button className="walk-primary" onClick={() => seek(playback === 'ended' ? 0 : journey.current.elapsed, playback === 'playing')}>
+          <button className="walk-primary" onClick={() => seek(playback === 'ended' ? entry?.time ?? 0 : journey.current.elapsed, playback === 'playing')}>
             <Icon id={playback === 'playing' ? 'pause' : playback === 'ended' ? 'reset' : 'play'}/>
             {playback === 'playing' ? 'Pause' : playback === 'ended' ? 'Replay' : 'Resume'}
           </button>
-          <input type="range" min="0" max={trip.duration} step="any" defaultValue="0"
+          <input type="range" min={entry?.time ?? 0} max={trip.duration} step="any" defaultValue={entry?.time ?? 0}
             aria-label="Walk progress" ref={element => {if (journey.current) journey.current.slider = element;}}
             onChange={event => seek(event.target.valueAsNumber, true)}/>
           {playback === 'ended' ? <button onClick={()=>select(destination)}>Explore {activities[destination].place}</button> :
@@ -570,7 +698,8 @@ export default function Street({opening}) {
             <Icon id="reset"/>Activity
           </button>}
         </>}
-        <button aria-label="Back to street" onClick={() => select('street')}><Icon id="close"/></button>
+        {entry ? <button aria-label="Back to free walk" title="Back to free walk (Esc)" onClick={()=>beginLoop(entry.walk)}><Icon id="close"/></button> :
+          <button aria-label="Back to street" onClick={() => select('street')}><Icon id="close"/></button>}
       </section>
       : <>
       {route.length>0 && <section>
@@ -587,6 +716,7 @@ export default function Street({opening}) {
       </nav>
       <nav className="street-activities" aria-label="Resident activities">
         <button className="walk-primary" onClick={walkFreely} title="Walk with WASD">Free walk</button>
+        <button className="walk-primary" onClick={()=>beginLoop(startSwim(landAt(freeWalk(0,1,place),island)))} title="Swim off the private beach">Swim</button>
         <button className="walk-primary" onClick={walkLoop}><Icon id="walk"/>Walk loop</button>
         {Object.entries(activities).map(([id,{label}])=>
           <button className="walk-primary" key={id} onClick={()=>start(id)}>

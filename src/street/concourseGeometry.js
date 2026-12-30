@@ -1,19 +1,23 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { exhibits, gardens, hall, seats } from './stationWalk.js';
+import { cabinPlant, foliage, linen, enamel, seatCushion } from './cabinDetails.js';
+import { gardens, hall, seats } from './stationWalk.js';
+import { globes } from './meridianGallery.js';
 
 const {cos,sin,PI,exp}=Math, tau=2*PI, sides=[-1,1];
 const night='#101925', ebony='#161c25', ink='#222b35', bronze='#8c582e', brass='#da9958';
-const gold='#ffcb78', milk='#fff1cf', ice='#8ce8f4', walnut='#693d2b', velvet='#184e54';
+const gold='#ffcb78', milk='#fff1cf', ice='#8ce8f4', walnut='#693d2b';
 const half=hall.width/2, end=hall.length/2;
 const white=new Color(milk), light=new Color(gold), cool=new Color(ice);
 
 // The concourse is in the dark central bearing of the station. Bake light,
 // including soft floor shadows, into its geometry as in the observation deck.
 export function concourseGeometry() {
-  const points=[],colors=[],indices=[],tone=new Color();
+  let treatment=0;
+  const treatments=[],points=[],colors=[],indices=[],tone=new Color();
   function quad(a,b,c,d,ca,cb=ca,cc=cb,cd=ca) {
     const index=points.length/3;
     points.push(...a,...b,...c,...d);
+    treatments.push(treatment,treatment,treatment,treatment);
     for (const color of [ca,cb,cc,cd]) tone.set(color).toArray(colors,colors.length);
     indices.push(index,index+1,index+2,index+2,index+3,index);
   }
@@ -150,12 +154,11 @@ export function concourseGeometry() {
     const s=Math.sign(x);
     box(x,.14,z,.87,.25,3.23,bronze,ink,ebony);
     box(x,.27,z,.98,.036,3.29,brass);
-    for (let i=-2;i<=2;i++) {
-      box(x,.4,z+i*.651,.99,.234,.64,velvet,'#327172',velvet);
-      box(x-s*.49,.48,z+i*.651,.029,.018,.618,'#65978d');
-    }
-    for (let j=-10;j<=10;j++)
-      box(x+s*.377,.82,z+j*.154,.087,.69,.147,'#184546','#4e9089',j%2 ? velvet : '#246064');
+    treatment=linen;
+    box(x+s*.411,.82,z,.059,.69,3.24,'#123639','#4e9089','#154143');
+    for(let i=-2;i<=2;i++) seatCushion(x,z+i*.651,false,quad);
+    for(let j=-10;j<=10;j++) seatCushion(x,z+j*.154,true,quad);
+    treatment=0;
     for (const side of sides) {
       box(x,.5,z+side*1.67,1.01,.75,.091,walnut,brass,bronze);
       box(x,.903,z+side*1.67,1.01,.051,.109,gold);
@@ -166,53 +169,60 @@ export function concourseGeometry() {
     box(x,.32,z,1.02,.64,2.58,'#593124',ink,walnut);
     box(x,.62,z,1.063,.05,2.62,brass);
     box(x,.65,z,.98,.024,2.51,ebony);
-    for (let j=-2;j<=2;j++) for (let i=0;i<17;i++) {
-      const a=i*2.4+j, h=.47+.81*(i/17), r=.49-.22*(i/17);
-      const leaf=(t,w)=>[x+cos(a)*r*t-sin(a)*w,.65+h*(1.49*t-.57*t*t),
-        z+j*.46+sin(a)*r*t+cos(a)*w];
-      for (let k=0;k<5;k++) {
-        const t=k/5,u=t+.2;
-        for (const side of sides) {
-          const edge=t=>side*.097*sin(t*PI);
-          quad(leaf(t,0),leaf(u,0),leaf(u,edge(u)),leaf(t,edge(t)),
-            '#285541',i%3 ? '#77a464' : '#4f8964','#16382f','#174b37');
-        }
-      }
-    }
+    treatment=foliage;
+    for (let j=-2;j<=2;j++) cabinPlant(x,.66,z+j*.46,20+x+z+j,11,1.17,.49,quad);
+    treatment=0;
   }
 
-  // Two brass armillaries flank the central aisle. Their planets carry
-  // painted bands and a directional terminator rather than scene lights.
-  for (const [x,z] of exhibits) {
+  // Both armillaries have the same frame and globe scale. Turned brass
+  // spindles run up to the poles, with an engraved dial around the rim.
+  for (const {x,z,radius:globe} of globes) {
     lathe(x,z,[[.88,.002,night],[.88,.1,bronze],[.82,.16,milk],[.81,.19,gold],[.77,.2,ink],
       [.65,.25,night],[.62,.67,brass],[.68,.72,gold],[.68,.76,ink],[.56,.81,bronze],
-      [.3,.81,brass],[.16,.89,gold],[.07,.89,bronze],[.07,1.4,bronze]]);
+      [.3,.81,brass],[.16,.89,gold],[.07,.89,bronze],[.065,.93,bronze]]);
+    const face=x-Math.sign(x)*.65;
+    box(face,.45,z,.122,.314,1.012,bronze,brass,brass);
+    box(x-Math.sign(x)*.714,.45,z,.009,.278,.982,night);
+    for(const y of [.35,.455,.55]) for(const sign of sides)
+      box(x-Math.sign(x)*.72,y,z+sign*.465,.006,.014,.014,brass);
+    for(const sign of sides) {
+      const at=r=>1.8+sign*r;
+      lathe(x,z,[[.016,at(globe-.014),brass],[.018,at(globe+.018),bronze],
+        [.036,at(globe+.022),gold],[.036,at(globe+.053),bronze],[.016,at(globe+.055),brass],
+        [.014,at(.855),bronze],[.046,at(.873),gold],[.033,at(.91),bronze],[0,at(.918),bronze]],20);
+    }
     const center=1.8;
     const orbit=(t,r,tilt,yaw)=>{
       const px=r*cos(t),pz=r*sin(t)*cos(tilt);
       return [x+px*cos(yaw)-pz*sin(yaw),center+r*sin(t)*sin(tilt),z+px*sin(yaw)+pz*cos(yaw)];
     };
-    for (const [radius,tilt,yaw,w,color] of [[.882,1.57,.38,.036,brass],[.86,.43,.18,.026,gold],
-      [.83,-.43,1.23,.023,bronze],[.73,.28,.27,.13,x<0 ? '#e2b787' : '#91c5cd']]) {
-      for (let i=0;i<80;i++) {
-        const a=i*tau/80,b=a+tau/80;
-        quad(orbit(a,radius,tilt,yaw),orbit(b,radius,tilt,yaw),orbit(b,radius+w,tilt,yaw),
-          orbit(a,radius+w,tilt,yaw),color,color,i%5 ? color : milk,bronze);
+    treatment=enamel;
+    for (const [radius,tilt,yaw,w] of [[.877,PI/2,.72,.033],[.83,PI/2,2.29,.018],[.754,.41,.27,.077]]) {
+      const profile=[[0,-.007,bronze],[0,.005,brass],[.004,.009,gold],[w-.006,.009,bronze],
+        [w-.003,.008,brass],[w,.004,brass],[w,-.007,bronze],[0,-.007,bronze]];
+      const normal=[-sin(yaw)*sin(tilt),-cos(tilt),cos(yaw)*sin(tilt)];
+      const mark=(a,dr,d)=>{
+        const p=orbit(a,radius+dr,tilt,yaw);
+        return p.map((v,i)=>v+d*normal[i]);
+      };
+      for(let i=0;i<120;i++) {
+        const a=i*tau/120,b=a+tau/120;
+        const intensity=.77+.26*sin(a+.18)+.19*cos(4*a);
+        for(let j=0;j<profile.length-1;j++) {
+          const [r,d,c]=profile[j],[u,h]=profile[j+1];
+          quad(mark(a,r,d),mark(b,r,d),mark(b,u,h),mark(a,u,h),new Color(c).multiplyScalar(intensity));
+        }
+        if(w>.05) {
+          const len=i%10===0?.052:i%5===0?.039:.022;
+          for(const side of [-.0075,.0095]) quad(mark(a,.01,side),mark(a+.006,.01,side),
+            mark(a+.006,len,side),mark(a,len,side),ink);
+        }
       }
     }
-    const sphere=(a,b)=>[x+.52*cos(b)*cos(a),center+.52*sin(b),z+.52*cos(b)*sin(a)];
-    const bands=x<0 ? ['#deb07a','#be7751','#ffe5b6','#ffbb82'] : ['#328da0','#286892','#85cbd5','#4faebb'];
-    for (let j=0;j<44;j++) {
-      const b=PI*(j/44-.5),v=b+PI/44;
-      const base=new Color(bands[Math.floor(j*.31+sin(.7*j)+2)%4]);
-      const tint=(a,b)=>base.clone().multiplyScalar(.13+Math.max(0,.66*sin(b)-.72*Math.sign(x)*cos(a)*cos(b)));
-      for (let i=0;i<48;i++) {
-        const a=i*tau/48,u=a+tau/48;
-        quad(sphere(a,b),sphere(u,b),sphere(u,v),sphere(a,v),tint(a,b),tint(u,b),tint(u,v),tint(a,v));
-      }
-    }
+    treatment=0;
   }
   const geometry=new BufferGeometry();
+  geometry.setAttribute('cabinFinish',new Float32BufferAttribute(treatments,1));
   geometry.setAttribute('position',new Float32BufferAttribute(points,3));
   geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
   geometry.setIndex(indices);

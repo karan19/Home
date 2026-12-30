@@ -37,7 +37,7 @@ function eligible(mesh, geometry) {
 export function createStreetDetail(startWorker, invalidate) {
   const cache = new Map(), pending = [];
   const bounds = new Vector3(), scale = new Vector3();
-  let props = new Map(), worker, stopped = false, lastZoom;
+  let props = new Map(), accessories = new Map(), worker, stopped = false, lastZoom;
 
   function stop() {
     stopped = true;
@@ -61,8 +61,15 @@ export function createStreetDetail(startWorker, invalidate) {
 
   function refresh(root) {
     if (!root || stopped) return;
-    const current = new Map();
+    const current = new Map(), small = new Map();
     root.traverse(mesh => {
+      if (mesh.userData.accessorySpan && (mesh.visible || accessories.has(mesh))) {
+        mesh.updateWorldMatrix(true, false);
+        small.set(mesh, {
+          center: new Vector3().setFromMatrixPosition(mesh.matrixWorld),
+          size: mesh.userData.accessorySpan * mesh.matrixWorld.getMaxScaleOnAxis(),
+        });
+      }
       if (!mesh.isFittedProp) return;
       const full = mesh.geometry.fullDetail ?? mesh.geometry;
       if (!eligible(mesh, full)) return;
@@ -77,7 +84,9 @@ export function createStreetDetail(startWorker, invalidate) {
       current.set(mesh, { full, center, size: Math.max(bounds.x, bounds.y, bounds.z) });
     });
     for (const mesh of props.keys()) if (!current.has(mesh)) restore(mesh);
+    for (const node of accessories.keys()) if (!small.has(node)) node.visible = true;
     props = current;
+    accessories = small;
     lastZoom = undefined;
     if (worker || !pending.length) return;
     try { worker = startWorker(); }
@@ -95,13 +104,26 @@ export function createStreetDetail(startWorker, invalidate) {
     next();
   }
 
-  function update(camera, height) {
+  function update(camera, height, walkingHeight = 0) {
     // The street camera has a single scale. Home has a perspective lens,
     // so use the near side of each prop to err towards more detail.
     const focal = height * camera.projectionMatrix.elements[5] / 2;
     if (camera.isOrthographicCamera && lastZoom === focal) return;
     lastZoom = camera.isOrthographicCamera ? focal : undefined;
     if (camera.isPerspectiveCamera) camera.updateMatrixWorld();
+    // Coffee cups, potted herbs, cameras, etc. Keep the entire room at
+    // nearby stops. In distant windows use the CSS-pixel footprint so an
+    // automatic DPR change cannot make individual items flash in and out.
+    for (const [node, { center, size }] of accessories) {
+      if (!walkingHeight || !camera.isPerspectiveCamera) {
+        node.visible = true;
+        continue;
+      }
+      const depth = -bounds.copy(center).applyMatrix4(camera.matrixWorldInverse).z - size;
+      const pixels = size * walkingHeight * camera.projectionMatrix.elements[5] / (2 * Math.max(depth, 1));
+      if (depth < 42 || pixels > 7) node.visible = true;
+      else if (depth > 48 && pixels < 6) node.visible = false;
+    }
     for (const [mesh, { full, center, size }] of props) {
       const low = cache.get(full);
       if (!low) continue;
@@ -128,6 +150,8 @@ export function createStreetDetail(startWorker, invalidate) {
     }
     cache.clear();
     props.clear();
+    for (const node of accessories.keys()) node.visible = true;
+    accessories.clear();
   }
   return { refresh, update, dispose };
 }

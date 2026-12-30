@@ -5,6 +5,7 @@ export function createStreetOpening(element, root, preview = false) {
   const caption = element.querySelector('[role="status"]');
   const percent = caption.nextElementSibling;
   const button = element.querySelector('button');
+  const flight=element.dataset.flight;
   let state = element.hidden ? 'closed' : 'loading';
   let progress = 0;
   let fade;
@@ -22,7 +23,7 @@ export function createStreetOpening(element, root, preview = false) {
     state = 'failed';
     fade?.cancel();
     element.dataset.error = '';
-    caption.textContent = 'Street 19 couldn’t load.';
+    caption.textContent = (flight||'Street 19')+' couldn’t load.';
     button.textContent = 'Try again';
     button.hidden = false;
     button.onclick = () => window.location.reload();
@@ -32,7 +33,7 @@ export function createStreetOpening(element, root, preview = false) {
     if (state !== 'loading') return;
     update(100);
     state = 'ready';
-    caption.textContent = 'Welcome to the neighborhood';
+    caption.textContent = flight ? 'Flight systems ready' : 'Welcome to the neighborhood';
     function reveal() {
       if (state !== 'ready') return;
       state = 'leaving';
@@ -51,7 +52,7 @@ export function createStreetOpening(element, root, preview = false) {
       fade.onfinish = close;
     }
     if (!preview) return reveal();
-    button.textContent = 'Enter Street 19';
+    button.textContent = 'Enter '+(flight||'Street 19');
     button.hidden = false;
     button.onclick = reveal;
   }

@@ -25,11 +25,11 @@ function texture(c) {
   return map;
 }
 
-// Leave the entire west entrance open for the three-metre walkway.
+// Clear the three-metre approach from the jetty on the -Z side.
 const fittings=Array.from({length:32},(_,i)=>{
   const a=(i+.5)*tau/32, x=Math.sin(a), z=Math.cos(a);
   return {a,x,z,approach:i%8===0 || i%8===7};
-}).filter(({x,z})=>x>0 || Math.abs(z)*7.6>1.85);
+}).filter(({x,z})=>z>0 || Math.abs(x)*7.6>1.85);
 
 function deckMap() {
   const c=cap(1536);
@@ -107,7 +107,7 @@ function deckMap() {
   for(const side of [-1,1]) {
     rect(2.9*side,0,.045,7.72,chalk);
     for(let j=-3;j<=3;j++) rect(3.04*side,j,.26,.05,chalk);
-    rect(-6.82,1.14*side,2.2,.082,amber);
+    rect(1.14*side,-6.82,.082,2.2,amber);
   }
   for(const {a} of fittings) {
     c.save();

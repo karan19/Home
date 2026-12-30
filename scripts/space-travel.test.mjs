@@ -4,7 +4,8 @@ import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { createFlight, flightBase, flightCamera } from '../src/street/shuttleFlight.js';
 import { advanceFlight, clearance, orbitMoon, pauseFlight, pilotInput, resumeFlight,
   returnToPad, takeOver } from '../src/street/pilotFlight.js';
-import { arrive, cycleTarget, observe, setCourse } from '../src/street/spaceFlight.js';
+import { arrive, cycleTarget, observe, setCourse, transferMotion } from '../src/street/spaceFlight.js';
+import { flightLabel, modelRange } from '../src/street/missionScale.js';
 import { approachPoint, canDock, deckEye, dock, homeCenter, homeRadius,
   landingSite, lunarGate, moon, moonRadius, nearSide, station, stationClearance } from '../src/street/spaceMap.js';
 
@@ -38,6 +39,61 @@ function fly(f,destination,rate=1) {
   assert.equal(f.route,null);
 }
 
+test('integrated departure and braking pulses leave the shuttle coasting at constant velocity',()=>{
+  const h=.00001;
+  near(transferMotion(0).distance,0);
+  near(transferMotion(1).distance,1);
+  near(transferMotion(0).speed+transferMotion(1).speed,0);
+  for(let i=1;i<200;i++) {
+    const t=i/200;
+    const before=transferMotion(t-h), next=transferMotion(t+h);
+    const now=transferMotion(t);
+    near((next.distance-before.distance)/(2*h),now.speed);
+    near(now.distance+transferMotion(1-t).distance,1);
+    near(now.power,transferMotion(1-t).brake);
+    assert.ok(now.power*now.brake===0 && now.speed>0);
+    if(now.phase==='Coasting') {
+      near(now.power+now.brake,0);
+      near(now.speed,transferMotion(.5).speed);
+    } else assert.equal(next.speed>before.speed,now.power>0);
+  }
+});
+
+test('the Earth to station coast crosses lunar distance once and a lunar takeoff reads ascent',()=>{
+  for(const start of ['home','land']) {
+    const f=createFlight();
+    arrive(f,start);
+    setCourse(f,'station');
+    advanceFlight(f,1/60);
+    const label=()=>flightLabel(f,modelRange(f));
+    assert.equal(label(),'Ascent');
+    let crossings=0, shown=false, coast=0, brake=0;
+    for(let i=0;i<2400 && f.playing;i++) {
+      advanceFlight(f,1/60);
+      const crossing=label()==='Crossing lunar distance';
+      if(crossing && !shown) crossings++;
+      shown=crossing;
+      if(f.phase==='Coasting') {
+        assert.ok(f.speed>0 && !f.power && !f.brake);
+        if(!coast++) {
+          pauseFlight(f);
+          assert.match(label(),/^Paused · /);
+          resumeFlight(f);
+        }
+      }
+      if(f.brake>0) {
+        assert.equal(f.power,0);
+        assert.equal(f.phase,'Braking burn');
+        brake++;
+      }
+    }
+    if(start==='home') assert.equal(crossings,1);
+    assert.ok(!f.playing && coast>200 && brake>30);
+    assert.ok(canDock(f));
+    assert.equal(f.brake,0);
+  }
+});
+
 test('vertical escape has no 90 m limit, descent captures Home and preserves roof clearance',()=>{
   const f=createFlight();
   run(f,14,'space');
@@ -60,7 +116,11 @@ test('manual climb and thrust reach docking range, navigation changes without ch
     assert.ok(f.pose.equals(pose));
   }
   near(f.targetHeight,dock.y-f.position.y);
-  run(f,7,'w');
+  assert.equal(f.navigation,'station');
+  assert.ok(Math.abs(station.distanceTo(homeCenter)/moon.distanceTo(homeCenter)-2)<1e-8);
+  run(f,11,'w');
+  assert.ok(!canDock(f) && f.position.distanceTo(homeCenter)>moon.distanceTo(homeCenter));
+  run(f,8,'w');
   assert.ok(canDock(f));
   assert.ok(f.position.distanceTo(station)>=stationClearance-1e-6);
   const z=f.position.z;

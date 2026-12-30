@@ -13,6 +13,7 @@ import Structure from '../components/Structure';
 import Stairs from '../components/Stairs';
 import LoftStairs from '../components/loft/LoftStairs';
 import CreativeLoft from '../components/loft/CreativeLoft';
+import FloorContacts from '../components/FloorContacts';
 import Furniture from '../components/Furniture';
 import Balcony from '../components/outside/Balcony';
 import Compound from '../components/outside/Compound';
@@ -49,10 +50,12 @@ function Shell({ night, showRoof }) {
   </group>;
 }
 
-export default function StreetHouse({ night, onReady, mail, newspaper, showRoof = true }) {
+export default function StreetHouse({ night, ready, onReady, mail, newspaper, showRoof = true }) {
+  const building=useRef();
   return <ResidentProvider><TVPlaybackProvider>
     <TVFocus/>
-    <group name="Home">
+    <group ref={building} name="Home">
+      {ready && <FloorContacts house={building} strength={.85}/>}
       <Compound dayMode={!night} mailReady={mail} mailScheduled/>
       <RolledNewspaper active={newspaper}/>
       <Shell night={night} showRoof={showRoof}/>
@@ -63,7 +66,7 @@ export default function StreetHouse({ night, onReady, mail, newspaper, showRoof 
       <AssetBoundary id="loft" onReady={onReady}><CreativeLoft dayMode={!night}/></AssetBoundary>
       <AssetBoundary id="furniture" onReady={onReady}><Furniture dayMode={!night}/></AssetBoundary>
       <AssetBoundary id={car.modelPath} onReady={onReady}>
-        <group position={car.position} rotation-y={car.rotation}>
+        <group name="Outdoor_Car" position={car.position} rotation-y={car.rotation}>
           <FittedModel modelPath={car.modelPath} targetSize={car.targetSize} thinGlass/>
         </group>
       </AssetBoundary>

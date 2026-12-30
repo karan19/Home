@@ -25,7 +25,7 @@ Hover over a star for its name, constellation and distance. Click or tap to see 
 
 ### Kestrel 19
 
-Choose [Shuttle](http://localhost:3000/?street&view=shuttle) to start at the private island launchpad. To travel there from Home, walk down the marina boardwalk, board the boat with **E** and choose **Private island**. From the jetty, hold **W** to follow the blue guide lights straight onto the pad, then press **E** to board the shuttle. **Exit** returns you to the path beside the shuttle.
+Choose [Shuttle](http://localhost:3000/?street&view=shuttle) to start on Launch Island. To get there by sea, board the boat with **E** at the marina or the beach house and choose **Launch Island**. From the [launch pier](http://localhost:3000/?street&view=launch), hold **W** to follow the blue guide lights onto the pad, then press **E** to board the shuttle. **Return & land** brings you back to Launch Island. If you boarded on foot, **Exit** returns you to the pad with the boat still moored.
 
 Hold **W** to take off and fly forward, or choose **Launch** to hover over the pad. **A/D** turn left and right. **S** brakes and then reverses. Hold **Space** to climb or **Shift** to descend. Release the keys to hover. The on-screen buttons also support held input. Near Home the shuttle clears rooftops by 14 metres. **Return & land** takes the shortest route back to the pad, aligns the landing gear and touches down.
 
@@ -39,24 +39,50 @@ Hold **Space** past 76 metres to leave the globe. In space, **W** travels straig
 
 Choose **Station**, **Moon** or **Home** to fly an assisted course from your current position. Change speed with **1× / 2× / 4×**. Use **Take over** or WASD to resume manual flight. The ship handles the final descent and clearance of the berth automatically.
 
-- To reach Meridian manually, hold **Space** at launch for about seven seconds, then hold **W** until the **Dock** prompt appears. Press **E** to park. Choose **Undock** to resume free flight.
+Watch the speed and engine gauges during a transfer. The main engines accelerate the shuttle, then the ship coasts at constant speed with the engines off. Forward-facing jets slow it for arrival. The model isolates [inertia](https://science.nasa.gov/learn/basics-of-space-flight/chapter3-2/) on each straight leg by neglecting gravity between the waypoints. Manual flight uses assisted braking when you release the keys.
+
+- At the [Meridian approach](http://localhost:3000/?street&view=station&approach), twelve linked modules rotate at five revolutions per minute. Press **C** for the cockpit and **E** to dock. The shuttle matches the port's roll, connects nose-first and settles upright while the habitat keeps spinning. When the bridge extends, press **E** to step out or choose **Undock** to resume free flight.
+- To reach Meridian manually, hold **Space** at launch for about seven seconds, then hold **W** until the **Dock** prompt appears.
 - On reaching the [Moon](http://localhost:3000/?street&view=moon), fly with WASD or choose **Orbit** for a continuous circuit. **Land on Moon** navigates to the marked near-side site. **Lift off** resumes lunar flight. **Home** flies back and lands on the original pad.
 
-Distances use the miniature world’s scale. The street retains Seattle’s sky. Above the globe, the Moon and station occupy fixed positions for short, repeatable trips. Lunar relief is procedural over the NASA surface map.
+#### Saturn’s rings
+
+Choose **Saturn** aboard the shuttle at home, at the Moon or at Meridian. The pilot clears nearby obstacles and flies a time-lapse to the [Saturn panorama](http://localhost:3000/?street&view=saturn). The marker shows playback progress. **Light to Earth** shows the approximate one-way signal time at your current distance. Pause, change playback speed or press **C** for the [cockpit](http://localhost:3000/?street&view=saturn&cockpit). The interplanetary leg stays on autopilot.
+
+From the panorama choose **Ring pass** to cross above the F ring, A ring and Cassini Division, ending [over the B ring](http://localhost:3000/?street&view=saturn&rings). Use WASD, Space and Shift to take over during the flyby. The shuttle stays clear of the cloud tops and the ring plane. Choose **Wide view** above the B ring to watch Saturn recede through the cockpit window. Choose **Station** to return to docking range, **Moon** for lunar orbit or **Home** for the launchpad.
+
+Open **Mission map** to move a blue marker across the rings. Compare the time for a piece of ice to orbit in the C and F rings. The animation plays one hour per second. Select **A** to locate the gaps occupied by Pan and Daphnis. The estimate assumes circular orbits with speed √(GM/r) using [JPL’s value of GM](https://ssd.jpl.nasa.gov/sats/phys_par/) and [published ring radii](https://pds-rings.seti.org/saturn/saturn_rings_table.html). The diagram omits perturbations by the moons and Saturn’s equatorial bulge.
+
+The Earth–Saturn distance uses the two planets’ positions at departure on the chosen Seattle date. The distance stays fixed for the excursion. Saturn and the ring radii share one scale. The shuttle is enlarged and the approach direction, season and flight path are illustrative. The [NASA VTAD model](https://science.nasa.gov/resource/saturn-3d-model/) supplies the cloud and ring maps.
+
+#### Classroom flight
+
+Start with the [cockpit on approach](http://localhost:3000/?street&view=station&approach&cockpit). Open **Mission map** below the flight readout. The amber marker follows your distance from Earth. One lunar distance (LD) is the [average centre-to-centre Earth–Moon distance](https://science.nasa.gov/moon/facts/) of 384,400 km. Meridian is a fictional station at 2 LD, or 768,800 km from Earth. The chart shows distances from Earth. The bodies sit in different directions, so the course between the Moon and the station is longer than 1 LD.
+
+- **Light travel** sends two [light signals](https://www.nist.gov/pml/owm/si-units-length) from Earth at the same instant. Predict the one-way delay at each destination and try the experiment. The signals arrive after 1.28 and 2.56 real seconds, even during accelerated flight.
+- **Gravity** compares jumps with the same vertical takeoff speed of 2.4 m/s. On the [Moon walk](http://localhost:3000/?street&view=moon&explore), press **Space** to run the comparison with your astronaut. The calculation uses [surface gravity](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html), level ground and no drag.
+- **Spin** shows how strongly a rotating floor would push inward on someone moving with it. Move the dot from the axis to the centre of a module, 26 m away. Try to find the radius where the push matches lunar weight. The [artificial gravity](https://ntrs.nasa.gov/api/citations/20205005149/downloads/Artificial%20Gravity%20Student%20Presentation.pptx.pdf#page=12) diagram uses the station’s normal five revolutions per minute. The central rooms stay still and visitors can float there.
+
+Try [Earth from the lunar surface](http://localhost:3000/?street&view=moon&explore=earth) or [the observatory](http://localhost:3000/?street&view=station&deck=home). Switch **True sizes from deep space** on and off to compare the worlds at their natural angular sizes and with equal magnification. The telescope magnifies the entire view. On the Moon, **Surface view** or movement restores the walking camera. Earth disappears below the local horizon on the far side.
+
+The street uses Seattle’s sky. The flight model fixes the positions of Earth, the Moon and Meridian for repeatable trips and shortens travel time. Nearby terrain and docking hardware are enlarged for exploration. Local guidance uses metres, and **SIM** labels describe the miniature flight model. Orbital guidance uses LD and the corresponding kilometres. These are educational journeys with assisted steering and braking. They do not predict spacecraft trajectories.
+
+The lunar surface combines [NASA LROC imagery and LOLA elevation data](https://science.nasa.gov/svs/cgi-moon-kit/) with a level landing site, enhanced relief, scattered rock and footprints. Earth uses historical daytime and city-light composites. See the [surface credits](public/surfaces/credits.txt).
 
 #### Exploring the Moon and station
 
 After docking or landing, press **E** to step out. **WASD** also starts a walk directly. Drag to turn, scroll to zoom and press **C** to switch between first and third person. Press **E** near the parked shuttle to board, or **Esc** to return from anywhere.
 
 - [Moon walk](http://localhost:3000/?street&view=moon&explore) starts beside the landing lights. **WASD** moves the astronaut in short, bouncing steps. Hold **Shift** for longer bounds. Release the movement keys to settle on the next footfall. Press **Space** or tap **Jump** for a higher jump that lasts about three seconds on level ground. The arrow and distance point back to the shuttle. Choose **Face shuttle** to line up the return walk.
-- [Meridian berth](http://localhost:3000/?street&view=station&explore) starts facing the terminal. Walk to the doors and press **E** to enter the [arrivals hall](http://localhost:3000/?street&view=station&explore=inside). **Shift** speeds up walking outside.
+- [Meridian berth](http://localhost:3000/?street&view=station&explore) starts beside the shuttle at Berth 19. Hold **W** across the transfer bridge and press **E** at the airlock to enter the [arrivals hall](http://localhost:3000/?street&view=station&explore=inside). **Shift** speeds up walking outside.
 - Inside Meridian, **WASD** steers horizontally, **Space** rises and **Shift** descends. On touchscreens hold **↑** or **↓** alongside a direction. Release to coast briefly and hover at your new height. Follow the aisle to the lift and press **E**.
+- Compare the two globe exhibits in the arrivals hall. Each centimetre represents 100 km on both globes. The wall displays show eight studies of the Earth and Moon using the same historical maps as the flight.
 - In the [observation lounge](http://localhost:3000/?street&view=station&explore=lounge), glide over the seats to the windows or choose **Home view** or **Moon view**. Float over the compass and press **E** for the lift back to arrivals.
-- The docked shuttle’s **Observation deck** button opens the [panorama](http://localhost:3000/?street&view=station&deck=moon). Use a movement key to float in first person or choose **Float on deck** for third person.
+- The docked shuttle’s **Observation deck** button opens the [panorama](http://localhost:3000/?street&view=station&deck=moon). Choose **Earth view** or **Moon view**, then **Telescope** to inspect that world. Use a movement key to float in first person or choose **Float on deck** for third person.
 
 #### Spacewalking outside Meridian
 
-Press **X** or choose **Spacewalk** while docked or inside Meridian to put on the thruster suit and exit beside the shuttle. From the berth, press **Space** to lift off where you stand. The [spacewalk preview](http://localhost:3000/?street&view=station&explore=eva) starts farther out, facing the rings and the Moon.
+Press **X** or choose **Spacewalk** while docked or inside Meridian to put on the thruster suit and exit beside the shuttle. From the berth, press **Space** to lift off where you stand. The [spacewalk preview](http://localhost:3000/?street&view=station&explore=eva) starts farther out, facing the ring and the Moon.
 
 Steer with **WASD**, rise with **Space** and descend with **Shift**. Fly clear of the wing and past the edge of the deck before descending beneath it. Drag to orbit the astronaut or press **C** for the view from the helmet. The suit coasts briefly after each push and slows near the shuttle. Its range is 125 metres from the station center.
 
@@ -66,15 +92,25 @@ Choose **Face airlock** to look toward the doors. Follow the distance and vertic
 
 The [local homepage](http://localhost:3000/) starts in **Planet**. Drag to turn the world, pinch or scroll to zoom, or use the arrow keys and +/−. In **Controls**, drag **Planet perspective** to adjust the apparent size of the buildings against the globe. **Street** frames the road near home. Select a building on the globe or in the dock to explore it. The [street camera](http://localhost:3000/?street&view=street) and [gym camera](http://localhost:3000/?street&view=gym) also have direct links.
 
-**Free walk** starts on the sidewalk by the house or the building selected in the dock. From Planet or Street, press W or S to walk forward or backward and A or D to move sideways. Drag to look around, scroll to zoom and hold Shift for a brisk walk. On touchscreens hold the on-screen keys. Stay on the sidewalks or cross the road between parked cars. Press Esc or choose Exit to return.
+Start **Free walk** from Planet, Street or a selected building with **WASD**. Drag to look around, scroll to zoom, press **V** or tap the eye to switch between first and third person, and hold **Shift** for a faster pace. On a touchscreen, hold the direction buttons. **Esc** or **Exit** ends the outing.
 
-Walk forward from home to pass the café, office, gym and home again. The buildings in `src/street/addresses.js` sit a quarter turn apart, about 82 m between crossings. The walking counter shows the distance to the next stop in your direction. Walking takes about 50 seconds per block, or 32 seconds with Shift held.
+From the [front walk at home](http://localhost:3000/?street&view=home&outside&time=14:00), hold **W** to enter. At the front mat, move left with **A** to line up with the stairs. Climb with **W**, go left across the landing with **A**, then use **S** to go up the second flight. **D** takes you across the loft toward the telescope. The second floor also opens onto the balcony. Moving furniture in Arrange changes where the resident can walk.
 
-**Marina** starts on the side dock inside the boathouse. You can also get there from **Free walk** at Home by holding D to cross the street and continuing down the boardwalk. Press E beside the boat to board. W takes you straight out of the covered slip, S brakes and reverses, and A/D steer once you clear the pier. Drag to look around and use Reset view to face the bow again.
+From across the street, hold **W** to enter [Chapter 19](http://localhost:3000/?street&view=cafe&outside&time=00:00), [Studio 19](http://localhost:3000/?street&view=office&outside&time=14:00) or [Gym 19](http://localhost:3000/?street&view=gym&outside&time=16:00). At the office, go right around the robotics bench to reach the workstations. At each entrance, **E** starts the optional coffee, work or exercise routine. **Esc** or **Back to free walk** returns you to the spot where you started the routine.
 
-Choose **Private island**, **Café pier** or **Marina** to travel by autopilot. WASD or **Take wheel** hands control back to you. Press E near a dock to pull in and step ashore, or let autopilot do both. Walk up the island pier to the beach or follow the café boardwalk to the street. The boat stays at the last dock during that walk. Exit ends the outing and resets the boat to the marina.
+The selected room opens as a cutaway during a visit. To view all three interiors from outside, turn off **Show shopfronts and roofs** in **Controls**. In Free walk you can pass through the openings left by hidden shopfronts. The main house has its own roof control.
 
-At the [private island jetty](http://localhost:3000/?street&view=island), walk forward to the sign. The launchpad is on your left. To reach the beach house, take the path to the right with **D** and walk forward with **W** onto the veranda. From the entrance, take the stairs on your left to the bedroom level. At the back landing, move one flight to the right and climb toward the water to reach the roof terrace and telescope.
+From the Planet or Street starting position, walk forward to pass the café, office, gym and home again. The buildings in `src/street/addresses.js` sit a quarter turn apart, about 82 m between crossings. The walking counter shows the distance to the next stop in your direction. Walking takes about 50 seconds per block, or 32 seconds with Shift held.
+
+Walk across the lawns and through the trees to either coast. The resident wades in the shallows, swims in deeper water and stands up when you reach land. You can also step off the end of a pier, then swim back to climb out. The beach, pavilion, boathouse pontoons and rocky shore around the launch pad are open to explore.
+
+Try [swimming off the beach](http://localhost:3000/?street&view=swim&time=14:00) or [start underwater](http://localhost:3000/?street&view=swim&dive&time=14:00). **WASD** steers, **Shift** speeds up, **C** dives and **Space** brings you back up. The depth limit is 6 m or less over shallow ground. A full breath lasts up to 24 seconds. The resident automatically surfaces with some air in reserve.
+
+**Marina** starts on the side dock inside the boathouse. You can also get there from **Free walk** at Home by holding D to cross the street and continuing down the boardwalk. Press E beside the boat to board. W takes you straight out of the covered slip, S brakes and reverses, and A/D steer once you clear the pier. Drag to look around and use Reset view to face the bow again. Once clear of the slip, press **F** to stop and swim from the boat. Return to the hull at the surface and press **E** to climb back aboard.
+
+Choose **Private island**, **Launch Island**, **Café pier** or **Marina** to travel by autopilot. WASD or **Take wheel** hands control back to you. Press E near a dock to pull in and step ashore, or let autopilot do both. Walk up the island pier to the beach or follow the café boardwalk to the street. The boat stays at the last dock during that walk. Exit ends the outing and resets the boat to the marina.
+
+At the [private island jetty](http://localhost:3000/?street&view=island), walk forward to the sign. The loungers and parasol are on your left. To reach the [beach house](http://localhost:3000/?street&view=beach&time=14:00), take the path to the right with **D** and walk forward with **W** onto the veranda. The [ground floor](http://localhost:3000/?street&view=beach&room=living&time=14:00) has an open galley, dining nook and living area. Press **D** to reach the garden-side stair, then **W** to climb to the [first-floor suite](http://localhost:3000/?street&view=beach&room=suite&time=14:00). From the landing, walk left with **A** and back toward the sea with **S** to reach the [terrace telescope](http://localhost:3000/?street&view=beach&room=scope&time=16:00). These are the house’s only two levels.
 
 **Walk loop** follows the resident around a closed sidewalk of about 326.7 metres. Use **Planet view** to watch from orbit, **Follow** to return, or the distance slider to seek. The speed control cycles through 1×, 2×, 4× and 8×. The resident keeps walking until you pause, exit or take over with WASD. The same four buildings stay mounted throughout each circuit.
 
@@ -192,6 +228,25 @@ css/
 Those files include earlier GLB export and DOM-based control code. They are retained as migration reference only. Any new feature work should target `src/` unless the feature is being deliberately ported from the legacy implementation.
 
 ## Rendering and loading
+
+### Street and flight
+
+In Street 19, Auto measures the moving camera and active character animation. On foot it first adjusts the moving image while keeping the shadow map intact. After about 0.65 seconds at rest the renderer resolves fine detail up to a pixel ratio of 2. The target budgets are 2.7 million pixels in motion, 3.2 million at rest in flight and 4.4 million at rest on the street, with a floor of one pixel per CSS pixel. Manual Low keeps a pixel ratio of 1. Add `&stats` to a preview link for live frame time, draw calls, triangles and pixel ratio. Water and stationary scenes may render at a reduced rate or on demand.
+
+Direct Moon, station and Saturn links defer the neighborhood’s models and textures until a return trip or an approach to Earth. A distant Moon shares the sky’s 1K image. Telescope zoom requests the full colour and slope maps. A lunar course or a manual approach adds heights, dust, rocks and footprints. Only a Saturn visit loads its two maps. The renderer shifts the origin with the shuttle at interplanetary distances to keep nearby surfaces stable. A street visit keeps the buildings together. The camera, orbital lighting, suit animation, docking, collision checks and classroom experiments all run locally. Hosting needs only the production files from `npm run build`.
+
+The packed files in `public` are ready to use. To rebuild them after replacing artwork, run the relevant command from the repository root.
+
+- `node scripts/pack-flight-rig.mjs` keeps the 24 joints and the exact shoe contact samples from the resident rig for the pressure suit. The station interior and street characters still use the full mesh.
+- `node scripts/pack-street-models.mjs` builds Meshopt and WebP delivery copies of the 28 models in `src/shared/streetModels.js`. The originals stay in the library. The test in `scripts/packed-props.test.mjs` decodes the copies and checks geometry and texture dimensions.
+- `node scripts/bake-surface-library.mjs` requires the source imagery in `artifacts/habitat-maps`, `artifacts/lunar-lro` and `artifacts/earth-orbit`. It packs the material atlas, reflection environment and relative terrain heights for browser use.
+- `node scripts/bake-lunar-print.mjs` projects the packed day and lunar maps into three framed prints for the loft and beach house.
+- `node scripts/bake-gallery.mjs` renders eight wall studies for Meridian from the packed Earth and Moon maps.
+- `node scripts/bake-saturn.mjs` reads the [NASA glTF](https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/s/Saturn_1_120536.glb) at `artifacts/saturn/Saturn_1_120536.glb` and writes the cloud map and radial ring profile.
+
+Run `node --test scripts/*.test.mjs` to check the full world, including cockpit clearance, movement between rooms, orbital scales and the classroom demonstrations.
+
+### Standalone house
 
 Auto quality starts at High, caps DPR at 1.5, and steps down after sustained rendering below 40 fps. Loading warmup, hidden tabs and long pauses are excluded; cooldowns prevent rapid changes. Medium removes SSAO and interior shadows; Low also removes bloom and the effect composer and caps DPR at 1. Manual presets override Auto. Development-only frame/draw-call counters appear at the bottom left.
 

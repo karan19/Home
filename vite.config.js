@@ -5,9 +5,15 @@ export default defineConfig({
   plugins: [react()],
   build: {
     chunkSizeWarningLimit: 900,
-    // Let Rollup order React and its CommonJS dependents together. Splitting
-    // these by package created circular chunks that read React before init.
-
+    // Cache the stable Three renderer separately across classroom visits
+    // and scene updates. Leave React and its CommonJS dependents together.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/build/')) return 'three';
+        }
+      }
+    },
   },
   server: {
     port: 3000,

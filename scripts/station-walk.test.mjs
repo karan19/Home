@@ -43,18 +43,18 @@ test('forward leads from parked shuttle through arrivals to a window, then back 
   assert.equal(w.action,'board');
 });
 
-test('berth collisions slide around the nose and stop at the chamfered guardrail',()=>{
+test('transfer bridge stops boots at the steps, edges and airlock',()=>{
   const w=start('berth');
   const moved=moveStationWalk(w,16,0);
-  assert.ok(moved<2 && w.x< -1.9);
+  assert.ok(moved>.72 && moved<.81 && w.x<= -2.8);
   moveStationWalk(w,3,4);
-  assert.ok(w.x> -1 && w.z>7);
-  moveStationWalk(w,16,0);
-  assert.ok(w.x>6.9 && w.x<=7);
+  assert.ok(w.x> -2.55 && w.x<= -2.47 && w.z>7);
+  moveStationWalk(w,-16,7);
+  assert.ok(w.x< -6.07 && w.x>= -6.15 && w.z>10 && w.z<10.12);
   moveStationWalk(w,0,-30);
-  assert.ok(w.z< -6 && w.x-w.z<=13.32);
-  assert.ok(moveStationWalk(w,1,-1)<.07);
-  assert.equal(moveStationWalk(w,1,-1),0);
+  assert.ok(w.z>=1.76 && w.z<1.84);
+  assert.ok(moveStationWalk(w,-1,-1)<.07);
+  assert.equal(moveStationWalk(w,-1,-1),0);
 });
 
 test('arrivals furniture and both end walls stop long steps without leaving the floor',()=>{
@@ -99,6 +99,11 @@ test('camera retracts at the lift, ceiling, shuttle and transported lunar ship b
   w.siteYaw=w.yaw;
   w.yaw=0;
   assert.equal(hullCameraLimit(w,3,.2),near);
+  // At a lower pitch the deployed lunar boarding ladder crosses the view.
+  const low=hullCameraLimit(w,3,-.16);
+  assert.ok(low>1.5 && low<near);
+  w.z=4.2;
+  assert.ok(hullCameraLimit(w,3,-.16)>near);
 });
 
 test('the gallery is a single finite mesh inside the station shaft',()=>{

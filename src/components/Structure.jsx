@@ -1,8 +1,10 @@
 import React, { useMemo, useEffect } from 'react';
+import { useRoomFrame } from './useRoomFrame';
 import * as THREE from 'three';
 import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z, SECOND_FLOOR_OUTLINE } from '../config/footprint';
 import { ROOF } from '../config/loft';
 import { useHousePalette } from '../context/HousePalette';
+import { wallTrim } from './homeJoinery.js';
 import { roomLighting } from './roomLighting';
 
 // A single slab keeps the office, landing and chess area seamless.
@@ -11,17 +13,21 @@ const slabOptions = { depth: .3, bevelEnabled: false };
 
 function Structure() {
   const palette = useHousePalette();
-  // Memoize materials to prevent recreation on every render
+  const trim=useMemo(wallTrim,[]);
+  useEffect(()=>()=>{trim.wood.dispose();trim.reveal.dispose();},[trim]);
+  const [shell,roomInverse]=useRoomFrame();
+  const illuminate=useMemo(()=>shader=>roomLighting(shader,roomInverse),[roomInverse]);
   const materials = useMemo(() => ({
     wall: new THREE.MeshStandardMaterial({
-      onBeforeCompile: roomLighting,
+      onBeforeCompile: illuminate,
       color: palette.wall,
       roughness: 0.8,
       metalness: 0.0
     }),
     hardwood: new THREE.MeshStandardMaterial({
-      onBeforeCompile: roomLighting,
+      onBeforeCompile: illuminate,
       color: palette.floor,
+      userData: {surface:'hardwood'},
       roughness: 0.4,
       metalness: 0.0,
       polygonOffset: true,
@@ -29,16 +35,16 @@ function Structure() {
       polygonOffsetUnits: 1
     }),
     roof: new THREE.MeshStandardMaterial({
-      onBeforeCompile: roomLighting,
+      onBeforeCompile: illuminate,
       color: palette.roof,
       roughness: 0.7,
       metalness: 0.0
     })
-  }), [palette]);
+  }), [palette,illuminate]);
   useEffect(() => () => Object.values(materials).forEach(material => material.dispose()), [materials]);
 
   return (
-    <group name="Structure">
+    <group name="Structure" ref={shell}>
       {/* Walls */}
       <group name="Walls">
         {/* Back wall */}
@@ -52,6 +58,12 @@ function Structure() {
         </mesh>
       </group>
 
+      <mesh name="Oak baseboards and slab edging" geometry={trim.wood} receiveShadow>
+        <meshStandardMaterial color={palette.stairs} roughness={.51}/>
+      </mesh>
+      <mesh name="Shadow reveal" geometry={trim.reveal} receiveShadow>
+        <meshStandardMaterial color="#554338" roughness={.78}/>
+      </mesh>
       {/* Floors */}
       <group name="Floors">
         {/* One continuous timber slab from the stair tower to the right wall.

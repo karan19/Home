@@ -73,10 +73,10 @@ function LampHalos({street}) {
   </points>;
 }
 
-export default function Block({ night, daylight, onReady, street }) {
+export default function Block({ night, daylight, onReady, street, run }) {
   return <group position-y={pavementY}>
     <Parts frame={street ? furnitureFrame : streetFrame} build={street ? streetLandscape : landscape} night={night}/>
-    <AssetBoundary id="ground" onReady={onReady}><PlanetGround street={street} daylight={daylight}/></AssetBoundary>
+    <AssetBoundary id="ground" onReady={onReady}><PlanetGround street={street} daylight={daylight} run={run}/></AssetBoundary>
     <AssetBoundary id="trees" onReady={onReady}><StreetTrees street={street}/></AssetBoundary>
     <AssetBoundary id="parked cars" onReady={onReady}><ParkedVehicles street={street} night={night}/></AssetBoundary>
     {night && <LampHalos street={street}/>}

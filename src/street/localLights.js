@@ -1,3 +1,4 @@
+import { finishKind, installReflection, installSurface } from './surfaceFinish.js';
 import { ShaderChunk } from 'three';
 
 // The street has a single directional shadow. Room fixtures have no
@@ -7,6 +8,7 @@ const local = `
 #if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
   for (int i = 0; i < NUM_POINT_LIGHTS; ++i) {
     PointLight lamp = pointLights[i];
+    if (dot(lamp.color,lamp.color)==0.) continue;
     vec3 delta = lamp.position - geometryPosition;
     if (lamp.distance > 0. && dot(delta, delta) >= lamp.distance * lamp.distance) continue;
     if (dot(delta, geometryNormal) <= 0.) continue;
@@ -17,6 +19,7 @@ const local = `
 #if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )
   for (int i = 0; i < NUM_SPOT_LIGHTS; ++i) {
     SpotLight lamp = spotLights[i];
+    if (dot(lamp.color,lamp.color)==0.) continue;
     vec3 delta = lamp.position - geometryPosition;
     if (lamp.distance > 0. && dot(delta, delta) >= lamp.distance * lamp.distance) continue;
     if (dot(delta, geometryNormal) <= 0.) continue;
@@ -33,6 +36,7 @@ const strips = `
 #if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )
   for (int i = 0; i < NUM_RECT_AREA_LIGHTS; ++i) {
     RectAreaLight strip = rectAreaLights[i];
+    if (dot(strip.color,strip.color)==0.) continue;
     vec3 delta = strip.position - geometryPosition;
     float d2 = dot(delta, delta);
     if (d2 >= 36.) continue;
@@ -61,17 +65,28 @@ const lighting = streetChunk(ShaderChunk.lights_fragment_begin);
 
 // Patch only this view's surfaces. Preserve the room bounce, wood grain,
 // and character shaders and restore shared GLTF materials on teardown.
-export function streetMaterials() {
-  const patched = new Map();
+export function streetMaterials(anisotropy=8) {
+  const patched = new Map(), filtered = new Map();
   function install(material) {
     if (!material?.isMeshStandardMaterial || patched.has(material)) return;
+    for(const map of [material.map,material.normalMap,material.roughnessMap,material.aoMap]) {
+      if(!map || map.isVideoTexture || !map.generateMipmaps || map.anisotropy>=anisotropy) continue;
+      if(!filtered.has(map)) filtered.set(map,map.anisotropy);
+      map.anisotropy=anisotropy;
+      map.needsUpdate=true;
+    }
+    const finish=finishKind(material);
+    const shiny=!material.userData.ownReflection && !material.userData.flight && !material.emissiveMap && !material.map?.isVideoTexture &&
+      (material.roughness<.62 || material.metalness>.17 || material.opacity<.85);
     const { onBeforeCompile, customProgramCacheKey } = material;
     const key = customProgramCacheKey.call(material);
     material.onBeforeCompile = function(shader, renderer) {
       onBeforeCompile.call(this, shader, renderer);
+      installSurface(shader,finish);
+      if(shiny) installReflection(shader);
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lighting);
     };
-    material.customProgramCacheKey = () => key + '/street-local';
+    material.customProgramCacheKey = () => key + '/street-local/' + finish+(shiny?'/reflection':'');
     material.needsUpdate = true;
     function restore() {
       patched.delete(material);
@@ -90,6 +105,13 @@ export function streetMaterials() {
         else install(material);
       });
     },
-    dispose() { for (const restore of patched.values()) restore(); },
+    dispose() {
+      for (const [map,original] of filtered) {
+        map.anisotropy=original;
+        map.needsUpdate=true;
+      }
+      filtered.clear();
+      for (const restore of patched.values()) restore();
+    },
   };
 }

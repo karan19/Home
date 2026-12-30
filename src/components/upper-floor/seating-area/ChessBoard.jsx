@@ -1,10 +1,11 @@
+import { modelUrl } from '../../../shared/streetModels.js';
 import React, { useState } from 'react';
 import { useCursor, useGLTF } from '@react-three/drei';
 import FittedModel from '../../FittedModel';
 import { SEATING_AREA } from '../../../config/upperFloorCoordinates';
 import { useInteractiveAudio } from '../../../hooks/useInteractiveAudio';
 
-const MODEL = '/models/chess-set/chess-set.glb';
+const MODEL = modelUrl('chess-set/chess-set');
 
 export default function ChessBoard() {
   const [hovered, setHovered] = useState(false);

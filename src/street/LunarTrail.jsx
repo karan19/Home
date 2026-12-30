@@ -1,89 +1,107 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
-import { moon, moonRadius, moonRotation, sunDirection } from './spaceMap.js';
-import { lunarRadiusAt } from './lunarWalk.js';
+import { DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, Matrix4, Vector3 } from 'three';
+import { moon, moonRotation } from './spaceMap.js';
+import { basaltGeometry, nearbyStones, stamp, stoneField, stoneTypes } from './lunarStones.js';
+
+import { flightFinish } from './flightFinish.js';
 
 const toLocal=new Matrix4().makeRotationFromQuaternion(moonRotation).setPosition(moon).invert();
-const printLimit=160, stoneCount=4800;
-const centre=new Vector3(), east=new Vector3(), north=new Vector3(), up=new Vector3();
-const at=new Vector3(), axes=new Matrix4(), scale=new Vector3(), turn=new Quaternion();
-
-// Rest a mark on the local slope, including triangles at the edge of the
-// level landing zone. Sample a footprint-sized patch to bridge seams.
-function ground(geometry,p) {
-  p.normalize().multiplyScalar(lunarRadiusAt(geometry,p));
-  return p;
-}
-function stamp(geometry,point,forward) {
-  ground(geometry,centre.copy(point));
-  east.crossVectors(centre,forward).normalize();
-  north.crossVectors(east,centre).normalize();
-  ground(geometry,at.copy(centre).addScaledVector(east,.095));
-  east.subVectors(at,centre).normalize();
-  ground(geometry,at.copy(centre).addScaledVector(north,.15));
-  north.subVectors(at,centre).normalize();
-  up.crossVectors(north,east).normalize();
-  north.crossVectors(east,up);
-  return axes.makeBasis(east,up,north).setPosition(centre.addScaledVector(up,.009));
-}
-
+const printLimit=160;
+const observer=new Vector3();
 function tread(geometry) {
-  const vertices=[];
-  for (let i=0;i<9;i++) {
-    const w=i===0 || i===8 ? .052 : i===3 ? .049 : .068;
-    const z=i*.034-.15;
-    vertices.push(-w,0,z,-w,0,z+.025,w,0,z+.025,-w,0,z,w,0,z+.025,w,0,z);
+  // Eight bars match the boot sole. Chamfer the tips and squeeze in the
+  // instep. A thin shoulder of disturbed dust surrounds each indentation.
+  const vertices=[],colors=[];
+  function triangle(a,b,c,tint) {
+    vertices.push(...a,...b,...c);
+    for(let i=0;i<3;i++) colors.push(tint,tint,tint);
+  }
+  for (let i=0;i<8;i++) {
+    const w=i===0 || i===7 ? .052 : i===3 ? .047 : .063;
+    const z=i*.032-.114;
+    const rim=[[-w+.007,0,z-.011],[-w,0,z-.005],[-w,0,z+.006],[-w+.007,0,z+.011],
+      [w-.007,0,z+.011],[w,0,z+.006],[w,0,z-.005],[w-.007,0,z-.011]];
+    const lip=rim.map(([x,,p])=>[x*1.07,.001,z+(p-z)*1.29]);
+    for(let j=0;j<rim.length;j++) {
+      const k=(j+1)%rim.length;
+      triangle([0,0,z],rim[j],rim[k],.025);
+      const tint=j<4?.34:.085;
+      triangle(lip[j],lip[k],rim[k],tint);
+      triangle(rim[j],lip[j],rim[k],tint);
+    }
   }
   geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
 }
 
-// Bake the sunlight into each stone once. The scatter costs a single
-// draw call, even on the far side of the Moon.
-function scatter(mesh,geometry) {
-  let seed=19;
-  const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  const color=new Color(), position=new Vector3(), forward=new Vector3();
-  const vertices=mesh.geometry.attributes.position;
-  const shades=[];
-  for (let i=0;i<vertices.count;i++) {
-    position.fromBufferAttribute(vertices,i).normalize();
-    const factor=1+.23*Math.sin(14*position.x+21*position.y+8*position.z);
-    vertices.setXYZ(i,position.x*factor,position.y*factor,position.z*factor);
-    const shade=.44+.44*position.y+.22*random();
-    shades.push(shade,shade,shade);
-  }
-  mesh.geometry.setAttribute('color',new Float32BufferAttribute(shades,3));
-  for (let i=0;i<stoneCount;i++) {
-    const angle=random()*2*Math.PI;
-    const arc=i<850 ? (6.8+random()*32)/moonRadius : Math.acos(1.996*random()-1);
-    const r=Math.sin(arc);
-    position.set(r*Math.cos(angle),r*Math.sin(angle),Math.cos(arc));
-    const size=.022+.277*random()**3;
-    forward.set(-Math.sin(angle),Math.cos(angle),0);
-    forward.applyQuaternion(turn.setFromAxisAngle(position,random()*Math.PI));
-    const m=stamp(geometry,position,forward);
-    m.scale(scale.set(size,size*(.38+.52*random()),size*(.64+.73*random())));
-    mesh.setMatrixAt(i,m);
-    const daylight=Math.max(0,position.dot(sunDirection));
-    color.setRGB(.035+daylight,.042+daylight,.064+daylight);
-    mesh.setColorAt(i,color.multiplyScalar(.12+.29*random()));
-  }
-  mesh.instanceMatrix.needsUpdate=true;
-  mesh.instanceColor.needsUpdate=true;
-  mesh.computeBoundingSphere();
-}
-
-export default function LunarTrail({geometry,walk}) {
-  const rocks=useRef(), prints=useRef(), last=useRef();
+// Keep the contact darkening attached to the same footprint as each stone.
+// Sharing the transform with its rock costs no second instance upload.
+function Outcrop({geometry,walk,flight,stone,type}) {
+  const rocks=useRef(), contact=useRef(), field=useRef();
+  const last=useMemo(()=>new Vector3(Infinity,0,0),[]);
+  const shape=useMemo(()=>basaltGeometry(type),[type]);
+  const {count,range}=stoneTypes[type];
   useLayoutEffect(()=>{
-    scatter(rocks.current,geometry);
+    const m=rocks.current;
+    m.count=0;
+    m.instanceColor??=new InstancedBufferAttribute(new Float32Array(count*3),3);
+    m.instanceColor.setUsage(DynamicDrawUsage);
+    m.instanceMatrix.setUsage(DynamicDrawUsage);
+    if(contact.current) {
+      contact.current.count=0;
+      contact.current.instanceMatrix=m.instanceMatrix;
+    }
+    field.current=null;
+    last.x=Infinity;
+  },[geometry,type,count,last]);
+  useEffect(()=>()=>shape.dispose(),[shape]);
+  useFrame(()=>{
+    const mesh=rocks.current;
+    observer.setFromMatrixPosition(walk?.frame ?? flight.frame).applyMatrix4(toLocal);
+    if(observer.distanceToSquared(last)<.21**2) return;
+    if(!walk && Math.abs(observer.length()-geometry.parameters.radius)>range+2) {
+      mesh.count=0;
+      if(contact.current) contact.current.count=0;
+      last.x=Infinity;
+      return;
+    }
+    last.copy(observer);
+    field.current??=stoneField(geometry,type);
+    mesh.count=nearbyStones(field.current,observer,mesh.instanceMatrix.array,mesh.instanceColor.array);
+    for(const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0,mesh.count*attr.itemSize);
+      attr.needsUpdate=true;
+    }
+    if(contact.current) contact.current.count=mesh.count;
+  },-.5);
+  return <>
+    <instancedMesh ref={rocks} args={[shape,stone,count]} frustumCulled={false}
+      name="Lunar basalt" userData={{sunCaster:'moon'}}/>
+    {type<2 && <instancedMesh ref={contact} args={[undefined,undefined,count]}
+      frustumCulled={false} name="Basalt contact">
+      <planeGeometry args={[3.1,3.1]}/>
+      <shaderMaterial transparent depthWrite={false}
+        vertexShader="varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position.x,0.,-position.y,1.);}"
+        fragmentShader="varying vec2 p;void main(){gl_FragColor=vec4(.016,.021,.027,.42*(1.-smoothstep(.31,1.,length(p))));}"/>
+    </instancedMesh>}
+  </>;
+}
+
+export default function LunarTrail({geometry,walk,flight,solar}) {
+  const stone=useMemo(()=>flightFinish(solar,'rock',{roughness:.98}),[solar]);
+  useEffect(()=>()=>stone.dispose(),[stone]);
+  const prints=useRef(), last=useRef();
+  useLayoutEffect(()=>{
+    if (!walk) return;
     tread(prints.current.geometry);
     prints.current.count=0;
     last.current={step:0,landings:0,count:0};
   },[geometry,walk]);
 
   useFrame(()=>{
+    if (!walk) return;
     const {steps,side,speed,stance,contact}=walk.stride;
     const history=last.current;
     const landed=walk.landings!==history.landings;
@@ -106,13 +124,11 @@ export default function LunarTrail({geometry,walk}) {
   });
 
   return <>
-    <instancedMesh ref={rocks} args={[undefined,undefined,stoneCount]} name="Lunar rocks">
-      <icosahedronGeometry args={[1,0]}/>
-      <meshBasicMaterial vertexColors toneMapped={false}/>
-    </instancedMesh>
-    <instancedMesh ref={prints} args={[undefined,undefined,printLimit]} frustumCulled={false} name="Boot prints">
+    {stoneTypes.map((_,type)=><Outcrop key={type} type={type} geometry={geometry}
+      walk={walk} flight={flight} stone={stone}/>)}
+    {walk && <instancedMesh ref={prints} args={[undefined,undefined,printLimit]} frustumCulled={false} name="Boot prints">
       <bufferGeometry/>
-      <meshBasicMaterial color="#0d111e" transparent opacity={.52} depthWrite={false} toneMapped={false}/>
-    </instancedMesh>
+      <meshBasicMaterial vertexColors transparent opacity={.68} depthWrite={false} toneMapped={false}/>
+    </instancedMesh>}
   </>;
 }

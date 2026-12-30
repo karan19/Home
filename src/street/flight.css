@@ -25,6 +25,23 @@
   font-size:11px; color:#fafafa; white-space:nowrap
 }
 .street-scene .flight-timeline input {width:clamp(94px,19vw,220px)}
+.cruise-readout {
+  box-sizing:border-box;width:min(358px,94vw);padding:8px 14px 14px;
+  border:1px solid #b1dcff29;border-radius:14px;background:linear-gradient(130deg,#0b2339ed,#081321eb);
+  pointer-events:none;color:#e7eff9;font:500 11px/1.3 system-ui;font-variant-numeric:tabular-nums
+}
+.cruise-caption {display:flex;gap:5px;justify-content:space-between}
+.cruise-caption b {color:#a0f2ee}
+.cruise-path {height:1px;margin:12px 10px 0;position:relative;background:linear-gradient(90deg,#6fd8ee,#f4ca8b)}
+.cruise-path i {display:block;position:absolute;top:50%;translate:-50% -50%}
+.cruise-earth,.cruise-saturn {width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 65% 30%,#e0fdff,#61bbe5 32%,#184d83 68%,#05101e)}
+.cruise-saturn {left:100%;background:radial-gradient(circle at 32% 28%,#ffedc8,#dea760 53%,#453b32 81%)}
+.cruise-saturn::after {content:"";display:block;position:absolute;inset:3px -5px;border-radius:50%;
+  border:1.5px solid #fce2ad;transform:rotate(-24deg);border-top-color:transparent}
+.cruise-ship {width:14px;height:12px;background:#fff;clip-path:polygon(0 0,100% 50%,0 100%,24% 50%);transition:left .1s linear}
+@media(prefers-reduced-motion:reduce){.cruise-ship {transition:none}}
+@media(max-width:350px){.cruise-readout {font-size:10px;padding-inline:9px}}
 @media(max-width:800px) {
   .street-scene .flight-playback {border-radius:20px;gap:5px}
   .street-scene .flight-playback button {font-size:11px;padding:7px}

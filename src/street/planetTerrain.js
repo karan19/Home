@@ -1,9 +1,9 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
-import { midX, midZ, lapLength, pole, radius, surface, coastAt, longitude } from './planet.js';
+import { Box3, BufferGeometry, Float32BufferAttribute, Frustum, Matrix4, Vector3 } from 'three';
+import { midX, midZ, lapLength, pole, radius, surface, coastAt, longitude, streetFrame } from './planet.js';
 import { streetSurface, walkingRadius, waterEdge } from './streetScale.js';
 import { fitFootings } from './buildingLots.js';
 import { planting } from './planting.js';
-import { island, islandRadius, stretch } from './islandLayout.js';
+import { island, islandRadius, launchIsland, launchRadius, stretch } from './islandLayout.js';
 
 const tau = Math.PI*2;
 const mix = (a,b,t)=>a+(b-a)*t;
@@ -32,6 +32,21 @@ export function landscapeGeometry(street=false) {
   });
   const p = new Vector3(), normal=new Vector3();
   const center = new Vector3(midX,street ? -walkingRadius : -radius,midZ);
+  // Tint shallow water in the same local metres as each island mesh.
+  // Near the pole a degree of longitude is much narrower than at the street.
+  const reefs=[island,launchIsland].map(site=>({site,inverse:streetFrame(site.x,site.z).invert()}));
+  const sampleReef=new Vector3();
+  function reefDistance(x,z) {
+    let nearest=Infinity;
+    for (const {site,inverse} of reefs) {
+      if (street) sampleReef.set(longitude(x-site.x+midX),0,z-site.z);
+      else sampleReef.copy(p).applyMatrix4(inverse);
+      const {x:u,y:v,z:w}=sampleReef;
+      const distance=site===island ? Math.hypot(u/stretch,v,w)-islandRadius : Math.hypot(u,v,w)-launchRadius;
+      nearest=Math.min(nearest,distance);
+    }
+    return nearest;
+  }
   for (const side of [-1,1]) {
     const start = positions.length/3;
     for (let i=0;i<=count;i++) {
@@ -60,8 +75,8 @@ export function landscapeGeometry(street=false) {
         }
         const dry = .48+.12*Math.cos(21*a+Math.sin(z))+.06*Math.sin(z*1.2);
         if (water) {
-          const reef=street && side>0 ? Math.hypot(longitude(x-island.x+midX)/stretch,z-island.z) : Infinity;
-          const foam = Math.max(Math.exp(-(d-coast)*.085),.95*Math.exp(-Math.max(0,reef-islandRadius)*.21))
+          const reef=side>0 ? reefDistance(x,z) : Infinity;
+          const foam = Math.max(Math.exp(-(d-coast)*.085),.95*Math.exp(-Math.max(0,reef)*.21))
             *(.88+.12*Math.cos(28*a+z*1.5));
           color.push(.009+.047*foam,.096+.39*foam,.215+.37*foam);
         } else if (beach || j===fields-1) {
@@ -82,8 +97,15 @@ export function landscapeGeometry(street=false) {
   g.setAttribute('uv',new Float32BufferAttribute(uv,2));
   g.setAttribute('color',new Float32BufferAttribute(color,3));
   g.setIndex([...land,...sea]);
-  g.addGroup(0,land.length,0);
-  g.addGroup(land.length,sea.length,1);
+  if (street) {
+    // Each verge runs the length of both approaches. Let the walk camera
+    // select a contiguous section of each without crossing the road.
+    for(const i of [0,1]) g.addGroup(i*land.length/2,land.length/2,0);
+    for(const i of [0,1]) g.addGroup(land.length+i*sea.length/2,sea.length/2,1);
+  } else {
+    g.addGroup(0,land.length,0);
+    g.addGroup(land.length,sea.length,1);
+  }
   g.computeVertexNormals();
   if (street) return g;
   // Weld the seam normals but keep separate UVs. Average the fan normals
@@ -98,4 +120,37 @@ export function landscapeGeometry(street=false) {
     for(let i=0;i<=columns;i++) n.setXYZ(start+(i+1)*rows-1,0,0,start===0?-1:1);
   }
   return g;
+}
+
+// Exact bounds for short strips of the walking terrain. The renderer
+// draws the span from the first to the last intersecting box, at the
+// original density. Keep ray tests, normals and export on the whole mesh.
+export function walkTerrainRanges(ground) {
+  const frustum=new Frustum(), clip=new Matrix4(), point=new Vector3();
+  const bands=new Map();
+  for (const group of ground.groups) {
+    const step=group.count/(columns*2)*16, boxes=[];
+    for(let start=group.start;start<group.start+group.count;start+=step) {
+      const box=new Box3();
+      for(let i=start;i<start+step;i++) {
+        box.expandByPoint(point.fromBufferAttribute(ground.attributes.position,ground.index.getX(i)));
+      }
+      boxes.push(box);
+    }
+    bands.set(group,{boxes,step});
+  }
+  return {
+    onBeforeRender(_renderer,_scene,camera,geometry,_material,group) {
+      const band=bands.get(group);
+      if(!band) return;
+      const {boxes,step}=band;
+      clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld);
+      frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth);
+      let first=0,end=boxes.length;
+      while(first<end && !frustum.intersectsBox(boxes[first])) first++;
+      while(end>first && !frustum.intersectsBox(boxes[end-1])) end--;
+      geometry.setDrawRange(group.start+first*step,(end-first)*step);
+    },
+    onAfterRender() { ground.setDrawRange(0,Infinity); },
+  };
 }

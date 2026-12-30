@@ -2,6 +2,7 @@ import React,{useMemo} from 'react';
 import {SRGBColorSpace} from 'three';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
 import {useTexture} from '@react-three/drei';
+import { Glazing, Parts } from '../street/Parts';
 import {Box,Disc,Print,Prop,Plant} from '../shared/Furniture';
 import BakeryCase from '../shared/BakeryCase';
 import {cafeCasePosition} from './bakery.js';
@@ -10,15 +11,57 @@ const oak='#895334',wood='#503023',green='#17534a',brass='#d39a53',cream='#f6dfb
 const pi=Math.PI;
 function Lamp({x,z}){
   return <group position={[x,0,z]}>
-    <Disc p={[0,3.09,0]} h={1.12} r={.014} c={ink}/>
-    <Disc p={[0,2.62,0]} h={.2} r={.073}/>
+    <Disc p={[0,3.59,0]} h={.063} r={.067} c={ink}/>
+    <Disc p={[0,3.09,0]} h={1.03} r={.006} c={ink}/>
+    <Disc p={[0,2.612,0]} h={.14} r={.045}/>
+    <Disc p={[0,2.676,0]} h={.024} r={.027} c={ink}/>
     <Disc p={[0,2.43,0]} h={.25} r={.32} top={.08} c={green}/>
     <Disc p={[0,2.305,0]} h={.026} r={.324}/>
     <mesh position-y={2.29}><sphereGeometry args={[.107,24,16]}/><meshBasicMaterial color="#fff4c6" toneMapped={false}/></mesh>
     <pointLight position={[0,2.14,0]} color="#ffbb65" intensity={4} distance={3.3}/>
   </group>;
 }
-function Shell(){
+const panes=[-2.34,0,2.34].map(z=>[-5.055,2.15,z,2.36,2.81,1,'#9ebabc',pi/2]);
+
+function windowTrim({box,metal}) {
+  for(const z of [-2.34,0,2.34]) {
+    for(const k of [-1,1]) {
+      box(-4.938,2.14,z+k*1.083,.04,2.51,.023,'#93674a');
+      box(-5.075,2.14,z+k*.029,.075,2.51,.023,'#543e2a');
+    }
+    metal(-4.882,1.677,z,.025,.19,.026,brass);
+    metal(-4.913,1.742,z,.073,.028,.028,brass);
+    metal(-4.913,1.611,z,.073,.028,.028,brass);
+  }
+  box(-5.034,.797,-.015,.37,.057,7.46,wood);
+  metal(-4.884,.816,0,.055,.032,7.39,brass);
+  // Fluted base and a narrow kick plate below the pastry counter.
+  for(let i=0;i<95;i++) box(-3.429+i*.067,.492,-.89,.046,.86,.047,i%3===0?'#70432b':'#814c2d');
+  metal(-.28,.112,-.879,6.412,.093,.048,'#a08351');
+  metal(-.28,.955,-.884,6.463,.036,.049,brass);
+}
+
+// Identical drawer and record assemblies share draw calls. Keep individual
+// sleeves slightly staggered, with bands of gilt type along their spines.
+function cabinets({box,metal}) {
+  for(let i=0;i<12;i++) {
+    const x=-3.88+i*.66;
+    box(x,.48,-2.82,.639,.82,.035,wood);
+    box(x,.528,-2.798,.531,.61,.011,i%3===0?'#5d3624':'#593326');
+    for(const dx of [-.092,.092]) metal(x+dx,.8,-2.769,.016,.016,.053,brass);
+    metal(x,.8,-2.745,.23,.019,.019,brass);
+  }
+}
+const sleeves=['#b64b33','#315a51','#daa744','#764129','#c68e64','#2e3739','#f2dcad'];
+function vinylShelf({box}) {
+  for(const center of [-.32,.32]) for(let i=0;i<15;i++) {
+    const x=center-.248+i*.033,z=.05+.018*Math.cos(i);
+    box(x,.389,z,.031,.38,.38,sleeves[i%7]);
+    for(const y of [.247,.279,.541]) box(x,y,z+.1905,.023,.005,.002,brass);
+    box(x,.461,z+.1905,.009,.078,.002,i%3?'#eee1cc':'#211f26');
+  }
+}
+function Shell({street}){
   return <>
     <group position={[.6,0,.85]} scale={[1.117,1,1.227]}>
     <Box p={[0,-.21,0]} s={[10.3,.38,7.5]} r={.065}/>
@@ -38,11 +81,12 @@ function Shell(){
     <Box p={[-5,.4,0]} s={[.23,.8,7.45]} c={oak}/>
     <Box p={[-5,3.61,0]} s={[.3,.16,7.48]}/>
     {[-2.34,0,2.34].map(z=><group key={z}>
-      <Print kind="window" p={[-5.055,2.15,z]} s={[2.36,2.81]} rot={pi/2} lit/>
+      {!street && <Print kind="window" p={[-5.055,2.15,z]} s={[2.36,2.81]} rot={pi/2} lit/>}
       <Box p={[-4.966,2.18,z]} s={[.085,2.77,.05]}/>
       <Box p={[-4.96,2.78,z]} s={[.12,.065,2.35]}/>
     </group>)}
     {[-3.51,-1.17,1.17,3.51].map(z=><Box key={z} p={[-5,1.8,z]} s={[.23,3.65,.15]}/>)}
+    {street && <><Glazing items={panes} opacity={.26}/><Parts build={windowTrim}/></>}
     <Box p={[-4.82,.98,-1.22]} s={[.67,.095,4.4]} c={oak}/>
     <Box p={[-4.93,3.37,.02]} s={[.22,.32,7.22]} c={oak}/>
     <Box p={[6.13,.64,-.64]} s={[.2,1.29,5.79]}/>
@@ -58,10 +102,7 @@ function CoffeeBar(){
   return <>
     <Box p={[-.25,.47,-3.14]} s={[7.94,.94,.62]} c={oak}/>
     <Box p={[-.25,.964,-3.12]} s={[8.04,.074,.72]} c={cream}/>
-    {Array.from({length:12},(_,i)=><group key={i}>
-      <Box p={[-3.88+i*.66,.48,-2.82]} s={[.639,.82,.035]}/>
-      <Box p={[-3.88+i*.66,.8,-2.79]} s={[.23,.023,.034]} c={brass}/>
-    </group>)}
+    <Parts build={cabinets}/>
     <Box p={[-.25,1.44,-3.29]} s={[7.94,.064,.38]} c={oak}/>
     {[-3.6,-2.7,1.92,2.8].map(x=><Prop key={x} id="jars" x={x} z={-3.28} y={1.473} s={[.74,.33,.22]}/>)}
     {[-1.5,-1.15,-.8,.1,.45,.8].map(x=><Prop key={x} id="cups" x={x} z={-3.23} y={1.473} s={[.21,.27,.21]}/>)}
@@ -78,8 +119,10 @@ function CoffeeBar(){
     {[-.12,.13].map(x=><Prop key={x} id="cups" x={x} z={-1.38} y={1.075} s={[.225,.32,.23]}/>)}
     <BakeryCase position={cafeCasePosition}/>
 
-    {[-3.68,3.06].map(x=><Box key={x} p={[x,3.61,-2.4]} s={[.08,.075,2.15]} c={ink}/>)}
-    {[-3.68,3.06].map(x=><Lamp key={x} x={x} z={-1.33}/>)}
+    {[-4.21,3.72].map(x=><group key={x}>
+      <Box p={[x,3.61,-2.4]} s={[.034,.037,2.21]} c="#735d40"/>
+      <Lamp x={x} z={-1.33}/>
+    </group>)}
   </>;
 }
 function Library(){
@@ -96,7 +139,6 @@ function Library(){
   </group>;
 }
 function RecordCorner(){
-  const sleeves=['#b64b33','#315a51','#daa744','#764129','#c68e64','#2e3739','#f2dcad'];
   return <>
     <Library/>
     <Box p={[-4.86,2.77,4.42]} s={[.08,1.06,1.06]}/>
@@ -105,9 +147,7 @@ function RecordCorner(){
       <Box p={[0,.15,0]} s={[1.34,.09,.56]}/>
       <Box p={[0,.71,0]} s={[1.41,.085,.63]} c={oak} r={.018}/>
       {[-.64,0,.64].map(x=><Box key={x} p={[x,.35,0]} s={[.055,.7,.54]}/>)}
-      {[-.32,.32].map(x=><group key={x} position={[x,0,0]}>
-        {Array.from({length:15},(_,i)=><Box key={i} p={[-.248+i*.033,.389,.05+.018*Math.cos(i)]} s={[.031,.38,.38]} c={sleeves[i%7]}/>)}
-      </group>)}
+      <Parts build={vinylShelf}/>
       <Prop id="vinyl" x={0} z={0} y={.753} s={[.55,.135,.435]}/>
       {[-.48,.48].map(x=><group key={x} position={[x,.753,0]}>
         <Box p={[0,.171,0]} s={[.215,.342,.218]} c={wood} r={.012}/>
@@ -123,8 +163,8 @@ function RecordCorner(){
       <Box p={[0,.744,-.074]} s={[.12,.032,.065]} c={ink}/>
       <Prop id="guitar" x={0} z={0} y={.065} s={[.44,1.14,.155]}/>
     </group>
-    <Prop id="lamp" x={-3.65} z={1.15} yaw={.84} s={[.52,1.78,.41]}/>
-    <pointLight position={[-3.47,1.33,1.31]} intensity={1.65} distance={2.5} color="#ffb761"/>
+    <Prop id="lamp" x={-4.51} z={1.15} yaw={.84} s={[.52,1.78,.41]}/>
+    <pointLight position={[-4.33,1.33,1.31]} intensity={1.65} distance={2.5} color="#ffb761"/>
     <Prop id="retriever" x={-3.54} z={4.45} yaw={.4} s={[1.15,.385,.79]}/>
   </>;
 }
@@ -165,9 +205,9 @@ function Dining(){
     <Prop id="camera" x={2.99} y={.786} z={3.27} yaw={-.44} s={[.202,.14,.171]}/>
   </>;
 }
-export default function Interior(){
+export default function Interior({street=false}){
   return <group>
-    <Shell/>
+    <Shell street={street}/>
     <CoffeeBar/>
     {[-1.81,-.74,.33].map(z=><Prop key={z} id="stool" x={-4.22} z={z} path="house-props/oak-island-stool" s={[.47,.73,.47]}/>)}
     <Latte x={-4.74} y={1.029} z={-.82}/>

@@ -1,0 +1,104 @@
+.street-scene .mission-map {
+  pointer-events:auto; font:500 12px/1.42 system-ui,sans-serif;
+  letter-spacing:normal; margin-top:6px; color:#eaf2fa
+}
+.street-scene .mission-map button {font:600 12px/1.35 system-ui,sans-serif; border:0; background:none; color:inherit;
+  border-radius:6px; padding:0; cursor:pointer; display:flex; align-items:center; gap:6px}
+.street-scene .mission-map button:focus-visible {outline:2px solid #f5c483; outline-offset:2px}
+.street-scene .mission-map>button {color:#a8e6e8; min-height:23px}
+.street-scene .mission-map>button:hover {color:white;background:#23606c}
+.street-scene .mission-map .mission-stop[aria-pressed=true] {background:transparent}
+.street-scene .mission-map .mission-stop:hover {background:#b6dce216}
+.street-scene .mission-experiment button:hover {background:#e8fffa}
+.street-scene .mission-map>button svg {width:16px;height:16px;stroke-width:1.25}
+.street-scene .mission-map>button span {margin-left:3px; font-size:15px}
+.mission-map section {
+  position:absolute;top:calc(100% + 7px);left:0; width:min(354px,calc(100vw - 40px));
+  padding:16px;box-sizing:border-box;border:1px solid #caddef30; border-radius:16px;
+  background:linear-gradient(150deg,#12283ded,#071428f7); box-shadow:0 8px 38px #01091c45;
+  white-space:normal;max-height:calc(100dvh - 278px); overflow:auto;overscroll-behavior:contain;
+}
+.mission-label,.mission-sources {letter-spacing:.11em;font-size:10px;text-transform:uppercase;color:#afbdce}
+.mission-chart {position:relative;display:flex;justify-content:space-between;margin:16px 0 9px}
+.mission-axis {position:absolute;top:12px;left:13%;right:13%;height:1px;background:#8390a5;pointer-events:none}
+.mission-axis i,.mission-track i {display:block;position:absolute;transform:translate(-50%,-50%)}
+.mission-axis .mission-ship {top:-12px;border:5px solid transparent;border-top:7px solid #ffcc8a;transition:left .15s linear}
+.mission-pulse {width:8px;height:8px;border-radius:50%; background:white;box-shadow:0 0 8px #7dfafa;z-index:2}
+.street-scene .mission-map .mission-stop {flex:0 0 26%;flex-direction:column;gap:1px;font-size:12px;color:#c8d7e6}
+.street-scene .mission-map .mission-stop[aria-pressed=true],.street-scene .mission-map .mission-stop:hover {color:#ffda9c}
+.mission-stop small {font-size:10.5px;font-weight:400}
+.mission-stop span {position:relative;display:block;margin:0 auto 5px;width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(ellipse at 33% 24%,#d1fbf3,#5092ad 39%,#163351 77%,#051225);box-shadow:0 0 0 3px #102239}
+.stop-1 span {width:16px;height:16px;margin:4px 0 9px;background:radial-gradient(circle at 33% 24%,#fcf5e7,#83868b 57%,#414550)}
+.stop-2 span {background:#19293b;border:4px dashed #e8dcca;box-sizing:border-box}
+.mission-track {display:flex; align-items:center;gap:7px;color:#ffe1b6; font-size:11px;border-top:1px solid #bdd8f61f;padding-top:10px}
+.mission-track i {margin-left:3px;position:static; transform:rotate(45deg);width:6px;height:6px;background:#ffcc8a}
+.mission-track strong {margin-left:auto;white-space:nowrap}
+.mission-fact {margin:9px 0 12px; color:#e0ebf6}
+.mission-scale {display:flex;align-items:center;gap:7px;cursor:pointer;color:#b5e2e5;margin:7px 0 14px}
+.mission-scale input {height:16px;width:16px;margin:0;accent-color:#b7ebe6}
+.mission-experiment {background:#d7f5fa0a;padding:12px;border-radius:9px;border:1px solid #a3bccb2a;color:#d0deeb}
+.mission-experiment strong {display:block;color:#eff7ff;margin-bottom:4px;font-size:13px}
+.mission-timing {display:flex;justify-content:space-between;gap:5px;margin:10px 0;font-size:11px}
+.mission-timing [data-received=true] {color:#94f4cc}
+.street-scene .mission-experiment button {padding:7px 11px; background:#c5edeb; color:#143a40;min-width:118px;justify-content:center}
+.street-scene .mission-experiment button:disabled {background:#b8cdd9}
+.mission-experiment [role=status]:not(:empty) {margin-top:7px;color:#9ae4dc}
+.mission-labs {display:flex;gap:5px;margin-bottom:7px}
+.street-scene .mission-labs button {padding:5px 9px;font-size:11px;color:#abc3d7}
+.street-scene .mission-labs button:hover {color:white}
+.street-scene .mission-labs button[aria-pressed=true] {color:#baefeb;background:#225058}
+.jump-chart {display:grid;grid-template-columns:1fr 1fr;text-align:center;margin:7px 0 10px;font-variant-numeric:tabular-nums}
+.jump-chart>div {--jumper:#9ee5ec;color:var(--jumper)}
+.jump-chart>div+div {--jumper:#ffdaa7}
+.jump-chart small {display:block;color:#bfceda;font-size:11px}
+.jump-track {position:relative;height:68px;margin-bottom:6px;border-bottom:1px solid #7893ad;
+  background:linear-gradient(to bottom,#6c81922e 1px,transparent 1px) 0 0 / 100% 50%}
+.jump-track b,.jump-track i {position:absolute;left:50%;transform:translate(-50%,50%)}
+.jump-track i {width:32px;border-top:1px dashed var(--jumper);opacity:.58}
+.jump-track b {width:9px;height:9px;border-radius:50%;background:var(--jumper);box-shadow:0 0 11px currentColor}
+.spin-lab {display:grid;grid-template-columns:34% 1fr;gap:9px;margin-top:7px;align-items:center;font-variant-numeric:tabular-nums}
+.street-scene .spin-lab svg {width:100%; height:auto}
+.spin-wheel {animation:spin-demo linear infinite}
+@keyframes spin-demo {to {transform:rotate(360deg)}}
+.spin-lab output {font-weight:600;color:#ffda9c}
+.spin-lab label {display:block;margin-top:6px;font-size:11px}
+.spin-lab span {float:right;color:#ffda9c}
+.spin-lab input {display:block;width:100%;height:23px;cursor:pointer;accent-color:#ffda9c}
+.mission-note {margin:11px 0 8px;font-size:11px;color:#b2c7d9}
+.mission-sources a {margin-left:11px; color:#c6dbe7}
+@media(max-height:650px) {
+ .mission-map section {max-height:calc(100dvh - 208px)}
+}
+@media(max-height:425px) and (min-width:580px) {
+ .mission-map section {top:40px;left:calc(100% + 8px);max-height:calc(100dvh - 137px);width:min(324px,calc(100vw - 300px))}
+}
+@media(max-width:799px),(max-height:480px) {
+ .mission-map section:has([data-live=true]) {
+   left:0;top:calc(100% + 6px);width:clamp(98px,30vw,145px);
+   max-height:none;padding:7px;overflow:clip;border-radius:11px
+ }
+ .mission-map section:has([data-live=true])>:not(.mission-experiment),
+ .mission-experiment[data-live=true] :is(.jump-peak,small,.jump-prompt) {display:none}
+ .mission-experiment[data-live=true] {padding:0;background:none;border:0;font-size:10px}
+ .mission-experiment[data-live=true] .jump-chart {margin:5px 0}
+ .mission-experiment[data-live=true] .jump-track {height:54px}
+ .street-scene .mission-experiment[data-live=true] button {
+   background:none;padding:1px 0;width:100%;min-width:0;color:white;font-variant-numeric:tabular-nums
+ }
+ .mission-experiment[data-live=true] [role=status]:not(:empty) {margin-top:3px;text-align:center}
+}
+@media(max-width:360px) {
+ .street-scene .mission-map>button {font-size:10px;gap:3px}
+ .street-scene.planet-mode > header.loop-heading:has(.mission-map) {max-width:calc(100vw - 185px)}
+ .mission-map section {width:calc(100vw - 15px);padding:11px}
+}
+@media(max-height:346px) {
+ .mission-experiment[data-live=true] [role=status] {display:none}
+ .mission-experiment[data-live=true] .jump-track {height:34px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .spin-wheel {animation:none}
+ .mission-pulse,.jump-track b {display:none!important}
+ .mission-axis .mission-ship {transition:none}
+}

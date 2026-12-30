@@ -1,5 +1,10 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
 
+// The scissor is reset before Three starts drawing. Keep the corresponding
+// caster volume for individual trees and cars until the next update.
+const tiles=new WeakMap();
+export const shadowTile=camera=>tiles.get(camera);
+
 // The directional map stays in the same world coordinates when the viewer
 // moves. Clear and redraw just the texels covered by BOTH poses, so the old
 // silhouette disappears and the background behind it is restored.
@@ -62,19 +67,24 @@ export function createStreetShadowCache(shadow, model) {
     // draws too, leaving the actual shadow camera and sampling matrix intact.
     shadow.getFrustum = () => {
       resetRegion();
+      tiles.set(shadow.camera,frustum);
       return frustum;
     };
     shadow.needsUpdate = true;
   }
 
   function update(run) {
+    tiles.delete(shadow.camera);
     resetRegion();
-    const motion = run?.motion;
+    // In a tight first-person room the walker mesh is hidden. Its
+    // breathing clock must not redraw the furnished room for every
+    // offshore ripple. Still invalidate the old silhouette on entry.
+    const motion = run?.firstPerson && run.motion?.manual && !run.motion.pilot ? null : run?.motion;
     const full = shadow.needsUpdate || !shadow.map || lastRun !== run;
     bounds.makeEmpty();
-    if (motion && previous && motion.t !== previous.t) {
-      include(previous);
-      include(motion);
+    if (motion?.t !== previous?.t) {
+      if(previous) include(previous);
+      if(motion) include(motion);
     }
     previous = motion;
     lastRun = run;
@@ -93,6 +103,7 @@ export function createStreetShadowCache(shadow, model) {
   }
 
   return { shadow, model, update, dispose() {
+    tiles.delete(shadow.camera);
     resetRegion();
     shadow.autoUpdate = auto;
     shadow.needsUpdate = true;

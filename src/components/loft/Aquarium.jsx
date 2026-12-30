@@ -135,6 +135,6 @@ export default function Aquarium({ dayMode, position }) {
       <boxGeometry args={[1.41, .012, .078]} />
       <meshBasicMaterial color="#d0fffa" toneMapped={false} />
     </mesh>
-    {!dayMode && <pointLight position={[0, 1.44, .12]} color="#96ede3" intensity={.55} distance={1.6} />}
+    <pointLight position={[0, 1.44, .12]} color="#96ede3" intensity={dayMode?0:.55} distance={1.6} />
   </group>;
 }

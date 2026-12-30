@@ -53,7 +53,7 @@ test('both unobstructed sidewalk lanes complete laps in both directions',()=>{
   }
 });
 
-test('repeated crossings stay level and only the marina and café boardwalks continue past the far curb',()=>{
+test('repeated crossings stay level and lead into the shops and both boardwalks',()=>{
   for (const at of streetCrossings) for(const lap of [-1,0,1]) {
     const run=freeWalk(at+lapLength*lap);
     const crossing=hold(run,['d'],180);
@@ -62,10 +62,13 @@ test('repeated crossings stay level and only the marina and café boardwalks con
     near(crossing.y,pavementY+f.y);
     near(crossing.x,f.x);
     hold(run,['d'],360);
-    if (at===addresses.home || at===addresses.cafe) near(run.z,24.03);
-    else near(run.z,road.far+2.5-.32);
+    // The studio's lab bench is just inside the door.
+    if (at===addresses.office) near(run.z,21.4,.04);
+    else near(run.z,24.03);
+    const from=run.z;
     hold(run,['a'],600);
-    near(run.z,road.near-2.5+.32);
+    near(run.z,from-16.5);
+    assert.ok(run.z<road.near-2.5);
   }
   const far=freeWalk(midX+lapLength/2);
   const middle=hold(far,['d'],180);

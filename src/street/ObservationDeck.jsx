@@ -1,3 +1,4 @@
+import CabinSurface from './CabinSurface';
 import React, { memo, useEffect, useMemo } from 'react';
 import { DoubleSide } from 'three';
 import { observationGeometry } from './observationGeometry';
@@ -7,7 +8,7 @@ export default memo(function ObservationDeck() {
   useEffect(()=>()=>{room.dispose();glass.dispose();},[room,glass]);
   return <group name="Meridian · Observation lounge">
     <mesh geometry={room}>
-      <meshBasicMaterial vertexColors side={DoubleSide} toneMapped={false}/>
+      <CabinSurface tagged/>
     </mesh>
     <mesh geometry={glass} renderOrder={1} raycast={()=>null}>
       <meshBasicMaterial vertexColors transparent depthWrite={false} side={DoubleSide}

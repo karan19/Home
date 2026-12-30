@@ -104,6 +104,7 @@ export default function StreetControls({
         </select>
       </label>
       {toggle('showRoof','Show house roof')}
+      {toggle('showFronts','Show shopfronts and roofs')}
       {toggle('showGrid','Show grid')}
       <label className="street-setting">House colors
         <select aria-label="House color palette" value={paletteId} onChange={e=>setPaletteId(e.target.value)}>
@@ -138,8 +139,9 @@ export default function StreetControls({
             {Object.keys(QUALITY).map(id=><option key={id}>{id}</option>)}
           </select>
         </label>
+        {toggle('showStats','Show live frame rate')}
         {metrics ? <output data-testid="scene-metrics" data-metrics={JSON.stringify(metrics)}>
-          Last 120 frames<br/>
+          Last {metrics.count} frames<br/>
           {metrics.fps} FPS · {metrics.frameMs} ms · {metrics.calls} draws · DPR {metrics.dpr}
         </output> : <small>Move the camera or start a walk to measure FPS.</small>}
       </div>

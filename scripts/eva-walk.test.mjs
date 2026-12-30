@@ -120,7 +120,7 @@ test('maximum suit range allows lateral glide and immediate return',()=>{
   w.yaw=Math.atan2(-w.x,station.z-dock.z-w.z);
   fly(f,['s','space'],14);
   assert.ok(w.atLimit);
-  assert.ok(Math.abs(Math.hypot(w.x,w.height,w.z+dock.z-station.z)-maxEVAReach)<1e-6);
+  assert.ok(Math.abs(Math.hypot(w.x,w.height+dock.y-station.y,w.z+dock.z-station.z)-maxEVAReach)<1e-6);
   const x=w.x;
   fly(f,['a'],1);
   assert.ok(w.x>x+3);

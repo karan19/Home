@@ -1,16 +1,19 @@
-import React, { memo, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { SphereGeometry, Vector3 } from 'three';
 import { lunarGeometry } from './lunarGeometry.js';
+import { streamLunarMaps } from './lunarLoading.js';
+import { directSun } from './orbitalLight.js';
+import { sunDirection } from './spaceMap.js';
 import LunarTrail from './LunarTrail';
 
 const vertexShader=`
   varying vec2 coord;
-  varying vec3 point;
-  varying vec3 eye;
+  varying vec3 point,eye,world;
   void main() {
     coord=uv;
     point=position;
+    world=(modelMatrix*vec4(position,1.)).xyz;
     vec4 view=modelViewMatrix*vec4(position,1.);
     eye=-view.xyz*normalMatrix;
     gl_Position=projectionMatrix*view;
@@ -18,81 +21,93 @@ const vertexShader=`
 `;
 
 const fragmentShader=`
+  ${directSun}
   uniform vec3 solar;
   uniform float visibility;
-  uniform sampler2D surfaceMap, slopes;
-  uniform bool mapped;
+  uniform sampler2D surfaceMap,slopes,dustMap,rockMap;
+  uniform bool mapped,measured,granular;
   varying vec2 coord;
-  varying vec3 point;
-  varying vec3 eye;
+  varying vec3 point,eye,world;
   void main() {
     vec3 radial=normalize(point);
     vec3 east=cross(vec3(0.,1.,0.),radial);
     east/=max(length(east),.0001);
     vec3 north=cross(radial,east);
-    vec3 rock=mapped ? texture2D(surfaceMap,coord).rgb : vec3(.36);
-    vec2 uvN=vec2(coord.x,1.-coord.y);
-    vec4 land=texture2D(slopes,uvN);
-    // The fine ejecta layer resolves on close passes and disappears into
-    // the mip levels at station distance. Leave the landing site level.
-    vec4 dust=texture2D(slopes,uvN*8.+vec2(.28,.41));
-    vec4 grit=texture2D(slopes,uvN*36.+vec2(.13,.53));
-    float rough=.56+.47*smoothstep(.065,.38,rock.g);
-    vec2 powder=(dust.rg-128./255.)*.48+(grit.rg-128./255.)*.29;
-    vec2 slope=(land.rg-128./255.)*1.55+(dust.rg-128./255.)*.24+powder;
-    vec3 normal=normalize(radial+rough*(east*slope.x+north*slope.y));
-    float level=step(0.,point.z)*(1.-smoothstep(6.,11.,length(point.xy)));
-    normal=normalize(mix(normal,vec3(powder,1.),level));
-    float grain=1.+.09*(land.a-.5)+.22*(dust.a-.5)+.36*(grit.a-.5)+.15*(dust.b-.5);
-    float occlusion=clamp(.76+.45*land.b+.095*(dust.b-.5),.45,1.1);
-    vec3 albedo=mix(rock,vec3(rock.g),.62)*grain*occlusion;
-    float day=smoothstep(-.045,.038,dot(radial,solar));
+    vec3 rock=mapped ? texture2D(surfaceMap,coord).rgb : vec3(.37);
+    vec3 land=measured ? texture2D(slopes,coord).rgb : vec3(.502,.502,.714);
+    vec2 slope=(land.rg-128./255.)*1.73;
+    vec3 normal=normalize(radial+east*slope.x+north*slope.y);
+    float level=step(0.,point.z)*(1.-smoothstep(7.,13.,length(point.xy)));
+    normal=normalize(mix(normal,vec3(0.,0.,1.),level));
+    vec3 view=normalize(eye);
+    float visibilityOfGrains=1.-smoothstep(12.,92.,length(eye));
+    float grain=1.;
+    if (granular && visibilityOfGrains>.001) {
+      // Use metres rather than angular degrees. Blend three projections
+      // near the poles to keep grains and stones the same size everywhere.
+      vec3 w=pow(abs(radial),vec3(6.));
+      w/=max(.001,w.x+w.y+w.z);
+      vec3 uv=point*.235;
+      vec3 a=texture2D(dustMap,uv.zy).rgb-.5;
+      vec3 b=texture2D(dustMap,uv.xz).rgb-.5;
+      vec3 c=texture2D(dustMap,uv.xy).rgb-.5;
+      vec3 sand=w.x*vec3(0.,a.g,a.r)+w.y*vec3(b.r,0.,b.g)+w.z*vec3(c.rg,0.);
+      vec3 crag=texture2D(rockMap,coord*vec2(26.,13.)).rgb-.5;
+      vec3 ridges=crag.r*east+crag.g*north;
+      float footprint=1.-smoothstep(7.,9.5,length(point.xy));
+      normal=normalize(normal+visibilityOfGrains*(1.52*sand+(2.14-1.68*footprint)*ridges));
+      grain+=visibilityOfGrains*(w.x*a.b+w.y*b.b+w.z*c.b+.37*crag.b);
+    }
+    float occlusion=clamp(.5+.69*land.b,.48,1.08);
+    vec3 albedo=mix(rock,vec3(rock.g),.54)*grain*occlusion;
+    float day=smoothstep(-.034,.018,dot(radial,solar));
     float incidence=max(0.,dot(normal,solar));
-    float facing=max(0.,dot(normal,normalize(eye)));
-    // Dust backscatter keeps the illuminated limb visible at grazing angles.
-    float reflectance=mix(incidence,2.*incidence/(incidence+facing+.13),.43);
-    vec3 light=vec3(.042,.059,.09)+vec3(1.38,1.35,1.32)*day*reflectance;
-    gl_FragColor=vec4(mix(vec3(.001,.002,.008),albedo*light,visibility),1.);
+    float facing=max(0.,dot(normal,view));
+    // Backscatter on dry regolith keeps the sunward limb visible.
+    float reflectance=mix(incidence,1.78*incidence/(incidence+facing+.104),.52);
+    vec3 face=normalize(cross(dFdx(world),dFdy(world)));
+    float shade=sunlightAt(world,face);
+    vec3 light=vec3(.008,.012,.018)+vec3(1.14,1.12,1.08)*day*reflectance*shade;
+    gl_FragColor=vec4(mix(vec3(.0005,.0007,.001),albedo*light,visibility),1.);
     #include <colorspace_fragment>
   }
 `;
 
-export default memo(function LunarBody({radius,flight,walk}) {
+export default memo(function LunarBody({radius,flight,walk,solar}) {
   const invalidate=useThree(s=>s.invalidate);
-  const {geometry,slopes}=useMemo(()=>lunarGeometry(radius),[radius]);
+  const request=useRef(null);
+  // Undefined is still distant. A failed height request uses a level
+  // apron on the same high-resolution sphere as measured terrain.
+  const [data,setData]=useState();
+  const geometry=useMemo(()=>data===undefined ? new SphereGeometry(radius,112,56,-Math.PI/2) :
+    lunarGeometry(radius,data).geometry,[radius,data]);
   useLayoutEffect(()=>{
-    if (!flight) return;
-    flight.lunarGround=geometry;
-    return ()=>{if (flight.lunarGround===geometry) delete flight.lunarGround;};
-  },[flight,geometry]);
+    if(data!==undefined) flight.lunarGround=geometry;
+    return ()=>{
+      if (flight.lunarGround===geometry) delete flight.lunarGround;
+      geometry.dispose();
+    };
+  },[flight,geometry,data]);
   const uniforms=useMemo(()=>({
-    slopes:{value:slopes},mapped:{value:false},surfaceMap:{value:null},
-    solar:{value:new Vector3(-.7,.4,.55).normalize()},visibility:{value:1},
-  }),[slopes]);
+    ...solar.uniforms, slopes:{value:null},surfaceMap:solar.glass.mirrorMoon,dustMap:{value:null},rockMap:{value:null},
+    mapped:{value:false},measured:{value:false},granular:{value:false},
+    solar:{value:new Vector3().copy(sunDirection)},visibility:{value:1},
+  }),[solar]);
   useFrame(()=>{
-    if (flight?.sunDirection) uniforms.solar.value.copy(flight.sunDirection).normalize();
-    uniforms.visibility.value=flight?.visibility ?? 1;
+    uniforms.visibility.value=flight.visibility ?? 1;
+    request.current?.update();
   });
   useEffect(()=>{
-    let active=true;
-    const map=new TextureLoader().load('/lroc_color_poles_1k.jpg',texture=>{
-      if (!active) return;
-      texture.colorSpace=SRGBColorSpace;
-      texture.wrapS=RepeatWrapping;
-      texture.anisotropy=4;
-      uniforms.surfaceMap.value=texture;
-      uniforms.mapped.value=true;
-      invalidate();
-    });
+    const stream=streamLunarMaps(flight,uniforms,setData,invalidate);
+    request.current=stream;
+    stream.update();
     return ()=>{
-      active=false;
-      map.dispose();
-      geometry.dispose();
-      slopes.dispose();
+      request.current=null;
+      stream.dispose();
     };
-  },[uniforms,geometry,slopes,invalidate]);
+  },[flight,uniforms,invalidate]);
   return <mesh name="Moon" geometry={geometry}>
     <shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} toneMapped={false}/>
-    {walk && <LunarTrail geometry={geometry} walk={walk}/>}
+    {data!==undefined && <LunarTrail geometry={geometry} walk={walk} flight={flight} solar={solar}/>}
   </mesh>;
 });

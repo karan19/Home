@@ -5,7 +5,8 @@ import { initStationWalk, moveStationWalk, stationCameraLimit, stationFloatCamer
 import { initStationFloat, advanceStationFloat, glideSpeed } from './stationFloat.js';
 import { initEVA, moveOutside, faceAirlock } from './evaWalk.js';
 import { evaCameraLimit } from './evaCollision.js';
-import { moonYaw } from './spaceMap.js';
+import { homeCenter, moon, moonRadius, moonPitch, moonYaw } from './spaceMap.js';
+import { helmetHeight, helmetElevation } from './missionScale.js';
 import { stepAt } from './walker.js';
 
 const {clamp,lerp,smoothstep}=MathUtils;
@@ -28,7 +29,7 @@ function refresh(f) {
 function changeWalk(f,walk) {
   f.keys.clear();
   f.walk=walk;
-  f.onWalkChange?.();
+  f.onSceneChange?.();
   refresh(f);
 }
 
@@ -46,6 +47,7 @@ function enterArea(f,area,preview) {
     // the camera clear of the wing when the traveller first steps out.
     walk.yaw=walk.heading=.43;
     walk.action=walk.canBoard?'board':null;
+    walk.earthVisible=earthAboveHorizon(walk);
   } else if (area==='eva') {
     initEVA(walk,previous,preview==='eva');
   } else {
@@ -70,7 +72,10 @@ function enterArea(f,area,preview) {
 // the island walk and the moored boat that the pilot left behind.
 export function stepOutside(f,preview) {
   if (f.walk) return;
-  if (f.mode==='surface') enterArea(f,'moon');
+  if (f.mode==='surface') {
+    enterArea(f,'moon');
+    if (preview==='earth') faceDestination(f,'home');
+  }
   else if (f.mode==='docked') {
     if (preview==='eva') return enterArea(f,'eva',preview);
     const lounge=f.observing || preview==='lounge';
@@ -99,16 +104,49 @@ export function interactOnFoot(f) {
 }
 
 export function resetWalkView(walk) {
+  leaveEarthView(walk);
   Object.assign(walk,defaults[walk.area],{yaw:walk.startYaw,zoom:1});
   if (walk.area==='eva') faceAirlock(walk);
 }
 
 export function toggleWalkCamera(f) {
   const w=f.walk;
+  if (w.earthView) {
+    leaveEarthView(w);
+    w.firstPerson=true;
+  }
   w.firstPerson=!w.firstPerson;
   w.zoom=1;
   if (w.area!=='eva' && !w.firstPerson && w.pitch<.04) w.pitch=defaults[w.area].pitch;
   refresh(f);
+}
+
+// Use the traveller's transported frame, including after a walk around
+// the Moon. Home is almost overhead on the apron and hidden on the far side.
+const lunarInverse=new Matrix4(), earthDirection=new Vector3();
+function aimAtEarth(w) {
+  earthDirection.copy(homeCenter).applyMatrix4(lunarInverse.copy(w.frame).invert());
+  earthDirection.y-=helmetElevation(w);
+  const flat=Math.hypot(earthDirection.x,earthDirection.z);
+  if (flat>1e-6) w.yaw=Math.atan2(earthDirection.x,earthDirection.z);
+  w.pitch=-Math.atan2(earthDirection.y,Math.max(1e-6,flat));
+}
+
+const toMoon=new Vector3(), sightline=new Vector3();
+export function earthAboveHorizon(w) {
+  // Test the line from the helmet to the centre of Earth against the
+  // lunar sphere. Standing eye height puts the horizon below horizontal.
+  sightline.set(0,helmetElevation(w),0).applyMatrix4(w.frame);
+  toMoon.copy(moon).sub(sightline);
+  sightline.subVectors(homeCenter,sightline).normalize();
+  const along=toMoon.dot(sightline);
+  return along<=0 || toMoon.lengthSq()-along*along>moonRadius**2;
+}
+
+export function leaveEarthView(w) {
+  if (!w.earthView) return;
+  Object.assign(w,w.earthView);
+  w.earthView=null;
 }
 
 export function faceDestination(f,target) {
@@ -116,17 +154,31 @@ export function faceDestination(f,target) {
   if (w.area==='eva') faceAirlock(w);
   else if (w.area==='lounge') {
     w.yaw=target==='moon' ? -moonYaw : 0;
-    w.pitch=.12;
+    w.pitch=target==='moon' ? moonPitch : 0;
     w.firstPerson=true;
   } else if (w.area==='moon') {
-    w.yaw=w.bearing;
-    w.pitch=defaults.moon.pitch;
+    if (target==='home' && !w.earthView) {
+      if (!earthAboveHorizon(w)) return;
+      const {yaw,pitch,firstPerson,zoom}=w;
+      w.earthView={yaw,pitch,firstPerson,zoom};
+      aimAtEarth(w);
+      w.firstPerson=true;
+      w.zoom=f.trueScale?11:3.3;
+    } else {
+      leaveEarthView(w);
+      if (target==='ship') {
+        w.yaw=w.bearing;
+        w.pitch=defaults.moon.pitch;
+        w.zoom=1;
+      }
+    }
   }
   refresh(f);
 }
 
 export function walkInput(f,key,held) {
   if (!f.walk) return;
+  if (held && f.walk.earthView && ['w','a','s','d'].includes(key)) leaveEarthView(f.walk);
   if (key==='space' && held && f.walk.area==='berth') startSpacewalk(f);
   if (key==='space' && !f.walk.float) {
     if (!held) f.keys.delete(key);
@@ -156,9 +208,11 @@ function walkVelocity(f) {
 export function jumpOnMoon(f) {
   const w=f.walk;
   if (w?.area!=='moon' || w.jump) return;
+  leaveEarthView(w);
   const velocity=walkVelocity(f);
   const launch=w.stride.air && !velocity.vx && !velocity.vz ? w.stride : velocity;
   beginMoonJump(w,launch.vx,launch.vz);
+  f.onJump?.(w.jump);
   refresh(f);
 }
 
@@ -176,7 +230,15 @@ export function advanceSpaceWalk(f,delta) {
   if (w.landing) w.landing=Math.max(0,w.landing-dt);
   const moved=airborne ? advanceMoonJump(w,dt,f.lunarGround) :
     moon ? moveMoonWalk(w,dx,dz,f.lunarGround) : moveStationWalk(w,dx,dz);
-  if (moon) w.action=w.canBoard ? 'board' : null;
+  if (moon) {
+    w.action=w.canBoard ? 'board' : null;
+    const visible=earthAboveHorizon(w);
+    if (w.earthVisible!==visible) {
+      w.earthVisible=visible;
+      if (!visible) leaveEarthView(w);
+      f.notify?.();
+    }
+  }
   const landed=airborne && !w.jump;
   if (w.action!==action || landed) f.notify?.();
   const step=stepAt(w.gait);
@@ -196,6 +258,7 @@ export function advanceSpaceWalk(f,delta) {
     w.heading+=clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-14*dt,14*dt);
     if (!moon && step!==stepAt(w.gait)) f.onFootstep?.(stepAt(w.gait),true);
   }
+  if (w.earthView && (moved>0 || airborne || w.stride.weight)) aimAtEarth(w);
   if (landed) f.onFootstep?.(step,false);
   if (w.jump || w.landing || w.stride?.weight || w.speed>0 || vx || vz) f.invalidate?.();
 }
@@ -213,7 +276,7 @@ export function spaceWalkCamera(w,base,camera,aspect) {
   const torso=w.float ? w.height+1.12 : 1.3;
   // The floating resident pitches about the hips, dropping the eyes
   // slightly in a fast glide. Sweep up to eye level as the camera retracts.
-  const eyeHeight=w.float ? w.height+1.61-.11*smoothstep(w.float.speed,0,glideSpeed) : 1.68;
+  const eyeHeight=w.float ? w.height+1.61-.11*smoothstep(w.float.speed,0,glideSpeed) : helmetHeight;
   if (eva) back=evaCameraLimit(w,back,pitch,torso,eyeHeight);
   else if (w.float) back=stationFloatCameraLimit(w,back,pitch,torso,eyeHeight);
   else if (!moon) back=stationCameraLimit(w,back,pitch);

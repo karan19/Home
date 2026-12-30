@@ -18,8 +18,8 @@ export function initialSettings(params) {
   const date = params.get('date');
   return {
     clock, date:clock!=='real' && validDate(date) ? date : null,
-    showGrid: params.get('debug') === '1', weather: 'clear',
-    showRoof: true, planetPerspective: defaultPerspective,
+    showStats:params.has('stats'), showGrid: params.get('debug') === '1', weather: 'clear',
+    showRoof: true, showFronts: true, planetPerspective: defaultPerspective,
     enabled: true, masterVolume: .7, ambientVolume: .5,
     performanceMode: 'Auto', bloom: false, bloomIntensity: .2, ssao: false, ssaoIntensity: 1.5,
     marker: false, x: 0, y: 1, z: 0,
@@ -35,7 +35,7 @@ export function streetTime(clock, now=new Date(), date=null) {
   const bodies=seattleSky(instant);
   const inWindow = ({startHour, endHour}) => hour >= startHour && hour < endHour;
   return {
-    hour, local, ...bodies, ...skyLight(bodies),
+    hour, instant, local, ...bodies, ...skyLight(bodies),
     newspaper: inWindow(TIME_BASED_CONFIG.newspaper),
     mail: inWindow(TIME_BASED_CONFIG.mail),
   };

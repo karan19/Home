@@ -7,7 +7,9 @@ import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
 import {Box,Disc,Prop,Print,Plant} from '../shared/Furniture';
 import BakeryCase from '../shared/BakeryCase';
 import SimReady from '../shared/SimReady';
+import { Glazing, Parts } from '../street/Parts';
 import {draw} from './art';
+import StudioDisplays from './StudioDisplays';
 
 const black='#222f30',walnut='#805033',white='#f6f0de',pine='#18443f',orange='#f66428';
 const half=Math.PI/2;
@@ -19,7 +21,31 @@ function Pane({p,w,h,rot=0}){
     <meshStandardMaterial transparent opacity={.118} color="#80ccd8" roughness={.12} side={DoubleSide} depthWrite={false}/>
   </mesh>;
 }
-function Shell(){
+const studioGlass=Array.from({length:6},(_,i)=>[-2.385+i*1.19,1.82,-5.245,1.185,3.02,1,'#92b4bc']);
+function windowTrim({box,metal,glow,rod}) {
+  box(.59,.341,-5.142,7.21,.047,.385,'#966743');
+  metal(.59,.353,-4.966,7.19,.039,.026,'#ba9468');
+  for(let i=0;i<=6;i++) {
+    const x=-2.98+i*1.19;
+    for(const d of [-1,1]) box(x+d*.035,1.794,-5.231,.021,2.967,.087,'#38444a');
+    metal(x,2.78,-5.095,.108,.104,.012,'#966844');
+  }
+  // Slim suspension cables and continuous diffuser strips. The pair of
+  // mounting rails tie back to the wall over the glazing.
+  for(const x of [-2.5,.37,3.24]) {
+    for(const dz of [-.67,.67]) {
+      rod(x,2.937,-1.74+dz,.0045,.815,'#9c9993');
+      rod(x,3.317,-1.74+dz,.024,.045,'#747772');
+      rod(x,2.553,-1.74+dz,.012,.045,'#b8915a');
+    }
+    metal(x,2.51,-1.74,.104,.049,1.84,'#777972');
+    glow(x,2.485,-1.74,.083,.018,1.803,'#ffefd0');
+    for(const side of [-1,1]) metal(x,2.503,-1.74+.912*side,.115,.059,.021,'#b49461');
+  }
+  for(const dz of [-.67,.67]) metal(.37,3.34,-1.74+dz,7.24,.024,.028,'#a7a493');
+  for(const x of [-3.217,3.957]) metal(x,3.34,-3.12,.034,.042,4.18,'#8b8e84');
+}
+function Shell({street}){
   return <>
     <Box p={[0,-.216,0]} s={[16.36,.4,10.76]} c={black} r={.04}/>
     <Box p={[0,-.075,0]} s={[16.39,.083,10.79]} c={walnut}/>
@@ -28,7 +54,8 @@ function Shell(){
     <Box p={[-8,3.44,0]} s={[.26,.075,10.71]} c={black}/>
     <Box p={[-5.5,1.72,-5.24]} s={[5.14,3.44,.2]} c={pine}/>
     <Box p={[6.105,1.72,-5.24]} s={[3.98,3.44,.2]} c={white}/>
-    <Art kind="city" p={[.58,1.82,-5.24]} s={[7.16,3.02]}/>
+    {street ? <><Glazing items={studioGlass} opacity={.22}/><Parts build={windowTrim} night/></>
+      : <Art kind="city" p={[.58,1.82,-5.24]} s={[7.16,3.02]}/>}
     <Box p={[.59,.16,-5.23]} s={[7.19,.32,.2]} c={black}/>
     <Box p={[0,3.4,-5.24]} s={[16.24,.17,.26]} c={black}/>
     {Array.from({length:7},(_,i)=><Box key={i} p={[-2.98+i*1.19,1.81,-5.18]} s={[.065,3.1,.12]} c={black}/>)}
@@ -45,7 +72,7 @@ function Meeting({cutaway}){
     <Plant x={-1.88} z={-1.8} h={1.59}/>
     <Model id="conference" x={0} z={.05} y={.03} s={[2.93,.76,1.27]} yaw={half}/>
     {[-1,1].map(side=><group key={side}>
-      {[-.91,.02,.95].map(z=><SimReady key={z} id="meeting-chair" position={[side*1.12,.03,z]} size={[.55,.84,.59]} yaw={-side*half}/>)}
+      {[-.91,.02,.95].map(z=><SimReady key={z} id="meeting-chair" position={[side*1.01,.03,z]} size={[.55,.84,.59]} yaw={-side*half}/>)}
     </group>)}
     <Prop id="latte" x={-.38} z={.71} y={.79} s={[.18,.095,.18]}/>
     <SimReady id="notebook" position={[.31,.79,-.03]} size={[.23,.012,.17]} yaw={half-.08}/>
@@ -66,6 +93,7 @@ function Meeting({cutaway}){
 }
 function Engineering({street}){
   return <>
+    <StudioDisplays/>
     <Box p={[.37,.019,-1.74]} s={[5.78,.038,4.1]} c="#98978b"/>
     {[-1.49,.37,2.23].map((x,i)=><group key={x} position={[x,.038,-1.74]}>
       {[-1,1].map(d=><group key={d} rotation-y={d===1?0:Math.PI}>
@@ -164,7 +192,7 @@ function Reception({cutaway}){
 }
 export default function Office({view,onHeadset,onReplay,live=true}){
   return <group>
-    <Shell/>{live&&<Extras onHeadset={onHeadset}/>}
+    <Shell street={!live}/>{live&&<Extras onHeadset={onHeadset}/>}
     <Meeting cutaway={view==='Meeting'}/>
     <Engineering street={!live}/>
     <group visible={view!=='Engineering'}><Lab live={live}/><Robot/></group>

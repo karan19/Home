@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStreetOpening } from '../src/street/opening.js';
 
-function setup(t, { reduced=false, preview=false }={}) {
+function setup(t, { reduced=false, preview=false, flight }={}) {
   const previous = globalThis.window;
   globalThis.window = Object.assign(new EventTarget(), {
     matchMedia: () => ({ matches:reduced }),
@@ -18,7 +18,7 @@ function setup(t, { reduced=false, preview=false }={}) {
   const nodes = { '[role="progressbar"]':bar, '[role="status"]':status, button };
   const fade = { cancel:t.mock.fn() };
   const element = {
-    hidden:false, dataset:{}, style:{setProperty(name,value) { this[name] = value; }},
+    hidden:false, dataset:{flight}, style:{setProperty(name,value) { this[name] = value; }},
     querySelector: selector => nodes[selector], animate:t.mock.fn(()=>fade),
   };
   const root = { inert:true };
@@ -74,4 +74,14 @@ test('only explicit previews wait for an enter button', t=>{
   assert.equal(preview.button.hidden,false);
   preview.button.onclick();
   assert.equal(preview.opening.closed,true);
+});
+
+test('flight links name their destination through preview, readiness and error recovery',t=>{
+  const {opening,button,status}=setup(t,{preview:true,flight:'Meridian'});
+  opening.complete(()=>{});
+  assert.equal(status.textContent,'Flight systems ready');
+  assert.equal(button.textContent,'Enter Meridian');
+  opening.fail();
+  assert.equal(status.textContent,'Meridian couldn’t load.');
+  assert.equal(button.textContent,'Try again');
 });

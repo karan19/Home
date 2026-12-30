@@ -1,3 +1,4 @@
+import { modelUrl } from './streetModels.js';
 import React,{useMemo,useEffect} from 'react';
 import {RoundedBox} from '@react-three/drei';
 import FittedModel from '../components/FittedModel';
@@ -6,7 +7,8 @@ import {paint} from '../cafe/graphics';
 const wood='#503023',brass='#d39a53',pi=Math.PI;
 export function Box({p,s,c=wood,r=0}){
   const material=<meshStandardMaterial color={c} roughness={.63}/>;
-  return r?<RoundedBox position={p} args={s} radius={r} smoothness={2} castShadow receiveShadow>{material}</RoundedBox>
+  const radius=r || (Math.min(...s)>=.035 && Math.max(...s)<=4.92 ? Math.min(.012,Math.min(...s)*.11):0);
+  return radius?<RoundedBox position={p} args={s} radius={radius} smoothness={r?2:1} castShadow receiveShadow>{material}</RoundedBox>
     :<mesh position={p} castShadow receiveShadow><boxGeometry args={s}/>{material}</mesh>;
 }
 export function Disc({p,r,h,c=brass,top=r}){
@@ -29,9 +31,13 @@ export function Contact({x,z,y,w,d}){
   </mesh>;
 }
 export function Prop({id,x,z,y=0,s,yaw=0,path,tint}){
-  return <group name={id} position={[x,y,z]} rotation-y={yaw}>
+  // Treat the object and its soft contact as one detail, so no orphan
+  // shadow appears when viewing tabletop accessories from down the road.
+  const span=Math.max(...s);
+  const detail=span<=.6 ? {accessorySpan:span,exportAlways:true} : undefined;
+  return <group name={id} position={[x,y,z]} rotation-y={yaw} userData={detail}>
     <Contact x={0} z={0} y={y===0?.011:.002} w={s[0]*1.52} d={s[2]*1.35}/>
-    <FittedModel modelPath={'/models/'+(path||'coffee-shop/'+id)+'.glb'} modelSize={s} name={id} tint={tint}/>
+    <FittedModel modelPath={modelUrl(path || 'coffee-shop/'+id)} modelSize={s} name={id} tint={tint}/>
   </group>;
 }
 export function Plant({x,z,h=1.6,y=0}){

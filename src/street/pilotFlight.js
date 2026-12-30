@@ -3,6 +3,8 @@ import { radius } from './planet.js';
 import { flightDuration, locateFlight, sampleFlight } from './shuttleFlight.js';
 import { escapeAltitude, homeRadius, moonRadius, padView } from './spaceMap.js';
 import { captureOrbit, followCourse, leaveOrbit, levelFlight, lunarPose, setCourse, spaceStep } from './spaceFlight.js';
+import { spinStation } from './stationMotion.js';
+import { nearSaturn } from './saturnSystem.js';
 
 const {clamp,damp,lerp,smoothstep}=MathUtils;
 const X=new Vector3(1,0,0), Y=new Vector3(0,1,0);
@@ -16,13 +18,16 @@ function updateControls(f) {
 }
 
 function start(f,mode) {
-  Object.assign(f,{mode,playing:true,paused:false,rate:1,turn:0,vertical:0,route:null});
+  Object.assign(f,{mode,playing:true,paused:false,rate:1,turn:0,vertical:0,route:null,brake:0});
   f.keys.clear();
 }
 
 export function takeOver(f) {
   if (f.walk || f.mode==='docked' || f.route?.legs?.[0]?.to.locked) return;
   if (f.route?.legs?.[0]?.phase==='Ascent') f.speed=0;
+  // Guided trajectories are time-compressed. Never hand their full
+  // velocity to a student taking the controls above the rings.
+  if (nearSaturn(f)) f.speed=clamp(f.speed,-16.65,37);
   start(f,'manual');
   f.attitude=new Quaternion().setFromRotationMatrix(f.frame);
   if (f.zone==='space') captureOrbit(f);
@@ -189,8 +194,10 @@ function approach(f,dt) {
 }
 
 export function advanceFlight(f,delta) {
-  if (!f.playing || delta<=0) return;
+  if (delta<=0) return;
   const dt=Math.min(delta,.08);
+  spinStation(f,dt);
+  if (!f.playing || f.walk) return;
   if (f.mode==='transfer') followCourse(f,dt);
   else if (f.mode==='guided') {
     sampleFlight(f,f.t+dt*f.rate);

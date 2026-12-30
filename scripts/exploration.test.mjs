@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { lunarGeometry } from '../src/street/lunarGeometry.js';
+import { lunarGeometry } from './lunar-fixture.mjs';
 import { pilotInput } from '../src/street/pilotFlight.js';
 import { createFlight, flightBase, flightCamera } from '../src/street/shuttleFlight.js';
 import { arrive, observe } from '../src/street/spaceFlight.js';

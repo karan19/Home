@@ -5,6 +5,7 @@ import { Contact } from '../shared/Furniture';
 import { Vector3 } from 'three';
 import { buildingLots, tripMatrix } from './buildingLots';
 import { blend } from './commute';
+import { entryPose } from './entryWalk.js';
 import { createWalker, stepAt } from './walker';
 import { createStations, streetTrips as trips } from './activities';
 
@@ -97,7 +98,7 @@ export default function WalkToWork({ street, journey, onStage, onStep, night, fo
     const trip = trips[run.destination];
     // Do not advance through loading, a seek or time spent in another tab.
     const dt = playing && run.motion && !run.seek ? Math.min(delta, .1) * run.rate : 0;
-    const m = trip.sample(run.elapsed + dt);
+    const m = entryPose(trip,run.elapsed + dt,run.entry);
     if (dt && stepAt(m.distance) !== stepAt(run.motion.distance)) onStep(stepAt(m.distance), m.t > trip.enter);
     run.seek = false;
     const finished = m.t >= trip.duration;
