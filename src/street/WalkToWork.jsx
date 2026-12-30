@@ -2,15 +2,17 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Contact } from '../shared/Furniture';
+import { Vector3 } from 'three';
+import { buildingLots, tripMatrix } from './buildingLots';
 import { blend } from './commute';
 import { createWalker, stepAt } from './walker';
-import { createStations, trips } from './activities';
+import { createStations, streetTrips as trips } from './activities';
 
 const files = ['resident', 'walk'].map(id => '/models/lofi-resident-v4/' + id + '.glb');
 useGLTF.preload(files);
 const mix = (from,to,t) => from + (to-from)*t;
 
-function followResident(camera, size, m, trip) {
+function followResident(camera, size, m, trip, matrix) {
   const { view, id } = trip;
   const leaving = blend(1.7, 6, m.t);
   // Stay outside the building looking through its open face. Ease around
@@ -31,13 +33,18 @@ function followResident(camera, size, m, trip) {
   const y = mix(.98 + .41 * m.turn - .34 * approach,m.y + view.height,m.focus);
   const z = m.z + mix(1.22 * m.turn * (1 - approach) + .84 * m.inside,view.dz ?? 0,m.focus);
   camera.position.set(x + 36 * Math.sin(shot), y + 36 * mix(slope,view.slope,m.focus), z + 36 * Math.cos(shot));
-  camera.lookAt(x, y, z);
+  camera.position.applyMatrix4(matrix);
+  // Keep each room upright on screen, including the far side of the street.
+  camera.up.setFromMatrixColumn(matrix,1);
+  camera.lookAt(new Vector3(x,y,z).applyMatrix4(matrix));
+  camera.up.set(0,1,0);
   camera.zoom = Math.min(size.width / (span * .88), size.height / span);
   camera.updateProjectionMatrix();
 }
 
-export default function WalkToWork({ journey, onStage, onStep, night, follow, walking, ready, revealed }) {
+export default function WalkToWork({ street, journey, onStage, onStep, night, follow, walking, ready, revealed }) {
   const [model, walk] = useGLTF(files);
+  const floor = useRef();
   const actor = useRef(), walker = useRef(), keyLight = useRef(), stations = useRef(), props = useRef();
   useLayoutEffect(() => {
     const root = actor.current, world = props.current;
@@ -47,7 +54,6 @@ export default function WalkToWork({ journey, onStage, onStep, night, follow, wa
     const sets = createStations(rig.scene,model.scene);
     stations.current = sets;
     world.add(sets.group);
-    pose(trips.office.sample(0));
     return () => {
       root.remove(rig.scene);
       world.remove(sets.group);
@@ -56,17 +62,35 @@ export default function WalkToWork({ journey, onStage, onStep, night, follow, wa
     };
   }, [model, walk]);
 
+  useLayoutEffect(() => {
+    if (!walking) pose(trips.office.sample(0));
+  }, [street,walking,model,walk]);
+
   function pose(m, destination) {
-    actor.current.position.set(m.x, m.y, m.z);
+    // The joints and their targets share a coordinate system while solving
+    // the pose. Then place the actor and each station on its own foundation.
+    const frame=floor.current;
+    frame.matrix.identity();
+    frame.updateWorldMatrix(true,false);
+    stations.current.align(null);
+    const localX=m.activityTime == null ? m.x : m.x-trips[destination].offset;
+    actor.current.position.set(localX, m.y, m.z);
     actor.current.rotation.y = m.heading;
     walker.current.pose(m);
     stations.current.pose(destination,m.activityTime);
+    // IK targets use the furnished room's original coordinates. Restore the
+    // sidewalk distance before applying the street's tangent frame.
+    actor.current.position.x=m.x;
+    frame.matrix.copy(tripMatrix(m.x,m.z,street));
+    frame.matrixWorldNeedsUpdate=true;
+    stations.current.align(buildingLots(street));
     keyLight.current.position.set(m.x - .6, m.y + 2.8, m.z + .85);
   }
 
   useFrame(({ camera, size, invalidate }, delta) => {
     const run = journey.current;
-    if (!run || !ready) return;
+    // The planet loop owns the shared journey during the React handoff.
+    if (!run?.destination || !ready) return;
     run.invalidate = invalidate;
     // Frame a direct walk link under the cover, then start its clock.
     const playing = revealed && !run.paused && !document.hidden;
@@ -83,29 +107,32 @@ export default function WalkToWork({ journey, onStage, onStep, night, follow, wa
       onStage(m.stage, finished, m.activityTime !== null);
     }
     run.finished = finished;
-    run.motion = m;
     run.elapsed = m.t;
     if (run.slider) run.slider.value = m.t;
     pose(m,run.destination);
-    if (follow && camera.isOrthographicCamera) followResident(camera, size, m, trip);
+    const position=actor.current.position.clone().applyMatrix4(floor.current.matrix);
+    run.motion = { ...m, streetX:m.x, streetZ:m.z, x:position.x, y:position.y, z:position.z };
+    if (follow && camera.isOrthographicCamera) followResident(camera, size, m, trip, floor.current.matrix);
     if (!run.paused) invalidate();
   }, -1);
 
   return <>
     <group ref={props} visible={ready}/>
-    <group ref={actor} name="Street resident">
-      {walking && !follow && <group userData={{skipExport:true}} position-y={.035} rotation-x={-Math.PI/2}>
-        <mesh>
-          <ringGeometry args={[.55,.82,48]}/>
-          <meshBasicMaterial color="#fff5dd" toneMapped={false}/>
-        </mesh>
-        <mesh position-z={.004}>
-          <ringGeometry args={[.61,.76,48]}/>
-          <meshBasicMaterial color="#dc5328" toneMapped={false}/>
-        </mesh>
-      </group>}
-      <Contact x={0} y={.012} z={0} w={.84} d={.72}/>
+    <group ref={floor} matrixAutoUpdate={false}>
+      <group ref={actor} name="Street resident">
+        {walking && !follow && <group userData={{skipExport:true}} position-y={.035} rotation-x={-Math.PI/2}>
+          <mesh>
+            <ringGeometry args={[.55,.82,48]}/>
+            <meshBasicMaterial color="#fff5dd" toneMapped={false}/>
+          </mesh>
+          <mesh position-z={.004}>
+            <ringGeometry args={[.61,.76,48]}/>
+            <meshBasicMaterial color="#dc5328" toneMapped={false}/>
+          </mesh>
+        </group>}
+        <Contact x={0} y={.012} z={0} w={.84} d={.72}/>
+      </group>
+      <pointLight ref={keyLight} color="#ffe4bd" distance={4.5} intensity={night ? 4.2 : 1.15}/>
     </group>
-    <pointLight ref={keyLight} color="#ffe4bd" distance={4.5} intensity={night ? 4.2 : 1.15}/>
   </>;
 }

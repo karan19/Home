@@ -8,8 +8,8 @@ const mid = (near+far)/2;
 const width = right-left;
 const halfCrossing = 1.5, ramp = .71, drop = .105;
 
-export function crossingHeight(x) {
-  const distance = Math.min(...crossings.map(at=>Math.abs(x-at)));
+export function crossingHeight(x,locations=crossings) {
+  const distance = Math.min(...locations.map(at=>Math.abs(x-at)));
   return -drop*Math.min(1,Math.max(0,(distance-halfCrossing)/ramp));
 }
 

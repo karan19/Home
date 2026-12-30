@@ -27,9 +27,39 @@
 .street-controls output,.street-controls small,.street-export span,.street-export a {color:#5a6b60;font-size:12px;font-variant-numeric:tabular-nums}
 .street-export {padding:14px 16px;flex-wrap:wrap}
 .street-export a {text-underline-offset:3px}
+.street-sky {
+  display:grid;gap:9px;min-width:0;padding-bottom:12px;border-bottom:1px solid var(--line);
+  font-variant-numeric:tabular-nums
+}
+.street-slider + .street-sky {padding-top:10px;border-top:1px solid var(--line)}
+.street-sky strong {font-size:15px;letter-spacing:-.2px}
+.street-sky small {font-weight:500}
+.street-sky .street-setting button {border-radius:16px;padding:5px 10px}
+.street-sky button[aria-pressed=true]::before {
+  content:'';width:6px;height:6px;border-radius:50%;background:#a1e5ba
+}
+.street-sky input[type=datetime-local] {
+  width:100%;min-width:0;font:inherit;color:inherit;background:#fff;border:1px solid #cdd6ce;
+  padding:6px 8px;border-radius:7px;color-scheme:light
+}
+.street-sky table {border-collapse:collapse;font-size:12px;text-align:right;white-space:nowrap}
+.street-sky th,.street-sky td {padding:2px 0}
+.street-sky th:first-child {text-align:left}
+.street-sky thead {font-size:11px;color:#5a6b60}
+.street-sky th {font-weight:620}
+.sky-find {display:flex;gap:6px;align-items:center}
+.sky-find button {flex:1;padding:7px 5px}
+.sky-find button:disabled {cursor:not-allowed;opacity:.5}
 @media(max-width:700px) {
  .street-controls {top:74px;right:10px;max-height:calc(100dvh - 216px)}
 }
 @media(max-height:550px) {
  .street-controls {top:8px;right:8px;max-height:calc(100dvh - 16px)}
+}
+
+/* On phones, reveal the planet underneath while adjusting the lens. */
+@media (max-width:920px) {
+  .planet-mode .street-controls:has(> .street-fields > .street-slider input:active) {
+    clip-path:inset(0 0 calc(100% - 124px) round 18px)
+  }
 }

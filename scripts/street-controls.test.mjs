@@ -8,7 +8,7 @@ import { mediaManager } from '../src/utils/mediaManager.js';
 
 test('street entry keeps the roof visible and arms audio for the first gesture', () => {
   const defaults = initialSettings(new URLSearchParams('?street'));
-  assert.equal(defaults.clock, '14:00');
+  assert.equal(defaults.clock, 'real');
   assert.equal(defaults.showGrid, false);
   assert.equal(defaults.showRoof, true);
   assert.equal(defaults.enabled, true);
@@ -20,17 +20,18 @@ test('street entry keeps the roof visible and arms audio for the first gesture',
   assert.equal(initialSettings(new URLSearchParams('time=06:37')).clock, '06:37');
 });
 
-test('time presets stay fixed while real time follows the local clock', () => {
+test('time presets stay fixed while live mode follows the Seattle clock and seasons', () => {
+  const morning=new Date('2026-06-21T13:30Z'), evening=new Date('2026-06-22T01:00Z');
   for (const clock of Object.keys(timeOptions)) {
     if (clock === 'real') continue;
-    const preset = streetTime(clock, 0);
-    assert.deepEqual(preset, streetTime(clock, 12));
+    const preset = streetTime(clock, morning);
+    assert.deepEqual(preset, streetTime(clock, evening));
     assert.ok(preset.position.every(Number.isFinite));
     assert.ok(preset.intensity >= 0);
   }
-  assert.deepEqual(streetTime('real', 6.5), streetTime('06:30', 0));
-  assert.equal(streetTime('real', 17.99).night, false);
-  assert.equal(streetTime('real', 18).night, true);
+  assert.deepEqual(streetTime('real', morning), streetTime('06:30', evening));
+  assert.equal(streetTime('real', evening).night, false);
+  assert.equal(streetTime('18:00', evening, '2026-12-21').night, true);
   assert.ok(streetTime('12:00').ambient > streetTime('00:00').ambient);
 });
 

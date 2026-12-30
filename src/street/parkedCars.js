@@ -1,6 +1,7 @@
 import { Box3, MeshPhysicalMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { road } from './plan.js';
+import { addresses } from './addresses.js';
 
 export const vehicles = [
   // The 675LT's paint atlas is already orange. These tints give copper and red.
@@ -11,10 +12,17 @@ export const vehicles = [
   { x:23.3, z:16.17, model:'mclaren', tint:'#c14bb4' },
 ];
 
+// Reuse the same five cars, with one bay by every stop and two at home.
+const bays=[
+  [addresses.home-10.5,11.8],[addresses.gym-9,16.17],[addresses.home+12,16.17],
+  [addresses.cafe-9,11.78],[addresses.office-10.5,16.17],
+];
+export const streetVehicles=vehicles.map((car,i)=>({...car,x:bays[i][0],z:bays[i][1]}));
+
 const direction = z => z < (road.near + road.far) / 2 ? -1 : 1;
 
-export function parkingLines(box) {
-  for (const {x,z} of vehicles) {
+export function parkingLines(box,cars=vehicles) {
+  for (const {x,z} of cars) {
     const dir = direction(z);
     const edge = dir < 0 ? road.near : road.far;
     for (const side of [-1,1]) {
@@ -46,8 +54,8 @@ function finish(source, paint) {
 
 // Both cars face +Z. Flatten each model once so its wheels, doors and trim
 // take one draw per material across all bays. Leave the driveway cache intact.
-export function carBatches(scene, model) {
-  const spots = vehicles.filter(car => car.model === model);
+export function carBatches(scene, model, cars=vehicles) {
+  const spots = cars.filter(car => car.model === model);
   const groups = new Map();
   scene.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(scene,true);

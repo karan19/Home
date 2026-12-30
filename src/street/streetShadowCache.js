@@ -19,6 +19,12 @@ export function createStreetShadowCache(shadow, model) {
     const { x, y, z, activityTime } = motion;
     // At a station also cover the pulled-out chair, weights or the barista
     // on the other side of the counter. The resident faces +Z or -Z there.
+    if (motion.angle != null) {
+      // The head can be to either side or below the feet on the loop.
+      bounds.expandByPoint(low.set(x-2.2,y-2.2,z-1));
+      bounds.expandByPoint(high.set(x+2.2,y+2.2,z+1));
+      return;
+    }
     const reach = activityTime == null ? 1 : 2.55;
     bounds.expandByPoint(low.set(x - 1, y - .2, z - reach));
     bounds.expandByPoint(high.set(x + 1, y + 2.1, z + 1.1));

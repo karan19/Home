@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getCurrentHour } from '../config/timeBasedSettings';
 import { OUTSIDE } from '../config/outsideCoordinates';
 import { QUALITY, lowerQuality } from '../config/renderQuality';
 import { initialSettings, streetTime } from './streetSettings';
@@ -11,15 +10,25 @@ export default function useStreetControls() {
   const modelRef = useRef();
   const [settings,setSettings] = useState(()=>initialSettings(new URLSearchParams(location.search)));
   const update = patch => setSettings(previous=>({...previous, ...patch}));
-  const [hour,setHour] = useState(()=>getCurrentHour());
+  const [now,setNow] = useState(()=>new Date());
   useEffect(()=>{
     if (settings.clock !== 'real') return;
-    const tick = ()=>setHour(getCurrentHour());
+    let timer;
+    const tick = ()=>{
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const instant=new Date();
+      setNow(instant);
+      timer=setTimeout(tick,30000-instant.getTime()%30000);
+    };
     tick();
-    const timer = setInterval(tick,30000);
-    return ()=>clearInterval(timer);
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',tick);
+    };
   },[settings.clock]);
-  const light = useMemo(()=>streetTime(settings.clock,hour),[settings.clock,hour]);
+  const light = useMemo(()=>streetTime(settings.clock,now,settings.date),[settings.clock,now,settings.date]);
   const [autoQuality,setAutoQuality] = useState('High');
   const qualityName = settings.performanceMode === 'Auto' ? autoQuality : settings.performanceMode;
   const quality = QUALITY[qualityName];

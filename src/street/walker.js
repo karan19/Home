@@ -1,4 +1,4 @@
-import { AnimationMixer, MathUtils, Vector3 } from 'three';
+import { AnimationMixer, MathUtils, Matrix4, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { inPlaceClip } from '../components/character/residentClips.js';
 import { stabilizeResidentWaist } from '../components/character/residentWaist.js';
@@ -15,6 +15,7 @@ export function createWalker(body, walking) {
   const owned = stabilizeResidentWaist(scene);
   const shoes = [];
   const point = new Vector3();
+  const toGround = new Matrix4(), local = new Matrix4();
   scene.traverse(mesh => {
     if (!mesh.isSkinnedMesh) return;
     mesh.castShadow = true;
@@ -63,21 +64,29 @@ export function createWalker(body, walking) {
     chest.rotateX((1 - weight) * .014 * Math.sin(3.1 * t));
     chest.rotateY(glance * .23);
     head.rotateY(glance * .84);
+    ground();
+  }
 
+  function ground() {
     scene.position.y = 0;
     scene.parent?.updateWorldMatrix(true, false);
     scene.updateMatrixWorld(true);
+    // The parent is the local pavement frame. On the far side of a globe
+    // world Y points into the ground, so measure the soles in this frame.
+    if (scene.parent) toGround.copy(scene.parent.matrixWorld).invert();
+    else toGround.identity();
     let bottom = Infinity;
     for (const { mesh, indices } of shoes) {
+      local.multiplyMatrices(toGround, mesh.matrixWorld);
       for (const i of indices) {
-        const vertex = mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+        const vertex = mesh.getVertexPosition(i, point).applyMatrix4(local);
         bottom = Math.min(bottom, vertex.y);
       }
     }
-    if (Number.isFinite(bottom)) scene.position.y = scene.matrixWorld.elements[13] - bottom;
+    if (Number.isFinite(bottom)) scene.position.y = -bottom;
     scene.updateMatrixWorld(true);
   }
-  return { scene, pose, dispose() {
+  return { scene, pose, ground, dispose() {
     mixer.stopAllAction();
     mixer.uncacheRoot(scene);
     owned.forEach(item => item.dispose());

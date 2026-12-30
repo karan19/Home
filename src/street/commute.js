@@ -10,7 +10,7 @@ const pace = 1.39, indoorPace = .96, ramp = .65, wait = 1.45, departure = .32;
 
 // Arc length drives both the skeleton and the turns. All entrances and
 // interaction points are in the same street coordinates, in metres.
-function route(destination, station) {
+function route(destination, station, doorX, offset) {
   const sections = [];
   let x = homeX, z = startZ, yaw = 0, length = 0;
   function append(metres, turn = 0) {
@@ -32,15 +32,17 @@ function route(destination, station) {
     ({ x, z, heading: yaw } = at(length));
   }
   const corner = (radius, sign) => append(Math.PI / 2 * radius, sign * Math.PI / 2);
-  const [doorX,doorZ] = places[destination].door;
-  const [endX,,endZ] = station?.position ?? [receptionX, 0, officeZ + 1.04];
-  if (destination === 'gym') {
+  const [,doorZ] = places[destination].door;
+  const [stationX,,endZ] = station?.position ?? [receptionX, 0, officeZ + 1.04];
+  const endX = stationX + offset;
+  const direction = Math.sign(doorX-homeX);
+  if (!direction) {
     append(road.near - .48 - z);
   } else {
     append(sidewalk - z - 1.05);
-    corner(1.05, 1);
-    append(doorX - x - .87);
-    corner(.87, destination === 'cafe' ? 1 : -1);
+    corner(1.05, direction);
+    append(Math.abs(doorX - x) - .87);
+    corner(.87, destination === 'cafe' ? direction : -direction);
   }
   const curb = length;
   const threshold = curb + Math.abs(doorZ - z);
@@ -60,7 +62,7 @@ function route(destination, station) {
     if (station) {
       // Go between the server rack and reception wall. Walk around the
       // rolled-back chair and finish facing the workstation, not its back.
-      const aisle = officeX - 2.78, radius = (endX - aisle) / 2;
+      const aisle = doorX - 2.78, radius = (endX - aisle) / 2;
       append(x - aisle - .45);
       corner(.45, 1);
       append(endZ - z - .09 - 2 * radius);
@@ -69,7 +71,7 @@ function route(destination, station) {
       append(endZ - z);
     } else {
       // The original reception-only preview.
-      append(x - receptionX - .43);
+      append(x - endX - .43);
       corner(.43, 1);
     }
   }
@@ -102,8 +104,11 @@ function floorAt(destination, x, z, station) {
   return pavementY + .11 * blend(officeZ - .79, officeZ - .39, z) + rug;
 }
 
-export function createWalk(destination, station) {
-  const { length, curb, threshold, point } = route(destination, station);
+export function createWalk(destination, station, layout) {
+  const authoredX=places[destination].door[0];
+  const doorX=layout?.[destination] ?? authoredX;
+  const offset=doorX-authoredX;
+  const { length, curb, threshold, point } = route(destination, station, doorX, offset);
   const crossing = destination !== 'cafe';
   const stop = departure + curb / pace + ramp;
   const cross = stop + wait;
@@ -140,16 +145,18 @@ export function createWalk(destination, station) {
       : t > enter - 1.5 ? 'Entering ' + places[destination].label
       : crossing && t >= cross ? 'Crossing the street'
       : crossing && t >= stop - .2 ? 'Checking the road'
-      : x > 1 ? (crossing ? 'Walking past Chapter 19' : 'Walking to Chapter 19') : 'Leaving home';
+      : Math.abs(x-homeX) < 1 ? 'Leaving home'
+      : destination==='office' && Math.abs(x-(layout?.cafe ?? officeX)) < 7 ? 'Walking past Chapter 19'
+      : 'Walking to ' + places[destination].label;
     return {
-      t, distance, speed, x, z, y:floorAt(destination,x,z,station), heading, glance, stage, activityTime,
+      t, distance, speed, x, z, y:floorAt(destination,x-offset,z,station), heading, glance, stage, activityTime,
       inside: blend(enter, enter + 3, t),
       turn: crossing ? blend(stop - 3.75, cross + 2.5, t) : 0,
       approach: blend(enter - 5, enter + .2, t),
       focus: blend(arrival - 2.65, arrival + .48, t),
     };
   }
-  return { sample, duration, arrival, enter };
+  return { sample, duration, arrival, enter, offset };
 }
 
 const reception = createWalk('office');

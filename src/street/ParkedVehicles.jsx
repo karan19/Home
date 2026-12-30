@@ -2,8 +2,10 @@ import React, { memo, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace } from 'three';
 import { OUTSIDE } from '../config/outsideCoordinates';
+import { approaches, furnitureFrame } from './streetScale';
+import { streetFrame } from './planet';
 import { Instances } from './Parts';
-import { carBatches, vehicles } from './parkedCars';
+import { carBatches, streetVehicles as vehicles } from './parkedCars';
 
 const carrera = '/Car/carrera/scene.glb';
 useGLTF.preload(carrera);
@@ -53,12 +55,16 @@ function contactMap() {
 }
 const shadows = vehicles.map(({x,z}) => [x,-.102,z,5.25,2.54,1,'#ffffff',0,-Math.PI/2]);
 
-export default memo(function ParkedVehicles({night}) {
+const streetShadows=approaches(shadows);
+
+export default memo(function ParkedVehicles({night,street}) {
+  const frame=street ? furnitureFrame : streetFrame;
   const {scene:coupe} = useGLTF(carrera);
   const {scene:supercar} = useGLTF(OUTSIDE.car.modelPath);
   const batches = useMemo(() => [
-    ...carBatches(coupe,'carrera'), ...carBatches(supercar,'mclaren'),
+    ...carBatches(coupe,'carrera',vehicles), ...carBatches(supercar,'mclaren',vehicles),
   ],[coupe,supercar]);
+  const layout=useMemo(()=>street ? batches.map(b=>({...b,items:approaches(b.items)})) : batches,[batches,street]);
   const contact = useMemo(contactMap,[]);
   const reflection = useMemo(() => reflectionMap(night),[night]);
   useLayoutEffect(() => {
@@ -76,12 +82,12 @@ export default memo(function ParkedVehicles({night}) {
   },[batches]);
   useEffect(() => () => contact.dispose(),[contact]);
   return <group name="Parked cars" userData={credits}>
-    {batches.map(({geometry,material,items}) =>
-      <Instances key={material.name} geometry={geometry} items={items}
+    {layout.map(({geometry,material,items}) =>
+      <Instances frame={frame} key={material.name} geometry={geometry} items={items}
         castShadow={!material.transparent} material={<primitive object={material} attach="material"/>}/>
     )}
     <group userData={{skipExport:true}}>
-      <Instances items={shadows} luminous material={
+      <Instances frame={frame} items={street ? streetShadows : shadows} luminous material={
         <meshBasicMaterial map={contact} transparent depthWrite={false} opacity={.7}/>
       }><planeGeometry/></Instances>
     </group>

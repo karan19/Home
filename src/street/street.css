@@ -102,3 +102,104 @@
  .street-camera-bar {padding:4px}
  .street-scene nav button {font-size:11px;padding:7px 11px}
 }
+
+.street-scene {
+  background: radial-gradient(ellipse at 49% 43%, #43748d 0%, #173552 42%, #0b1b33 74%, #050d1c);
+}
+.street-scene.after-dark {
+  background: radial-gradient(ellipse at 49% 43%, #22365d, #0c1831 51%, #050b1d 85%);
+}
+.street-scene > header p.seattle-time {font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.street-scene > header p.sky-bearing {color:#bedced;font-size:11px;font-variant-numeric:tabular-nums}
+.street-scene > header p.sky-bearing:empty {display:none}
+.loop-heading:has(.sky-bearing:not(:empty)) p:not(.sky-bearing,.seattle-time) {display:none}
+.street-scene.planet-mode > header {color:#fff8e4;background:none;text-shadow:0 2px 6px #05102499}
+.planet-mode > header p {color:#cedfe8;letter-spacing:.03em}
+.planet-mode canvas {cursor:grab;touch-action:none}
+.planet-mode canvas:active {cursor:grabbing}
+.planet-zoom {
+  position:absolute;right:28px;top:49%;transform:translateY(-50%);
+  display:flex;flex-direction:column;background:#07182dc9;
+  color:white;border:1px solid #d9ecff44;border-radius:24px;
+  padding:4px;backdrop-filter:blur(10px)
+}
+.planet-zoom button {color:#fff8e4;width:36px;height:39px;border-radius:20px}
+.planet-zoom button:hover {background:#e0f7ff29}
+.planet-zoom button:last-child {border-top:1px solid #d9ecff33;border-radius:5px 5px 20px 20px}
+@media (max-width:1230px) {
+ .street-scene nav button {font-size:12px;padding:10px 9px;gap:5px}
+}
+@media (max-width:1020px) {
+ .street-dock {flex-direction:column;gap:5px}
+ .street-camera-bar #arrange-panel {max-height:calc(100dvh - 242px)}
+ .street-dock .street-activities {justify-content:center}
+}
+@media (max-width:700px) {
+ .street-dock nav button {padding:7px 3px;font-size:11px}
+ .street-dock .street-activities button {font-size:11px;gap:3px;padding:8px 4px}
+ .planet-zoom {right:10px;top:46%;padding:2px}
+ .planet-zoom button {height:32px;width:30px}
+ .planet-zoom svg {width:16px;height:16px}
+}
+@media (max-width:480px) {
+ .planet-zoom {top:19%;right:12px;transform:none;flex-direction:row}
+ .planet-zoom button:last-child {border:none;border-radius:20px}
+ .street-dock .street-activities button {font-size:10.5px}
+ .street-dock .street-activities button svg {display:none}
+}
+
+.street-scene.planet-mode > header.loop-heading {
+  background:#0b1b33c9;color:#fff8e4;backdrop-filter:blur(8px);
+  font-variant-numeric:tabular-nums
+}
+.street-scene.planet-mode > header p.walk-next {
+  margin-top:3px;font-weight:600;color:#ffdcad
+}
+.planet-instruction {
+  font:500 12px system-ui;color:#d7e8f4;text-shadow:0 1px 4px #09203f;
+  letter-spacing:.01em;padding:0 8px 3px;pointer-events:none
+}
+@media (pointer:coarse), (max-height:600px) {
+  .planet-instruction { display:none }
+}
+
+.walk-keys {display:flex;gap:4px;padding-left:6px}
+.street-scene .walk-keys button {
+  background:#e6ebe1;border:1px solid #cad3c4;color:#204838;box-shadow:0 2px #b9c7b5;
+  padding:0;width:36px;height:34px;border-radius:9px;touch-action:none;user-select:none
+}
+.street-scene .walk-keys button[aria-pressed=true] {
+  color:#fff;background:#194537;box-shadow:none;transform:translateY(2px)
+}
+.walk-pad span {white-space:nowrap}
+.walk-pad small {font-size:inherit}
+@media(max-width:560px) {
+  .walk-pad small {display:none}
+  .street-scene .walk-pad span {padding:0 8px;font-size:11px}
+  .street-scene .walk-keys button {width:32px}
+}
+@media(max-width:370px) {
+  .street-scene .walk-pad span {display:none}
+  .street-scene .walk-pad {gap:8px}
+}
+
+.street-playback.helm button.sail-to {background:#e6ebe1;color:#194537}
+.street-playback.helm button.sail-to:hover {background:#c7d7cb}
+.street-playback.helm kbd {border:1px solid #fffc;border-radius:5px;font:600 11px system-ui;padding:1px 5px}
+@media(max-width:1480px){
+ .street-dock nav button {font-size:12px;padding:10px 9px;gap:5px}
+}
+@media(max-width:1200px){
+ .street-dock {flex-direction:column;gap:5px}
+ .street-dock .street-activities {justify-content:center}
+}
+@media(max-width:700px){
+ .street-dock nav button {font-size:11px;padding:7px 2px;gap:4px}
+ .street-playback.helm span {font-size:11px;padding:0 7px}
+}
+@media(max-width:480px){
+ .street-dock nav:first-child button {font-size:10px;padding-inline:0}
+ .street-scene .street-playback.helm {gap:3px}
+ .street-playback.helm span:not(:first-child), .street-playback.helm span:has(+ .sail-to) {display:none}
+ .street-scene .street-playback.helm button {padding-inline:10px}
+}

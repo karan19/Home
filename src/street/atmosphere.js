@@ -1,3 +1,4 @@
+import { spacing, streetOffset } from './addresses.js';
 import { ROOF } from '../config/loft.js';
 import { OUTSIDE } from '../config/outsideCoordinates.js';
 import { pavementY, places, road, roomCenter } from './plan.js';
@@ -8,25 +9,26 @@ const { position: [bx, by, bz], floor } = OUTSIDE.balcony;
 const covers = Object.entries(places).map(([id, place]) => {
   const [x,,z] = roomCenter(id);
   const [width,,depth] = id === 'home' ? ROOF.size : place.size;
-  return { x, z, width, depth, top: place.size[1] };
+  return { id, x, z, width, depth, top: place.size[1] };
 });
 covers.push({ x: bx, z: bz, width: floor.width, depth: floor.depth,
   top: by + floor.positionY + floor.height / 2 });
 
-function surface(x, z) {
-  for (const cover of covers) {
+const spacedCovers=covers.map(c=>({...c,x:c.x+streetOffset(c.id ?? 'home')}));
+function surface(x, z, spaced) {
+  for (const cover of spaced ? spacedCovers : covers) {
     if (Math.abs(x - cover.x) < cover.width / 2 + .085 &&
         Math.abs(z - cover.z) < cover.depth / 2 + .085) return cover.top + .05;
   }
   return pavementY;
 }
 
-export function streetPrecipitation(weather, random = Math.random) {
+export function streetPrecipitation(weather, random = Math.random, spaced=false) {
   if (weather !== 'rain' && weather !== 'snow') return null;
   const snow = weather === 'snow';
   const speed = new Float32Array(snow ? 4600 : 8400);
   const positions = new Float32Array(speed.length * (snow ? 3 : 6));
-  const spawnX = () => road.left + random() * (road.right - road.left);
+  const spawnX = () => spaced ? spacing*(4*random()-1.5) : road.left + random() * (road.right - road.left);
   const spawnZ = () => road.near - 36 + random() * (road.far - road.near + 72);
 
   function advance(time, delta, initial = false) {
@@ -36,10 +38,10 @@ export function streetPrecipitation(weather, random = Math.random) {
       let x = positions[k] + (snow ? .39 * Math.sin(time + i) * dt : fall * .14);
       let y = positions[k + 1] - fall;
       let z = positions[k + 2];
-      if (initial || y <= surface(x,z)) {
+      if (initial || y <= surface(x,z,spaced)) {
         x = spawnX();
         z = spawnZ();
-        y = initial ? sky - random() * (sky - surface(x,z)) : sky;
+        y = initial ? sky - random() * (sky - surface(x,z,spaced)) : sky;
         speed[i] = snow ? .73 + random() * .98 : 7 + random() * 4;
       }
       positions[k] = x;
@@ -138,5 +140,40 @@ export function createFootsteps(context) {
       source.connect(output);
       source.start();
     },
+  };
+}
+
+// An uneven four-stroke exhaust pulse and the hiss of the prop wash.
+// Keep the spray at its original rate while the outboard revs up.
+export function boatSound(context) {
+  const rate=24000, length=rate*2;
+  function loop(samples) {
+    const source=context.createBufferSource(), gain=context.createGain();
+    source.buffer=context.createBuffer(1,length,rate);
+    source.buffer.getChannelData(0).set(samples);
+    source.loop=true;
+    gain.gain.value=0;
+    source.connect(gain).connect(context.destination);
+    source.start();
+    return {level:gain.gain,rate:source.playbackRate};
+  }
+  const engine=new Float32Array(length), wash=new Float32Array(length);
+  let low=0, high=0;
+  for (let i=0;i<length;i++) {
+    const angle=Math.PI*2*i/rate;
+    const phase=46*angle+.17*Math.sin(4*angle)+.12*Math.sin(7*angle);
+    const noise=2*Math.random()-1;
+    low+=.052*(noise-low);
+    high+=.37*(noise-high);
+    const fade=Math.min(1,i/100,(length-1-i)/100);
+    engine[i]=fade*(.31*Math.sin(phase)+.24*Math.sin(phase*2)+.12*Math.sin(phase*3)+.34*low);
+    wash[i]=fade*(high-low)*(.63+.13*Math.cos(angle*3.5)+.15*Math.sin(angle*5));
+  }
+  const motor=loop(engine), spray=loop(wash);
+  return (speed,volume)=>{
+    const load=Math.min(Math.abs(speed)/9,1), t=context.currentTime;
+    motor.rate.setTargetAtTime(.94+1.44*load,t,.15);
+    motor.level.setTargetAtTime(volume*(.14+.31*load),t,.075);
+    spray.level.setTargetAtTime(volume*.37*load,t,.15);
   };
 }

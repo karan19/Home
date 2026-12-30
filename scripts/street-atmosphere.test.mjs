@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createFootsteps, streetPrecipitation, streetSound } from '../src/street/atmosphere.js';
+import { boatSound, createFootsteps, streetPrecipitation, streetSound } from '../src/street/atmosphere.js';
 import { pavementY, places, road, roomCenter } from '../src/street/plan.js';
 
 test('a clear street has no precipitation', () => {
@@ -124,4 +124,27 @@ test('footsteps alternate two reusable shoe sounds, soften indoors and follow th
   }
   steps.volume(0);
   assert.equal(gain.value,0);
+});
+
+test('outboard and prop wash follow speed and mute together', () => {
+  const sounds=[],levels=[];
+  const control=()=>({setTargetAtTime(v){this.value=v;}});
+  const audio=boatSound({
+    currentTime:0,
+    createBuffer:(_,length)=>({data:new Float32Array(length),getChannelData(){return this.data;}}),
+    createGain:()=>{const gain=control();levels.push(gain);return {gain,connect(){}};},
+    createBufferSource:()=>({playbackRate:control(),start(){sounds.push(this);},connect:g=>g}),
+  });
+  for (const sound of sounds) {
+    assert.ok(sound.loop);
+    assert.ok(sound.buffer.data.every(x=>Math.abs(x)<1));
+  }
+  audio(0,.5);
+  const idle=sounds[0].playbackRate.value;
+  assert.equal(levels[1].value,0);
+  audio(-3,.5);
+  assert.ok(sounds[0].playbackRate.value>idle);
+  assert.ok(levels.every(level=>level.value>0));
+  audio(9,0);
+  assert.ok(levels.every(level=>level.value===0));
 });

@@ -1,0 +1,22 @@
+.star-reticle {
+  position:absolute;z-index:10;width:20px;height:20px;pointer-events:none;transform:translate(-50%,-50%);
+  border:1px solid #ffd997;border-radius:50%;box-shadow:0 0 12px #e8b96538,inset 0 0 4px #fbc96b26
+}
+.star-card {
+  position:absolute;z-index:13;width:253px;max-width:calc(100vw - 20px);pointer-events:none;
+  color:#fff8e8;padding:13px 16px;background:#0a1a30ed;border:1px solid #99c1d74a;border-radius:15px;
+  font:500 12px/1.35 system-ui;box-shadow:0 10px 24px #030e2252;backdrop-filter:blur(10px)
+}
+.star-card.is-pinned {pointer-events:auto}
+.star-card .star-category {color:#ffda9a;font-size:11px;letter-spacing:.04em}
+.star-card strong {display:block;margin:5px 0 3px;font:normal 21px/1.1 Georgia,serif}
+.star-card .star-category,.star-card strong {padding-right:18px;overflow-wrap:anywhere}
+.star-card dl {margin:10px 0 0;padding-top:8px;border-top:1px solid #98b3d033;display:grid;grid-template-columns:auto 1fr;gap:5px 8px}
+.star-card dt,.star-card span {color:#c2d5e5}
+.star-card dd {text-align:right;margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.street-scene .star-card button {position:absolute;right:6px;top:5px;border-radius:50%;color:#fff8e8;width:29px;height:29px;font-size:20px}
+.street-scene .star-card button:hover {background:#ccdef522}
+@media(max-width:545px) {
+  .star-card {left:50%!important;transform:translateX(-50%)}
+  .star-card strong {font-size:18px}
+}

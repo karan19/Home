@@ -1,0 +1,50 @@
+Bright stars in Street 19
+
+The data in bright-stars.json and star-details.json is adapted from the HYG
+Stellar Database v4.1 by David Nash (Astronexus). The source database and
+both subsets are licensed under Creative Commons Attribution-ShareAlike
+4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Source and documentation
+https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
+https://github.com/astronexus/HYG-Database/blob/main/hyg/README.md
+
+The subset contains 5,070 stars from hygdata_v41.csv with apparent visual
+magnitudes of 6.0 or brighter. It excludes the Sun and sorts the stars
+by increasing magnitude. Ties keep the order of the source file. Each row
+in bright-stars.json contains four numbers in this order.
+
+1. J2000 right ascension in degrees, converted from hours by multiplying by 15
+2. J2000 declination in degrees
+3. Apparent visual magnitude
+4. B−V color index, with 0.4 used for the 23 missing values
+
+Coordinates are rounded to four decimal places. Proper motion is omitted.
+
+The matching row in star-details.json contains five fields in this order.
+
+1. Display name, preferring the proper name, then the Bayer or Flamsteed
+   designation, then the catalog ID
+2. Catalog ID, preferring Hipparcos (HIP), then Henry Draper (HD),
+   Harvard Revised (HR) or HYG
+3. Three-letter constellation abbreviation
+4. Distance in parsecs, with null for 105 unavailable or unreliable
+   distances marked as 100000 by HYG
+5. Spectral classification with spacing normalized, or an empty string
+   for the one star without a classification
+
+Some stars in multiple systems share a name. Each catalog ID is unique.
+Expanded designations use the genitive forms of constellation names listed
+by the International Astronomical Union.
+https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx
+
+Moon
+
+The separate lroc_color_poles_1k.jpg color map comes from NASA's CGI
+Moon Kit, Ernie Wright (USRA) and Noah Petro (NASA/GSFC), using the
+Lunar Reconnaissance Orbiter Camera WAC mosaic from Arizona State University.
+https://science.nasa.gov/svs/cgi-moon-kit/
+
+Sky calculations use Don Cross's Astronomy Engine (MIT).
+https://github.com/cosinekitty/astronomy

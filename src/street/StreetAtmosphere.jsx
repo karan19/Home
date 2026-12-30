@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { CanvasTexture, DynamicDrawUsage } from 'three';
+import { CanvasTexture, DynamicDrawUsage, Vector3 } from 'three';
+import { midX, longitude, midZ, surface, radius } from './planet';
+import { walkingRadius, streetSurface } from './streetScale';
+import { wrappedX, spacing } from './addresses';
+import { pavementY } from './plan';
+import { buildingLots, nearbyLot } from './buildingLots';
 import { streetPrecipitation } from './atmosphere.js';
 
 function flakeTexture() {
@@ -15,9 +20,36 @@ function flakeTexture() {
   return new CanvasTexture(canvas);
 }
 
-function Precipitation({ weather, night }) {
+// Rain and snow share the buildings’ street addresses. Move each particle
+// onto the visible approach when the viewer crosses the lap boundary.
+function weatherField(length, street) {
+  const dest = new Float32Array(length), p = new Vector3(), n = new Vector3();
+  const sample=street ? streetSurface : surface;
+  const center=new Vector3(midX,street ? -walkingRadius : -radius,midZ);
+  const lots=buildingLots(street), ids=['home','cafe','office','gym'];
+  function project(source,viewer) {
+    for(let i=0;i<length;i+=3) {
+      const x=source[i], z=source[i+2], height=source[i+1]-pavementY;
+      const at=viewer==null ? x : viewer+longitude(x-viewer+midX);
+      const id=ids[(Math.round(x/spacing)+4)%4];
+      const lot=street ? nearbyLot(id,at) : lots[id];
+      if (Math.abs(at-lot.streetCenter)<lot.width/2 && Math.abs(z-lot.middle)<lot.length/2) {
+        p.set(at,source[i+1],z).applyMatrix4(lot.pathMatrix);
+      } else {
+        sample(at,z,p);
+        p.addScaledVector(n.subVectors(p,center).normalize(),height);
+        p.y+=pavementY;
+      }
+      p.toArray(dest,i);
+    }
+  }
+  return {dest,project};
+}
+
+function Precipitation({ weather, night, street, loop }) {
   const snow = weather === 'snow';
-  const particles = useMemo(() => streetPrecipitation(weather), [weather]);
+  const particles = useMemo(() => streetPrecipitation(weather,Math.random,true), [weather]);
+  const field = useMemo(()=>weatherField(particles.positions.length,street),[particles,street]);
   const flake = useMemo(() => snow ? flakeTexture() : null, [snow]);
   const positions = useRef(), material = useRef();
   const invalidate = useThree(state => state.invalidate);
@@ -31,6 +63,7 @@ function Precipitation({ weather, night }) {
   }, [invalidate, flake]);
   useFrame(({ clock, camera }, delta) => {
     particles.advance(clock.elapsedTime, delta);
+    field.project(particles.positions,street && loop ? wrappedX(loop.distance) : null);
     positions.current.needsUpdate = true;
     // Orthographic point sizes are screen pixels, independent of camera zoom.
     if (snow) material.current.size = Math.max(2.3, Math.min(7, camera.zoom * .052));
@@ -38,7 +71,7 @@ function Precipitation({ weather, night }) {
 
   const geometry = <bufferGeometry>
     <bufferAttribute ref={positions} attach="attributes-position"
-      args={[particles.positions, 3]} usage={DynamicDrawUsage}/>
+      args={[field.dest, 3]} usage={DynamicDrawUsage}/>
   </bufferGeometry>;
   return snow ? <points raycast={() => null} frustumCulled={false}>
     {geometry}
@@ -51,7 +84,7 @@ function Precipitation({ weather, night }) {
   </lineSegments>;
 }
 
-export default function StreetAtmosphere({ weather = 'clear', night }) {
+export default function StreetAtmosphere({ weather = 'clear', night, street, loop }) {
   return weather === 'rain' || weather === 'snow'
-    ? <Precipitation key={weather} weather={weather} night={night}/> : null;
+    ? <Precipitation loop={loop} street={street} key={weather} weather={weather} night={night}/> : null;
 }

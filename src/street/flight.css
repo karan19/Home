@@ -1,0 +1,44 @@
+.street-scene .flight-playback {
+  justify-content:center; gap:6px; flex-wrap:wrap; width:max-content;
+  max-width:96vw; padding:5px 8px;
+}
+.flight-keys,.flight-actions,.flight-timeline {display:flex;align-items:center;gap:3px}
+.flight-actions {justify-content:center;flex-wrap:wrap}
+.flight-courses {display:flex;align-items:center;border-radius:22px;background:#deebe9}
+.street-scene .flight-courses button {color:#184e56}
+.street-scene .flight-courses button:hover {background:#c2dcd8}
+.street-scene .flight-playback button {padding:8px 12px;min-height:34px}
+.street-scene .flight-playback button:disabled {opacity:.53;cursor:default}
+.street-scene .flight-keys button {
+  padding:0; width:34px; background:#e2e9e2;
+  border:1px solid #d1dbcf; border-radius:10px; touch-action:none;
+  font:650 13px system-ui; user-select:none; -webkit-touch-callout:none
+}
+.street-scene .flight-keys button:nth-child(5) {margin-left:4px}
+.street-scene .flight-keys button:nth-child(n+5) {font-size:16px}
+.street-scene .flight-keys button:hover {background:#cbdacc}
+.street-scene .flight-keys button[aria-pressed=true] {background:#194537;color:white}
+.street-scene .view-toggle kbd {border:1px solid #92a59c;border-radius:5px;padding:1px 4px;font:600 11px system-ui}
+.street-scene .flight-actions .walk-primary kbd {border:1px solid #fff8;border-radius:5px;padding:1px 4px;font:600 11px system-ui}
+.planet-instruction.flight-hint {
+  border-radius:14px; padding:4px 10px; background:#081928b8;
+  font-size:11px; color:#fafafa; white-space:nowrap
+}
+.street-scene .flight-timeline input {width:clamp(94px,19vw,220px)}
+@media(max-width:800px) {
+  .street-scene .flight-playback {border-radius:20px;gap:5px}
+  .street-scene .flight-playback button {font-size:11px;padding:7px}
+  .street-scene .flight-keys button {font-size:12px;width:32px;padding:0}
+  .street-scene .flight-actions {gap:1px}
+  .street-scene .flight-timeline input {width:174px}
+  .flight-hint {display:none}
+}
+@media(max-width:542px) {
+  .street-scene .flight-playback {max-width:min(96vw,335px)}
+  .street-scene .flight-keys button {width:40px}
+  .street-scene .flight-actions {width:100%;justify-content:space-evenly}
+}
+@media(max-width:345px) {
+  .street-scene .view-toggle kbd {display:none}
+  .street-scene .flight-playback button {padding-inline:5px}
+}

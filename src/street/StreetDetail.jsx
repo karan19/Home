@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { spacing, wrappedX } from './addresses';
 import { createStreetDetail } from './detailLevels.js';
 
 function startWorker() {
   return new Worker(new URL('./detail.worker.js', import.meta.url), { type: 'module' });
 }
 
-export default function StreetDetail({ modelRef, ready }) {
-  const details = useRef();
+export default function StreetDetail({ modelRef, ready, loop }) {
+  const details = useRef(), sector=useRef(null);
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => {
     if (!ready || typeof Worker === 'undefined') return;
@@ -19,9 +20,14 @@ export default function StreetDetail({ modelRef, ready }) {
     };
   }, [ready, invalidate]);
   // React can replace fitted clones when a room or its palette changes.
-  // Reconcile on React commits, never traverse the scene during a walk.
+  // Reconcile on commits and when a room moves to the next lap.
   useLayoutEffect(() => { details.current?.refresh(modelRef.current); });
   useFrame(({ camera, size }) => {
+    const next=loop?.follow ? Math.floor(wrappedX(loop.distance)/spacing) : null;
+    if (sector.current!==next) {
+      sector.current=next;
+      details.current?.refresh(modelRef.current);
+    }
     details.current?.update(camera, size.height);
   });
   return null;

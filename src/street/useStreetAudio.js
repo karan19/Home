@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { mediaManager } from '../utils/mediaManager';
-import { createFootsteps, streetSound } from './atmosphere';
+import { boatSound, createFootsteps, streetSound } from './atmosphere';
 
 // Run in the page's input handler. Waiting for a canvas render or an effect
 // can lose the browser's permission to start audio on that gesture.
-export default function useStreetAudio(settings, update, night, visible, walking) {
+export default function useStreetAudio(settings, update, night, visible, walking, loop, spaceWalk) {
   const {enabled, masterVolume, ambientVolume, weather} = settings;
   const engine = useRef(null);
   const [running, setRunning] = useState(false);
@@ -36,9 +36,28 @@ export default function useStreetAudio(settings, update, night, visible, walking
 
   useEffect(() => {
     mediaManager.setMasterVolume(volume);
-    engine.current?.mix(weather, night, volume, ambientVolume, walking);
-    engine.current?.steps.volume(walking ? volume * ambientVolume : 0);
-  }, [weather, night, volume, ambientVolume, running, walking]);
+    engine.current?.mix(weather, night, spaceWalk ? 0 : volume, ambientVolume, walking);
+    const suit=spaceWalk?.area==='moon' || spaceWalk?.area==='berth';
+    engine.current?.steps.volume(walking || suit ? volume * ambientVolume * (suit ? .42 : 1) : 0);
+  }, [weather, night, volume, ambientVolume, running, walking, spaceWalk]);
+  useEffect(()=>{
+    if (!running || !loop?.manual || !walking || !volume || !ambientVolume) return;
+    const audio=engine.current;
+    let previous;
+    function updateMotor() {
+      const speed=loop.boat.aboard ? Math.round(loop.boat.speed*10)/10 : null;
+      if (speed===previous) return;
+      previous=speed;
+      if (speed===null) audio.boat?.(0,0);
+      else {
+        audio.boat ??= boatSound(audio.context);
+        audio.boat(speed,volume*ambientVolume);
+      }
+    }
+    updateMotor();
+    const timer=setInterval(updateMotor,70);
+    return ()=>{clearInterval(timer);audio.boat?.(0,0);};
+  },[running,walking,loop,volume,ambientVolume]);
   useEffect(() => () => {
     mediaManager.setMasterVolume(1);
     if (!engine.current) return;
@@ -48,7 +67,7 @@ export default function useStreetAudio(settings, update, night, visible, walking
   }, []);
 
   function step(index, indoors) {
-    if (visible && running && !muted && walking) engine.current?.steps.play(index, indoors);
+    if (visible && running && !muted && (walking || spaceWalk)) engine.current?.steps.play(index, indoors);
   }
   return { onGesture, toggle, step, playing:running && !muted,
     label:muted ? 'Unmute sound' : running ? 'Mute sound' : 'Start sound' };

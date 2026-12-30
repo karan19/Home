@@ -3,29 +3,31 @@ import { CanvasTexture, Color, Object3D, SRGBColorSpace } from 'three';
 
 // Batch the fixed architectural details per building so even a full block of
 // windows, timber slats and pavement stones takes only a few draw calls.
-export function Instances({ items, children, luminous, geometry = null, material, castShadow = !luminous }) {
+export function Instances({ items, children, luminous, geometry = null, material, frame, castShadow = !luminous }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const pose = new Object3D(), color = new Color();
     items.forEach(([x,y,z,w,h,d,c,ry=0,rx=0,rz=0], i) => {
-      pose.position.set(x, y, z);
+      if (frame) pose.position.set(0,y,0);
+      else pose.position.set(x,y,z);
       pose.scale.set(w, h, d);
       pose.rotation.set(rx, ry, rz, 'YXZ');
       pose.updateMatrix();
+      if (frame) pose.matrix.premultiply(frame(x,z));
       ref.current.setMatrixAt(i, pose.matrix);
       ref.current.setColorAt(i, color.set(c));
     });
     ref.current.instanceMatrix.needsUpdate = true;
     ref.current.instanceColor.needsUpdate = true;
     ref.current.computeBoundingSphere();
-  }, [items]);
+  }, [items, frame]);
   return <instancedMesh ref={ref} args={[geometry,null,items.length]} castShadow={castShadow} receiveShadow={!luminous}>
     {children}
     {material ?? (luminous ? <meshBasicMaterial toneMapped={false}/> : <meshStandardMaterial roughness={.79}/>)}
   </instancedMesh>;
 }
 
-export function Parts({ build, night = false }) {
+export function Parts({ build, night = false, frame }) {
   const { boxes, tubes, leaves, lamps } = useMemo(() => {
     const boxes = [], tubes = [], leaves = [], lamps = [];
     build({
@@ -38,10 +40,10 @@ export function Parts({ build, night = false }) {
     return { boxes, tubes, leaves, lamps };
   }, [build, night]);
   return <>
-    {!!boxes.length && <Instances items={boxes}><boxGeometry /></Instances>}
-    {!!tubes.length && <Instances items={tubes}><cylinderGeometry args={[1,1,1,16]}/></Instances>}
-    {!!leaves.length && <Instances items={leaves}><icosahedronGeometry args={[1,1]}/></Instances>}
-    {!!lamps.length && <Instances items={lamps} luminous><boxGeometry /></Instances>}
+    {!!boxes.length && <Instances frame={frame} items={boxes}><boxGeometry /></Instances>}
+    {!!tubes.length && <Instances frame={frame} items={tubes}><cylinderGeometry args={[1,1,1,16]}/></Instances>}
+    {!!leaves.length && <Instances frame={frame} items={leaves}><icosahedronGeometry args={[1,1]}/></Instances>}
+    {!!lamps.length && <Instances frame={frame} items={lamps} luminous><boxGeometry /></Instances>}
   </>;
 }
 
@@ -69,7 +71,7 @@ export function Sign({ text, width, height, position, yaw = 0, color = '#fff4d9'
 }
 
 // A soft pool beneath a lamp or window without a shadow map per fixture.
-export function Pool({ x, z, width, depth, y=.018, opacity=.45, color='#ffbf65' }) {
+export function Pool({ ref, x, z, width, depth, y=.018, opacity=.45, color='#ffbf65' }) {
   const map = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 128;
@@ -83,7 +85,7 @@ export function Pool({ x, z, width, depth, y=.018, opacity=.45, color='#ffbf65' 
     return new CanvasTexture(canvas);
   }, []);
   useEffect(() => () => map.dispose(), [map]);
-  return <mesh position={[x,y,z]} rotation-x={-Math.PI/2} raycast={()=>null}>
+  return <mesh ref={ref} position={[x,y,z]} rotation-x={-Math.PI/2} raycast={()=>null}>
     <planeGeometry args={[width,depth]}/>
     <meshBasicMaterial color={color} map={map} transparent opacity={opacity} depthWrite={false} toneMapped={false}/>
   </mesh>;

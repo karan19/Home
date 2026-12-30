@@ -1,51 +1,25 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { AdditiveBlending, CanvasTexture, Vector3 } from 'three';
 import AssetBoundary from '../components/AssetBoundary';
 import { Parts, Pool } from './Parts';
 import StreetTrees from './StreetTrees';
-import StreetGround from './StreetGround';
+import PlanetGround from './PlanetGround';
+import { depth, midX, midZ, radius, streetFrame } from './planet';
 import ParkedVehicles from './ParkedVehicles';
-import { crossings, pavementY, places, road } from './plan';
+import { approaches, furnitureFrame } from './streetScale';
+import { lamps, benches } from './streetFurniture';
+import { pavementY } from './plan';
 
+const center = new Vector3(midX,pavementY-depth,midZ);
 const iron = '#293d39';
-// Keep the path in front of the driveway and the view into reception clear.
-const lamps = [[-28,10],[-18,18],[-12,10],[33,18],[39,10],[46,18],[-5,10],[5.3,8.2],[22,10],[4,18],[9.2,18],[25,18]];
 
-function landscape(parts) {
+const avenue=approaches(lamps);
+const streetLandscape=parts=>landscape(parts,avenue,approaches(benches));
+function landscape(parts,lights=lamps,seats=benches) {
   const { box, tube, glow, night } = parts;
-  const { left, right, near, far } = road;
-  const width = right-left, center = (right+left)/2, mid = (near+far)/2;
-  for(const side of [-1,1]) {
-    const start=mid+side*6;
-    const pathZ=side>0?35:-11;
-    box(center,-.034,pathZ,width,.068,2.26,'#d3c5a8');
-    for(const endX of [-12.7,29]) {
-      box(endX,-.035,(start+pathZ)/2,1.85,.065,Math.abs(pathZ-start),'#d3c5a8');
-    }
-  }
-  for (const z of [near-1.25,far+1.25]) {
-    box(center,-.14,z,width,.22,2.49,'#82796c');
-  }
-  // Narrow gutter seams, drain grates and drainage channels.
-  for(const side of [-1,1]) {
-    const edge=mid+side*(far-near)/2;
-    box(center,-.103,edge-side*.085,width,.015,.17,'#464c50');
-    for(let x=left+4; x<right; x+=8) {
-      if (crossings.some(at=>Math.abs(at-x)<2.5)) continue;
-      box(x,-.094,edge-side*.195,.6,.015,.33,'#343b3d');
-      for(let i=-3;i<=3;i++) box(x+i*.077,-.083,edge-side*.195,.022,.015,.31,'#71716c');
-    }
-  }
-  // Outdoor café terrace, gym forecourt and the office entrance.
-  box(17,-.015,6.8,13,.04,2.4,'#cbb89b');
-  box(center,-.015,20.35,34,.04,.7,'#d9cfb9');
-  // Match the office threshold and the raised finish of the gym floor.
-  const [doorX, doorZ] = places.office.door;
-  box(places.gym.door[0],.03,places.gym.door[1]-.26,2.6,.06,.52,'#bdad94');
-  box(doorX,.055,doorZ-.31,2.22,.11,.62,'#bdad94');
-  box(7.28,-.003,2.3,3.45,.04,11.4,'#bcb9ac');
-  for (let i=0;i<12;i++) box(7.28,.018,-2.55+i*.89,3.4,.012,.87,'#d2cdbc');
-
-  for(const [x,z] of lamps) {
+  const mid=midZ;
+  for(const [x,z] of lights) {
     const dir=z<mid?1:-1;
     tube(x,2.08,z,.064,4.16,iron);
     tube(x,.3,z,.13,.6,iron);
@@ -53,7 +27,7 @@ function landscape(parts) {
     box(x,4.1,z+dir*1.05,.39,.12,.74,iron);
     glow(x,4.02,z+dir*1.05,.33,.05,.65,night?'#ffe6ac':'#fff7d1');
   }
-  for (const [x,z] of [[-3.5,8.34],[4,8.34],[10.1,19.6],[21,19.6]]) {
+  for (const [x,z] of seats) {
     const d=z<mid?-1:1;
     for (const dx of [-.73,.73]) box(x+dx,.25,z,.095,.5,.51,iron);
     for(let i=-1;i<=1;i++) {
@@ -64,12 +38,53 @@ function landscape(parts) {
   }
 }
 
-export default function Block({ night, onReady }) {
+// Billboards share a single draw for the small halos above the warm pools.
+const bulbs=(lights,frame)=>new Float32Array(lights.flatMap(([x,z])=>{
+  return new Vector3(0,4.19,z<midZ ? 1.05 : -1.05).applyMatrix4(frame(x,z)).toArray();
+}));
+const mapBulbs=bulbs(lamps,streetFrame), walkBulbs=bulbs(avenue,furnitureFrame);
+function LampHalos({street}) {
+  const material=useRef();
+  const texture=useMemo(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=64;
+    const ctx=canvas.getContext('2d');
+    const g=ctx.createRadialGradient(32,32,0,32,32,32);
+    for (const [at,a] of [[0,1],[.12,.88],[.23,.32],[.5,.09],[1,0]]) {
+      g.addColorStop(at,'rgba(255,255,255,'+a+')');
+    }
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,64,64);
+    return new CanvasTexture(canvas);
+  },[]);
+  useEffect(()=>()=>texture.dispose(),[texture]);
+  useFrame(({camera,size})=>{
+    // In orbit, the perspective camera changes its focal length instead
+    // of its zoom property. Scale the glows at the nearest lamp depth.
+    const pixels=camera.isPerspectiveCamera && camera.view?.enabled
+      ? 2.4*size.height*camera.projectionMatrix.elements[5]/(2*Math.max(1,camera.position.distanceTo(center)-radius))
+      : camera.zoom*1.25;
+    material.current.size=Math.min(72,Math.max(12,pixels));
+  });
+  return <points userData={{skipExport:true}} raycast={()=>null}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[street ? walkBulbs : mapBulbs,3]}/></bufferGeometry>
+    <pointsMaterial ref={material} map={texture} transparent depthWrite={false} sizeAttenuation={false}
+      blending={AdditiveBlending} toneMapped={false} color="#ffce81"/>
+  </points>;
+}
+
+export default function Block({ night, daylight, onReady, street }) {
   return <group position-y={pavementY}>
-    <Parts build={landscape} night={night}/>
-    <AssetBoundary id="ground" onReady={onReady}><StreetGround/></AssetBoundary>
-    <AssetBoundary id="trees" onReady={onReady}><StreetTrees/></AssetBoundary>
-    <AssetBoundary id="parked cars" onReady={onReady}><ParkedVehicles night={night}/></AssetBoundary>
-    {night && lamps.map(([x,z])=><Pool key={x} x={x} z={z+(z<14?1:-1)} width={6.7} depth={6.4} y={.022} opacity={.29}/>)}
+    <Parts frame={street ? furnitureFrame : streetFrame} build={street ? streetLandscape : landscape} night={night}/>
+    <AssetBoundary id="ground" onReady={onReady}><PlanetGround street={street} daylight={daylight}/></AssetBoundary>
+    <AssetBoundary id="trees" onReady={onReady}><StreetTrees street={street}/></AssetBoundary>
+    <AssetBoundary id="parked cars" onReady={onReady}><ParkedVehicles street={street} night={night}/></AssetBoundary>
+    {night && <LampHalos street={street}/>}
+    {night && (street ? avenue : lamps).map(([x,z])=>{
+      const frame=street ? furnitureFrame : streetFrame;
+      return <group key={x} matrixAutoUpdate={false} matrix={frame(x,z)}>
+        <Pool x={0} z={z<midZ?1:-1} width={6.7} depth={6.4} y={.022} opacity={.29}/>
+      </group>;
+    })}
   </group>;
 }
