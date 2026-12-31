@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { stairwell } from '../src/config/footprint.js';
 import { RESIDENT_ROUTE, routeSegments } from '../src/components/character/residentRoute.js';
 
 test('resident circuit is finite and keeps the body inside the house', () => {
@@ -17,7 +18,7 @@ test('floor changes use the stairwell, including a return downstairs', () => {
   for (const { from, to } of stairs) {
     assert.equal(from[0], -2.75);
     assert.equal(to[0], -2.75);
-    assert(Math.abs(to[1] - from[1]) <= 0.26);
+    assert(Math.abs(to[1] - from[1]) <= 0.19);
   }
 });
 
@@ -27,7 +28,7 @@ test('upper-floor horizontal paths do not cross the open stairwell', () => {
     for (let i = 0; i <= 20; i++) {
       const x = from[0] + (to[0] - from[0]) * i / 20;
       const z = from[2] + (to[2] - from[2]) * i / 20;
-      assert(z <= 0.2 || x >= -2.2);
+      assert(z <= stairwell.rear || x >= stairwell.east);
     }
   }
 });

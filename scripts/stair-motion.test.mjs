@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleStairMotion,STAIR_DURATION,STEP_SECONDS} from '../src/components/character/stairMotion.js';
 test('support shoe remains fixed throughout every swing in both directions',()=>{
- for(const down of [false,true])for(let i=0;i<26;i++){
+ for(const down of [false,true])for(let i=0;i<(STAIR_DURATION-1)/STEP_SECONDS;i++){
   const start=1+i*STEP_SECONDS;
   const a=sampleStairMotion(start+.01,down);
   const support=a.moving==='Left'?'Right':'Left';

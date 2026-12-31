@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
 import { load } from './street-test-rig.mjs';
 import { createWalker } from '../src/street/walker.js';
+import { soleShadows } from '../src/street/soleShadows.js';
 import { createPlanetPose } from '../src/street/planetMotion.js';
 import { flights, housePosition, houseScale, islandFloors } from '../src/street/beachPlan.js';
 import { freeWalk, advanceFreeWalk } from '../src/street/freeWalk.js';
@@ -26,7 +27,7 @@ import { walkPace } from '../src/street/walkStairs.js';
 const near=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b);
 const flip={w:'s',s:'w',a:'d',d:'a'};
 const reverse=legs=>legs.slice().reverse().map(([key,m])=>[flip[key],m]);
-const climb=[['a',5.47],['s',2.75],['a',4.63],['s',1.95],['d',4.59],['w',5.87]];
+const climb=[['a',5.47],['s',2.75],['a',5.10],['s',1.95],['d',5.10],['w',5.87]];
 
 function walk(run,legs,fps=60) {
   for (const [key,length] of legs) {
@@ -61,11 +62,12 @@ test('both houses keep the planted ankle on the tread and the camera level chang
   base.add(actor);
   actor.add(rig.scene);
   const pose=createPlanetPose(rig,base,actor);
+  const shadows=soleShadows(rig.scene,base);
   const feet=['LeftFoot','RightFoot'].map(name=>rig.scene.getObjectByName(name));
   const ankle=new Vector3();
   const villaX=island.x+housePosition[0]+flights[0].x*houseScale;
   for (const [x,z,elevation,sign,frames] of [
-    [-2.75,3.75,.35,-1,282],[-4.7,-.91,3.25,1,275],
+    [-2.75,3.75,.35,-1,345],[-4.7,-1.35,3.25,1,345],
     [villaX,island.z+housePosition[2]+.32,islandFloors[0],1,321],
   ]) {
     const run=Object.assign(freeWalk(x),{z,elevation,yaw:sign*Math.PI/2});
@@ -79,8 +81,16 @@ test('both houses keep the planted ankle on the tread and the camera level chang
         if (previous) assert.ok(Math.abs(m.y-previous.y)<.04);
         if (!m.stairs || m.stairs.weight<.999) continue;
         const {index,flight,level}=m.stairs;
+        shadows.update(m);
+        const {sole,tread}=shadows.mesh.material.uniforms;
+        near(shadows.mesh.position.y+level,flight.heights[index]+.009);
+        near(tread.value.y,flight.depth/2);
         base.worldToLocal(feet[index%2].getWorldPosition(ankle));
         near(ankle.y+level,flight.heights[index]+.13,.008);
+        const foot=sole.value[2*(index%2)];
+        near(foot.x,ankle.x);
+        near(foot.z,ankle.z);
+        assert.ok(foot.y<.008 && Math.abs(foot.z-tread.value.x)<tread.value.y);
         near(ankle.z+run.z+.032*Math.cos(m.heading),flight.z+(index-1)*flight.sign*flight.depth,.008);
         contacts++;
       }
@@ -89,12 +99,13 @@ test('both houses keep the planted ankle on the tread and the camera level chang
     near(run.elevation,elevation);
     near(run.z,z);
   }
+  shadows.dispose();
   rig.dispose();
 });
 
 test('the follow camera stays clear of the treads without jumping through gaps between them',()=>{
   for(const yaw of [Math.PI/2,-Math.PI/2]) for(const pitch of [.19,.36]) {
-    for(const [x,z,elevation,direction,frames] of [[-2.75,3.75,.35,-1,282],[-4.7,-.91,3.25,1,275]]) {
+    for(const [x,z,elevation,direction,frames] of [[-2.75,3.75,.35,-1,345],[-4.7,-1.35,3.25,1,345]]) {
       const run=Object.assign(freeWalk(x),{z,elevation,yaw,pitch});
       const up=yaw*direction>0?'w':'s';
       let last=waterfrontView(run).back;
@@ -114,7 +125,7 @@ test('the follow camera stays clear of the treads without jumping through gaps b
 
 test('second floor opens onto the balcony, protects edges and has a way back past the reading chairs',()=>{
   const run=freeWalk();
-  const legs=[...climb.slice(0,3),['w',2.55],['d',5.55],['w',1.4]];
+  const legs=[...climb.slice(0,3),['w',2.55],['d',6.02],['w',1.4]];
   walk(run,legs);
   assert.equal(locationLabel(run),'Home · Balcony');
   near(run.elevation,3.25);
@@ -142,7 +153,7 @@ for(const [id,legs] of Object.entries(shopRoutes)) test('enter '+id+' freely, ro
   for(const lap of [-1,0,1]) {
     const x=addresses[id]+lap*lapLength,run=freeWalk(x);
     walk(run,legs);
-    near(run.elevation,{cafe:.08,gym:.302,office:.11}[id]);
+    near(run.elevation,{cafe:.08,gym:.272,office:.11}[id]);
     assert.equal(nearEntrance(run),null);
     walk(run,reverse(legs));
     near(run.distance,x);
@@ -205,12 +216,10 @@ for (const id of ['gym','office','cafe']) test('open aisles connect to the stree
     }
   }
   assert.ok(queue.length>10000);
-  // The gaps between adjacent bar stools are too small for a person.
   for (let k=0;k<n;k++) {
     if (cells[k]==null || seen[k]) continue;
     const x=(k%width-width/2)/10,d=Math.floor(k/width)/10,z=id==='cafe'?8.81-d:19.2+d;
-    assert.ok(id==='cafe' && x>=-4.9 && x<=-4.4 && z>=-1.01 && z<=-.8,
-      'Unreachable floor near '+x+', '+z);
+    assert.fail('Unreachable floor near '+x+', '+z);
   }
 });
 

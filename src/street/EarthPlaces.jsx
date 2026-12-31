@@ -16,7 +16,7 @@ for (const path of streetModels.keys()) useGLTF.preload(modelUrl(path));
 
 // Keep all four addresses and the walker mounted as one open world. A
 // student joining a flight directly can start before these GLBs download.
-export default function EarthPlaces({street,loop,night,daylight,onReady,ready,showRoof,cutaway,mail,newspaper,
+export default function EarthPlaces({street,loop,cars,drive,night,daylight,onReady,ready,showRoof,cutaway,mail,newspaper,
   journey,onStage,onStep,follow,walking,revealed}) {
   // Refreshes may temporarily suspend a single room or the walking avatar.
   // Keep the rest of the street visible after the first complete load.
@@ -26,7 +26,7 @@ export default function EarthPlaces({street,loop,night,daylight,onReady,ready,sh
   React.useLayoutEffect(()=>{if(ready) shown.current=true;},[ready]);
   return <group name="Neighborhood" visible={ready || shown.current}>
     <StreetBatches.Provider value={batches}>
-      <Block street={street} night={night} daylight={daylight} onReady={onReady} run={loop}/>
+      <Block cars={cars} drive={drive} street={street} night={night} daylight={daylight} onReady={onReady} run={loop}/>
       <Buildings loop={loop} ready={ready} street={street} night={night} onReady={onReady}
         showRoof={showRoof} cutaway={cutaway} mail={ready && mail} newspaper={ready && newspaper}/>
     </StreetBatches.Provider>

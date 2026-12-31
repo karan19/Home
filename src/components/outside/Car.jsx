@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { OUTSIDE } from '../../config/outsideCoordinates';
+import RepeatedMesh from '../RepeatedMesh';
+import { OUTSIDE, lawnY, paving } from '../../config/outsideCoordinates';
 import FittedModel from '../FittedModel';
 
 export default function Car({ onReady }) {
@@ -20,10 +21,16 @@ export default function Car({ onReady }) {
     group.current.scale.setScalar(eased);
     if (t === 1) onReady?.('car', true);
   });
-  return <group name="Outdoor_Car" position={position} rotation={[0, rotation, 0]}>
-    <group ref={group} scale={0}>
-      <FittedModel modelPath={modelPath} targetSize={targetSize} name="Car_Model" />
+  return <>
+    <group name="Driveway" position-y={lawnY}>
+      {paving.map(({size,color,positions})=><RepeatedMesh key={color} args={size} positions={positions}
+        material={{color,roughness:.91}} receiveShadow/>)}
     </group>
-  </group>;
+    <group name="Outdoor_Car" position={position} rotation={[0, rotation, 0]}>
+      <group ref={group} scale={0}>
+        <FittedModel modelPath={modelPath} targetSize={targetSize} name="Car_Model" precise/>
+      </group>
+    </group>
+  </>;
 }
 useGLTF.preload(OUTSIDE.car.modelPath);

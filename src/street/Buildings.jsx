@@ -1,6 +1,9 @@
 import { useFrame } from '@react-three/fiber';
+import { useBuildingLights } from './useBuildingLights';
 import { wrappedX } from './addresses';
-import React, { memo, useRef } from 'react';
+import { DoubleSide, Object3D } from 'three';
+import { bayTrees } from './borderPlants.js';
+import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Prop,Plant } from '../shared/Furniture';
 import Interior from '../cafe/Interior';
 import Office from '../studio/Office';
@@ -11,23 +14,33 @@ import Shopfront from './Shopfront';
 import OpenGym from './OpenGym';
 import { Parts, Pool, Sign } from './Parts';
 import { buildingLots, foundationDepth, nearbyLot } from './buildingLots';
-import { pavementY, places, officeCenter, cafeCenter, gymEntrance } from './plan';
+import { pavementY, places, officeCenter, cafeCenter, cafePots, gymEntrance, shopRugs } from './plan';
+import { platform, platforms, gymFinish } from './gymPlan';
+import { paving } from '../config/outsideCoordinates';
 
 // Floor finish and raised rugs in each building's local frame.
-const cafeFloors=[{x:.6,z:.85,y:0,width:11.44,depth:9.12,lift:.003,raised:[[-2.02,.012,2.59,3.61,2.95]]}];
-const officeFloors=[{x:0,z:0,y:0,width:16.33,depth:10.73,lift:.003,raised:[
-  [-5.45,.034,-2.79,4.88,4.66],[.37,.042,-1.74,5.78,4.1],
-  [5.65,.024,-1.51,3.19,2.26],[-3.64,.04,3.06,4.58,3.57],
-]}];
-const gymFloors=[{x:0,z:-4.5,y:0,width:12.8,depth:9,lift:.006,raised:[
-  [-4.95,.031,-6.77,1.2,2.32],[-2.52,.031,-6.77,1.2,2.32],
-]}];
-const green = '#16473c', oak = '#ae6940';
+const overRugs=id=>shopRugs[id].map(([x,y,z,w,d])=>[x,y+.003,z,w,d]);
+const cafeFloors=[
+  {x:.6,z:.85,y:0,width:11.44,depth:9.12,lift:.003,raised:overRugs('cafe')},
+  {x:-.28,z:-1.41,y:1.0745,width:6.62,depth:1.075,lift:.002},
+];
+const patioFloors=[{x:0,z:1.068,y:.015,width:12.997,depth:2.326,lift:.003}];
+const officeFloors=[{x:0,z:0,y:0,width:16.33,depth:10.73,lift:.003,raised:overRugs('office')}];
+const gymFloors=[{x:0,z:-4.5,y:0,width:12.8,depth:9,lift:.006,
+  raised:platforms.map(x=>[x,platform.top-gymFinish+.004,platform.z,platform.width,platform.depth])}];
+const green = '#16473c';
 
 function porch({ box }) {
-  box(0,.175,.165,2.05,.35,.33,oak);
-  box(0,.0875,.485,2.16,.175,.31,'#bdad94');
+  for(const [z,top,w] of [[.165,.35,2.05],[.485,.175,2.16]]) {
+    box(0,(top-.04)*.5,z,w-.055,top-.04,.296,'#746652');
+    for(const s of [-1,1]) box(s*w*.25,top-.022,z,w*.5-.004,.044,.323,'#ccbfaa');
+    box(0,top-.052,z+.155,w-.062,.014,.019,'#47392b');
+  }
   box(0,.36,-.52,1.36,.02,.88,green);
+  for(const s of [-1,1]) {
+    box(0,.371,-.52+s*.409,1.308,.003,.014,'#b39761');
+    box(s*.652,.371,-.52,.014,.003,.81,'#b39761');
+  }
 }
 
 const patioTables=[-4.23,-2.08,2.08,4.23];
@@ -37,8 +50,15 @@ function terrace({box,metal}) {
   for(let i=0;i<12;i++) box(-5.959+i*1.084,.008,1.057,1.076,.012,2.353,i%3?'#cdbda6':'#c5b7a4');
 }
 function Patio() {
-  return <group name="Sidewalk café">
-    <Parts build={terrace}/>
+  const patio=useRef();
+  const bay=useMemo(()=>bayTrees(cafePots),[]);
+  useEffect(()=>()=>bay.dispose(),[bay]);
+  return <group name="Sidewalk café" ref={patio}>
+    <FloorContacts house={patio} levels={patioFloors} resolution={384} strength={.89}/>
+    <Parts build={terrace} architecture/>
+    <mesh name="Bay trees in terracotta" geometry={bay} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={.76} side={DoubleSide} userData={{surface:'leaf'}}/>
+    </mesh>
     {patioTables.map((x,i)=><group key={x} position={[x,.017,1.38]}>
       <Prop id="marble" x={0} z={0} s={[.74,.742,.74]}/>
       {[-1,1].map(d=><Prop key={d} id="bentwood" x={d*.65} z={d*.045} yaw={-d*Math.PI/2+.091*(i-1)}
@@ -50,8 +70,19 @@ function Patio() {
 }
 
 // Every entrance, light and outdoor prop shares its room's rigid frame.
-function Lot({ id, street, loop, night, children }) {
-  const ref=useRef();
+// Downward cones keep the light in the room and off the panel backs.
+// Both ends live under the same lot, even during the longitude wrap.
+function RoomLight({x,y,z,color,power,night}) {
+  const target=useMemo(()=>new Object3D(),[]);
+  return <group position={[x,y,z]}>
+    <primitive object={target} position-y={-2.4}/>
+    <spotLight position={[0,0,0]} target={target} angle={1.38} penumbra={.404}
+      color={color} intensity={night?power:0} decay={1.96} distance={9}/>
+  </group>;
+}
+
+function Lot({ id, street, loop, night, cutaway, children }) {
+  const [ref,rig]=useBuildingLights(id,night,cutaway==='all' || cutaway===id);
   const lot=buildingLots(street)[id];
   useFrame(()=>{
     const root=ref.current;
@@ -62,7 +93,7 @@ function Lot({ id, street, loop, night, children }) {
     }
   },-.75);
   const [x,z]=places[id].door;
-  return <group ref={ref} matrixAutoUpdate={false} matrix={lot.matrix}>
+  return <group ref={ref} userData={rig} matrixAutoUpdate={false} matrix={lot.matrix}>
     {children}
     {night && <Pool x={x} z={z} y={pavementY+.025} width={5.8} depth={5.5} opacity={.32}/>}
   </group>;
@@ -76,8 +107,7 @@ function exterior(id) {
     const skirt=(x,z,w,d,color)=>box(x,-(foundationDepth+.02)/2,z,w,foundationDepth-.02,d,color);
     if (id==='home') {
       skirt(center,middle,width-.02,length-.02,'#726146');
-      box(7.28,-.003,2.3,3.45,.04,11.4,'#bcb9ac');
-      for(let i=0;i<12;i++) box(7.28,.018,-2.55+i*.89,3.4,.012,.87,'#d2cdbc');
+      for(const {size,color,positions} of paving) for(const p of positions) box(...p,...size,color);
     } else if (id==='cafe') {
       skirt(17,1.2,11.5,9.18,'#998673');
       skirt(17,6.8,12.98,2.38,'#b49d7b');
@@ -97,12 +127,12 @@ export default memo(function Buildings({ street, loop, night, ready, onReady, ma
   const cafe=useRef(),office=useRef(),gym=useRef();
   const [cafeX, cafeZ] = places.cafe.door;
   return <>
-    <Lot id="home" street={street} loop={loop} night={night}>
-      <StreetHouse ready={ready} night={night} onReady={onReady} mail={mail} newspaper={newspaper} showRoof={showRoof}/>
+    <Lot id="home" street={street} loop={loop} night={night} cutaway={cutaway}>
+      <StreetHouse open={cutaway==='home' || cutaway==='all'} ready={ready} night={night} onReady={onReady} mail={mail} newspaper={newspaper} showRoof={showRoof}/>
       <group position-y={pavementY}><Parts build={homeGround}/></group>
-      <group position={[0,pavementY,places.home.door[1]]}><Parts build={porch}/></group>
+      <group position={[0,pavementY,places.home.door[1]]}><Parts build={porch} architecture/></group>
     </Lot>
-    <Lot id="cafe" street={street} loop={loop} night={night}>
+    <Lot id="cafe" street={street} loop={loop} night={night} cutaway={cutaway}>
       <Shopfront id="cafe" night={night} open={cutaway}/>
       <group ref={cafe} name="Chapter 19" position={cafeCenter}>
         <AssetBoundary onReady={onReady} id="café"><Interior street/></AssetBoundary>
@@ -110,28 +140,28 @@ export default memo(function Buildings({ street, loop, night, ready, onReady, ma
       </group>
       <group position-y={pavementY}><Parts build={cafeGround}/></group>
       <group position={[cafeX,pavementY,cafeZ]}><AssetBoundary id="patio" onReady={onReady}><Patio/></AssetBoundary></group>
-      <pointLight position={[17,3.2,2.1]} color="#ffd49e" intensity={night?17:0} distance={9}/>
+      <RoomLight x={17} y={3.123} z={2.1} color="#ffd49e" power={16} night={night}/>
     </Lot>
-    <Lot id="gym" street={street} loop={loop} night={night}>
+    <Lot id="gym" street={street} loop={loop} night={night} cutaway={cutaway}>
       <Shopfront id="gym" night={night} open={cutaway}/>
       <group ref={gym} position={gymEntrance} rotation-y={Math.PI}>
         <AssetBoundary onReady={onReady} id="gym"><OpenGym night={night}/></AssetBoundary>
         {ready && <FloorContacts house={gym} levels={gymFloors} strength={.82}/>}
       </group>
       <group position-y={pavementY}><Parts build={gymGround}/></group>
-      <pointLight position={[0,3.5,25]} color="#ffe4ba" intensity={night?26:0} distance={10}/>
+      <RoomLight x={0} y={3.367} z={25} color="#ffefdb" power={26} night={night}/>
     </Lot>
-    <Lot id="office" street={street} loop={loop} night={night}>
+    <Lot id="office" street={street} loop={loop} night={night} cutaway={cutaway}>
       <Shopfront id="office" night={night} open={cutaway}/>
       <group ref={office} name="Studio 19" position={officeCenter} rotation-y={Math.PI}>
         <AssetBoundary onReady={onReady} id="office">
           <Office view="Overview" live={false}/>
-          <Sign text="Studio 19" position={[-5.5,2,-5.35]} yaw={Math.PI} width={4.24} height={1.02}/>
+          <Sign text="Studio" position={[-5.5,2,-5.35]} yaw={Math.PI} width={4.24} height={1.02}/>
         </AssetBoundary>
         {ready && <FloorContacts house={office} levels={officeFloors} strength={.69}/>}
       </group>
       <group position-y={pavementY}><Parts build={officeGround}/></group>
-      {[12.4,20.7].map(x=><pointLight key={x} position={[x,3.4,25]} color="#ffe1bc" intensity={night?25:0} distance={10}/>)}
+      {[12.4,20.7].map(x=><RoomLight key={x} x={x} y={3.056} z={25} color="#fff0dc" power={22} night={night}/>)}
     </Lot>
   </>;
 });

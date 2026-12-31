@@ -1,0 +1,89 @@
+.street-scene footer .drive-pad {
+  display:flex;flex-wrap:wrap;justify-content:center;gap:6px;border-radius:22px;
+  width:max-content;padding:6px;max-width:min(96vw,930px)
+}
+.drive-keys,.drive-tools {display:flex;align-items:center;gap:4px}
+.street-scene .drive-pad button {
+  height:40px;padding:0 10px;background:#e7ece3;border-radius:15px;
+  user-select:none;touch-action:none;-webkit-touch-callout:none;gap:6px
+}
+.street-scene .drive-pad button:hover {background:#d8e4d6}
+.street-scene .drive-pad button[aria-pressed=true] {background:#184536;color:white}
+.street-scene .drive-pad button.walk-primary {background:#ac4123;color:#fffdf4;padding-inline:14px}
+.street-scene .drive-pad span {font-size:12px;padding:0}
+.street-scene .drive-pad kbd {font:650 12px system-ui;letter-spacing:.025em}
+.drive-keys kbd,.drive-tools button:last-child kbd {
+  border:1px solid #20473752;padding:2px 5px;border-radius:6px
+}
+.drive-tools button:last-child kbd,.drive-keys button[aria-pressed=true] kbd {border-color:#ffffff80}
+.drive-tools button:not(:last-child) kbd {opacity:.67;font-size:10px}
+@media (max-width:900px) {
+  .street-scene footer .drive-pad {max-width:min(96vw,515px)}
+  .street-scene .drive-pad button {height:34px}
+}
+@media (max-width:540px), (pointer:coarse) {
+  .street-scene .drive-pad button {height:43px;min-width:45px}
+  .street-scene .drive-keys button {flex-flow:column nowrap;gap:1px;padding:0 6px}
+  .street-scene .drive-keys kbd {border:none;padding:0}
+  .street-scene .drive-keys span {display:block;font-size:10px}
+  .street-scene .drive-tools button:not(:last-child) kbd {display:none}
+  .street-scene .drive-tools button.walk-primary {padding-inline:10px}
+}
+@media(max-width:540px) {
+  .street-scene footer .drive-pad {width:min(96vw,410px)}
+  .drive-keys,.drive-tools {width:100%}
+  .street-scene .drive-pad button {flex:1}
+  .street-scene .drive-pad button.walk-primary {flex:1.6}
+}
+@media(max-width:380px) {
+  .street-scene .drive-pad button {min-width:39px;padding-inline:5px}
+  .street-scene .drive-keys button {padding-inline:2px}
+  .street-scene .drive-keys button:last-child {flex:1.23}
+}
+@media(max-height:520px) and (min-width:575px) {
+  .street-scene footer .drive-pad {max-width:96vw}
+  .street-scene .drive-keys span,.street-scene .drive-tools button:not(:last-child) kbd {display:none}
+}
+
+.street-scene {
+  --dial:clamp(116px,13vw,158px);
+  --dash-base:max(20px,env(safe-area-inset-bottom));
+  --dash-side:clamp(16px,2.1vw,32px);
+}
+.street-scene .drive-map,.street-scene button.drive-speed {
+  position:absolute;bottom:var(--dash-base);z-index:8;
+  width:var(--dial);height:var(--dial);border-radius:50%;box-sizing:border-box;
+  box-shadow:0 0 0 1px #e3ebe252,0 5px 25px #06151d59;
+}
+.street-scene canvas.drive-map {
+  pointer-events:none;left:var(--dash-side);border:5px solid #0a1c25e8;
+}
+.street-scene button.drive-speed {
+  right:var(--dash-side);color:#fffaeb;background:radial-gradient(circle at 40% 25%,#1c3446f2,#091521ef 80%);
+  flex-direction:column;gap:0;font-variant-numeric:tabular-nums;
+}
+.street-scene button.drive-speed:hover {background:#162f3e}
+.street-scene .drive-speed svg {position:absolute;inset:0;width:100%;height:100%;stroke-linecap:butt}
+.drive-speed .rev-track {stroke:#4c6473;stroke-width:5}
+.drive-speed .rev-level {stroke:#ffac6a;stroke-width:5;stroke-dasharray:100;stroke-dashoffset:100}
+.drive-speed output {font:600 calc(var(--dial)*.295)/1.05 system-ui;letter-spacing:-.055em;padding-right:.05em}
+.drive-gear {font:700 calc(var(--dial)*.091)/1.25 system-ui;color:#ffba84;padding:0 .3em;border-radius:5px;border:1px solid #ffba8485}
+.drive-unit {font-size:calc(var(--dial)*.074);letter-spacing:.13em;text-transform:uppercase;color:#bee0e6}
+.drive-status:not(:empty) {
+  position:absolute;top:7%;left:50%;transform:translateX(-50%);z-index:8;color:#fff3dc;
+  background:#0c1c2ce3;border-radius:22px;padding:7px 17px;font:600 13px system-ui;pointer-events:none
+}
+@media(max-width:1210px) {
+  .street-scene {--dash-base:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}
+}
+@media(max-width:900px) {
+  .street-scene {--dial:clamp(96px,16vw,134px);--dash-base:calc(max(14px,env(safe-area-inset-bottom)) + 104px)}
+}
+@media(max-width:540px), (pointer:coarse) {
+  .street-scene {--dash-base:calc(max(14px,env(safe-area-inset-bottom)) + 117px);--dash-side:11px}
+  .street-scene .drive-status:not(:empty) {top:23%;font-size:11px}
+}
+@media(max-height:550px) {
+  .street-scene {--dial:88px;--dash-base:66px;--dash-side:9px}
+  .street-scene .drive-status:not(:empty) {top:5%}
+}

@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { palms } from './islandGarden.js';
+import { palms, palmLean, palmRadius } from './islandGarden.js';
 
 const tau=2*Math.PI;
 const foliage=['#37582e','#527336','#4c6d28','#78883a','#345b2e','#617537'];
@@ -19,8 +19,8 @@ export function drawPalms(vertex,quad) {
       const tone=['#876b51','#867057','#705841','#88745b'][i%4];
       for(const [offset,bulge,shade] of [[0,0,.66],[.23,.009,1],[.9,.004,.94]]) {
         if(i===rings && offset) break;
-        const t=(i+offset)/rings,lean=t*(1.76-.76*t);
-        const radius=.099+.066*(1-t)**2+.113*(1-t)**33+.063*t**19+bulge;
+        const t=(i+offset)/rings,lean=palmLean(t);
+        const radius=palmRadius(t)+bulge;
         const row=[];
         for(let j=0;j<sides;j++) {
           const a=tau*j/sides+.019*Math.sin(7*t);

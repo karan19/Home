@@ -25,7 +25,7 @@ export const ACTIVITIES = {
   },
   car: {
     pose: 'phone',
-    label: 'Checking a phone beside the car', position: [OUTSIDE.car.position[0] - 1.63, -.25, 1.91], heading: .68,
+    label: 'Checking a phone beside the car', position: [OUTSIDE.car.position[0] - 1.51, OUTSIDE.car.position[1], 1.91], heading: .68,
     camera: [OUTSIDE.car.position[0] - .97, 1.31, 5.14], target: [OUTSIDE.car.position[0] - 1.23, .59, 1.78],
   },
 };

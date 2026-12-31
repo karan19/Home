@@ -4,12 +4,13 @@ import React,{useMemo} from 'react';
 import {DoubleSide,SRGBColorSpace} from 'three';
 import {useTexture} from '@react-three/drei';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
-import {Box,Disc,Prop,Print,Plant} from '../shared/Furniture';
+import {Box,Disc,Prop,Print,Plant,RoomSurface} from '../shared/Furniture';
 import BakeryCase from '../shared/BakeryCase';
 import SimReady from '../shared/SimReady';
 import { Glazing, Parts } from '../street/Parts';
 import {draw} from './art';
 import StudioDisplays from './StudioDisplays';
+import { chairSize, pods } from './officePlan';
 
 const black='#222f30',walnut='#805033',white='#f6f0de',pine='#18443f',orange='#f66428';
 const half=Math.PI/2;
@@ -49,7 +50,8 @@ function Shell({street}){
   return <>
     <Box p={[0,-.216,0]} s={[16.36,.4,10.76]} c={black} r={.04}/>
     <Box p={[0,-.075,0]} s={[16.39,.083,10.79]} c={walnut}/>
-    <Print kind="floor" p={[0,0,0]} s={[16.33,10.73]} flat/>
+    {street ? <RoomSurface kind="stoneFlags" color="#b5afa4" p={[0,0,0]} s={[16.33,10.73]} flat/> :
+      <Print kind="floor" p={[0,0,0]} s={[16.33,10.73]} flat/>}
     <Box p={[-8,1.72,0]} s={[.2,3.44,10.68]} c={white}/>
     <Box p={[-8,3.44,0]} s={[.26,.075,10.71]} c={black}/>
     <Box p={[-5.5,1.72,-5.24]} s={[5.14,3.44,.2]} c={pine}/>
@@ -67,12 +69,12 @@ function Meeting({cutaway}){
     <Box p={[0,.015,0]} s={[4.88,.03,4.66]} c="#929892"/>
     <Box p={[0,1.83,-2.28]} s={[2.68,1.53,.105]} c={black}/>
     <Art kind="screen" p={[0,1.83,-2.223]} s={[2.59,1.44]}/>
-    <Box p={[0,.52,-2.16]} s={[3.08,.12,.44]} c={walnut}/>
-    <Box p={[0,.655,-2.16]} s={[1.46,.145,.15]} c={black}/>
-    <Plant x={-1.88} z={-1.8} h={1.59}/>
+    <Box p={[0,.52,-2.23]} s={[3.08,.12,.35]} c={walnut}/>
+    <Box p={[0,.655,-2.20]} s={[1.46,.145,.15]} c={black}/>
+    <Plant x={-1.88} z={-1.90} h={1.59}/>
     <Model id="conference" x={0} z={.05} y={.03} s={[2.93,.76,1.27]} yaw={half}/>
     {[-1,1].map(side=><group key={side}>
-      {[-.91,.02,.95].map(z=><SimReady key={z} id="meeting-chair" position={[side*1.01,.03,z]} size={[.55,.84,.59]} yaw={-side*half}/>)}
+      {[-.91,.02,.95].map(z=><SimReady key={z} id="meeting-chair" position={[side*.97,.03,z]} size={[.55,.84,.59]} yaw={-side*half}/>)}
     </group>)}
     <Prop id="latte" x={-.38} z={.71} y={.79} s={[.18,.095,.18]}/>
     <SimReady id="notebook" position={[.31,.79,-.03]} size={[.23,.012,.17]} yaw={half-.08}/>
@@ -100,9 +102,9 @@ function Engineering({street}){
         <Model id="workstation" x={0} z={.445} s={[1.81,1.317,.873]}/>
         {street && i===2 && d===1 ?
           <group name="Engineering desk chair" position={[-.45,0,1.9]}>
-            <Model id="chair" x={0} z={0} yaw={Math.PI} s={[.68,1,.68]}/>
+            <Model id="chair" x={0} z={0} yaw={Math.PI} s={chairSize}/>
           </group> :
-          <Model id="chair" x={i===1?.17:0} z={i===1?1.49:1.34} yaw={Math.PI+[.18,-.44,.05][i]} s={[.68,1.12,.68]}/>}
+          <Model id="chair" x={i===1?.17:0} z={i===1?1.49:1.34} yaw={Math.PI+[.18,-.44,.05][i]} s={chairSize}/>}
       </group>)}
     </group>)}
     <Plant x={-.55} z={-4.78} h={.86}/>
@@ -115,12 +117,13 @@ function Engineering({street}){
   </>;
 }
 function Focus({onReplay}){
+  const [w,h,d]=pods.size;
   return <>
-    {[5.19,6.92].map(x=><group key={x} position={[x,0,-4.28]}>
-      <Model id="pod" x={0} z={0} s={[1.42,2.48,1.54]}/>
-      <Pane p={[0,1.24,.78]} w={1.23} h={2.27}/>
-      <Box p={[-.48,1.19,.828]} s={[.037,.48,.044]} c={black}/>
-      <Box p={[0,2.24,.79]} s={[.37,.04,.04]} c="#9fdd93"/>
+    {pods.xs.map(x=><group key={x} position={[x,0,pods.z]}>
+      <Model id="pod" x={0} z={0} s={pods.size}/>
+      <Pane p={[0,h/2,d/2+.01]} w={w-.19} h={h-.21}/>
+      <Box p={[-w/2+.23,1.13,d/2+.032]} s={[.037,.48,.044]} c={black}/>
+      <Box p={[0,h-.24,d/2+.02]} s={[.37,.04,.04]} c="#9fdd93"/>
     </group>)}
     <Plant x={7.43} z={-2.74} h={1.23}/>
     <Box p={[7.99,1.33,-2.54]} s={[.14,2.66,5.23]} c={pine}/>

@@ -14,7 +14,12 @@ export const marina={id:'marina',name:'Marina',x:addresses.home,z:shore(addresse
 const cafe={id:'cafe',name:'Café pier',x:addresses.cafe,z:shore(addresses.cafe),
   berthX:2.8,berthZ:5.6,launch:6};
 export const mainland=[marina,cafe];
-export const ports=[marina,island,cafe,launchIsland];
+// The lab stands on its own piles. Its public boat landing is on the
+// seaward edge of the deck, not at the head of the mainland path.
+export const labSite={x:102,z:59,halfWidth:10,halfDepth:7.4,deck:.72};
+export const labPier={id:'lab',name:'AI lab',x:labSite.x,z:labSite.z+labSite.halfDepth,
+  berthX:2.8,berthZ:5.6,launch:6};
+export const ports=[marina,island,cafe,launchIsland,labPier];
 
 // The walkway rises gently from the sidewalk to the pier's timber deck.
 export const pathHeight=z=>.38*MathUtils.smoothstep(z,pathStart,pathStart+9);

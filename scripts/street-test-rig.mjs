@@ -16,3 +16,22 @@ export function load(id) {
   }
   return new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length), '');
 }
+
+// Use the driveway model's uncompressed twin and the actual baked Carrera.
+// The geometry and transmission tests don't need a browser image decoder.
+export async function parkedModel(model) {
+  const read = file => readFileSync(new URL('../public/Car/'+file,import.meta.url));
+  const glb = model==='carrera' && read('carrera/scene.glb');
+  const end = glb && 20+glb.readUInt32LE(12);
+  const data = JSON.parse(glb ? glb.subarray(20,end) : read('scene.gltf'));
+  const binary = glb ? glb.subarray(end+8) : read('scene.bin');
+  data.buffers[0].uri = 'data:application/octet-stream;base64,'+binary.toString('base64');
+  data.materials = data.materials.map(({name}) => name.endsWith('_windows')
+    ? {name, extensions:{KHR_materials_transmission:{transmissionFactor:1}}} : {name});
+  delete data.images;
+  delete data.textures;
+  if (glb) delete data.extensionsRequired;
+  globalThis.ProgressEvent ??= class {};
+  const {scene} = await new GLTFLoader().parseAsync(JSON.stringify(data),'');
+  return scene;
+}

@@ -50,7 +50,7 @@ function fixture(t) {
     assert.equal(shadow.map.scissorTest, false);
     return { calls, tile };
   }
-  return { actor, letter, draw, cache, shadow };
+  return { actor, letter, draw, cache, shadow, caster };
 }
 
 test('walking updates the real shadow locally, restores old casters on seek and leaves other passes alone', t => {
@@ -112,4 +112,35 @@ test('mail delivery and interrupted updates restore the cleared region on a stat
   cache.dispose();
   assert.equal(shadow.map.scissorTest, false);
   assert.equal(shadow.autoUpdate && shadow.needsUpdate, true);
+});
+
+test('the sorting bench and drone refresh their old and new shadows without a visible walker', t => {
+  const { caster, draw, shadow } = fixture(t);
+  const cell = caster('Optical sorting cell', 8, 11);
+  const drone = caster('Survey aircraft', 4, 8);
+  const job = { phase:'label', examples:[{}, {}], labels:[] };
+  const run = { firstPerson:true, motion:{ manual:true }, lab:{ job } };
+  draw(run);
+  assert.deepEqual(draw(run).calls, []);
+  job.labels.push(0);
+  assert.deepEqual(draw(run).calls, [cell.name]);
+  job.phase='test';
+  job.progress=0;
+  assert.ok(draw(run).calls.includes(cell.name));
+  job.progress=.64;
+  assert.ok(draw(run).calls.includes(cell.name));
+  assert.deepEqual(draw(run).calls, []);
+  run.lab.flight=0;
+  assert.deepEqual(draw(run).calls,[drone.name]);
+  const old=drone.position.clone();
+  drone.position.x+=3.1;
+  drone.position.y+=2.2;
+  run.lab.flight=2;
+  assert.ok(draw(run).calls.includes(drone.name));
+  assert.ok(shadowTile(shadow.camera).containsPoint(old));
+  assert.ok(shadowTile(shadow.camera).containsPoint(drone.position));
+  drone.position.copy(old);
+  run.lab.flight=null;
+  assert.ok(draw(run).calls.includes(drone.name));
+  assert.deepEqual(draw(run).calls,[]);
 });

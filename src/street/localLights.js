@@ -1,5 +1,9 @@
+import { installBuildingLights } from './buildingLights.js';
 import { finishKind, installReflection, installSurface } from './surfaceFinish.js';
 import { ShaderChunk } from 'three';
+import { lanternArc, lanternLight } from './lanternLight.js';
+import { carLights, headlightBeam } from './carLights.js';
+import { lanternShadow } from './lanternShadow.js';
 
 // The street has a single directional shadow. Room fixtures have no
 // shadow maps or cookies, so we can skip the entire BRDF outside a light's
@@ -67,8 +71,34 @@ const lighting = streetChunk(ShaderChunk.lights_fragment_begin);
 // and character shaders and restore shared GLTF materials on teardown.
 export function streetMaterials(anisotropy=8) {
   const patched = new Map(), filtered = new Map();
-  function install(material) {
-    if (!material?.isMeshStandardMaterial || patched.has(material)) return;
+  const copies=new Set(), borrowed=new Map();
+  const arc={value:lanternArc(false,false)}, shadow=lanternShadow(), headlights=carLights();
+  function install(material,object) {
+    if (!material?.isMeshStandardMaterial) return material;
+    const previous=patched.get(material);
+    if (previous && !object.isFittedProp) return material;
+    let room=object;
+    while(room && !room.userData.buildingRig) room=room.parent;
+    const zone=room?.userData.buildingRig;
+    if(previous) {
+      if(previous.zone===zone) return material;
+      // GLTF clones share the loader's materials. Two copies of a prop
+      // in different rooms need different light uniforms. One material
+      // per extra room is enough. All texture and geometry data stay shared.
+      previous.variants??=new Map();
+      if(!previous.variants.has(zone)) {
+        const variant=material.clone();
+        variant.onBeforeCompile=previous.onBeforeCompile;
+        variant.customProgramCacheKey=previous.customProgramCacheKey;
+        copies.add(variant);
+        previous.variants.set(zone,install(variant,object));
+      }
+      return previous.variants.get(zone);
+    }
+    // Restrict the lantern calculation to the street and passing residents.
+    let parent=object;
+    while(parent && !parent.userData.lanternReceiver) parent=parent.parent;
+    const receiver=!!parent, paving=parent?.userData.lanternPaving;
     for(const map of [material.map,material.normalMap,material.roughnessMap,material.aoMap]) {
       if(!map || map.isVideoTexture || !map.generateMipmaps || map.anisotropy>=anisotropy) continue;
       if(!filtered.has(map)) filtered.set(map,map.anisotropy);
@@ -84,9 +114,16 @@ export function streetMaterials(anisotropy=8) {
       onBeforeCompile.call(this, shader, renderer);
       installSurface(shader,finish);
       if(shiny) installReflection(shader);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lighting);
+      if(zone) installBuildingLights(shader,zone);
+      if(receiver) {
+        if(paving) shadow.install(shader);
+        headlights.install(shader);
+        shader.uniforms.lanternArc=arc;
+        shader.fragmentShader='uniform vec4 lanternArc;\n'+shader.fragmentShader;
+      }
+      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',receiver ? lighting+lanternLight+headlightBeam : lighting);
     };
-    material.customProgramCacheKey = () => key + '/street-local/' + finish+(shiny?'/reflection':'');
+    material.customProgramCacheKey = () => key + '/street-local/' + finish+(zone?'/building'+zone.count+'-'+zone.taskStrips+(zone.lab?'-lab':''):'')+(shiny?'/reflection':'')+(paving?'/paving':receiver?'/lantern':'');
     material.needsUpdate = true;
     function restore() {
       patched.delete(material);
@@ -96,22 +133,45 @@ export function streetMaterials(anisotropy=8) {
       material.needsUpdate = true;
     }
     material.addEventListener('dispose', restore);
-    patched.set(material, restore);
+    patched.set(material,{restore,zone,onBeforeCompile,customProgramCacheKey});
+    return material;
   }
   return {
+    shadow,headlights,
+    setLanterns(street,night) {
+      lanternArc(street,night,arc.value);
+    },
     update(root) {
-      root.traverse(({ material }) => {
-        if (Array.isArray(material)) material.forEach(install);
-        else install(material);
+      let actor=null;
+      root.traverse(object => {
+        if(object.userData.lanternCaster) actor=object;
+        if(!object.material) return;
+        const prior=borrowed.get(object);
+        const material=prior?.assigned===object.material ? prior.original : object.material;
+        let local;
+        if (Array.isArray(material)) {
+          const list=material.map(m=>install(m,object));
+          local=list.every((m,i)=>m===material[i]) ? material : list;
+        } else local=install(material,object);
+        if(local!==material) borrowed.set(object,{original:material,assigned:local});
+        else if(prior) borrowed.delete(object);
+        if(local!==object.material) object.material=local;
       });
+      shadow.bind(actor);
     },
     dispose() {
+      shadow.dispose();
       for (const [map,original] of filtered) {
         map.anisotropy=original;
         map.needsUpdate=true;
       }
       filtered.clear();
-      for (const restore of patched.values()) restore();
+      for(const [object,{original,assigned}] of borrowed)
+        if(object.material===assigned) object.material=original;
+      borrowed.clear();
+      for (const {restore} of patched.values()) restore();
+      for(const copy of copies) copy.dispose();
+      copies.clear();
     },
   };
 }

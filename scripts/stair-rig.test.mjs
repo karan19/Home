@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {inPlaceClip} from '../src/components/character/residentClips.js';
 import {stabilizeBootWeights,measureBootContacts} from '../src/components/character/stairRig.js';
 import {solveLimb} from '../src/components/character/residentIK.js';
+import { STAIRCASE, STAIR_TREADS } from '../src/config/staircase.js';
+import { stairwell } from '../src/config/footprint.js';
 import {sampleStairMotion,STAIR_DURATION} from '../src/components/character/stairMotion.js';
 async function load(path){
  const b=fs.readFileSync(path),n=b.readUInt32LE(12),json=JSON.parse(b.subarray(20,20+n));
@@ -55,7 +57,8 @@ test('actual resident rig reaches every stair contact without stretching',async(
 
    for(const [mesh,i] of bodyVertices){
     const v=mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(mesh.matrixWorld);
-    let floor=v.z<=.2?3:v.z>3.5?.1:Math.max(.1,Math.min(11,Math.floor((3.5-v.z)/.28))*.25+.05);
+    const index=Math.floor((stairwell.front-v.z)/STAIRCASE.depth);
+    const floor=index<0?STAIRCASE.ground:STAIR_TREADS[index]?.y ?? STAIRCASE.upper;
     if(floor-v.y>penetration){penetration=floor-v.y;penetrationInfo={t,descending,v:v.toArray(),floor,targets:m.targets,weights:[0,1,2,3].map(j=>[mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getComponent(i,j)].name,mesh.geometry.attributes.skinWeight.getComponent(i,j)]),leftKnee:scene.getObjectByName("LeftLeg").getWorldPosition(new T.Vector3()).toArray(),rightKnee:scene.getObjectByName("RightLeg").getWorldPosition(new T.Vector3()).toArray()};}
    }
   }

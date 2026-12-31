@@ -10,13 +10,13 @@ import { bakery } from '../src/cafe/bakery.js';
 const base = '/models/simready/';
 const roomLinks = {
   House:'/?home&view=kitchen', Office:'/?studio&view=reception',
-  Gym:'/?street&view=gym', Café:'/?coffee&view=bakery',
+  Gym:'/?street&view=gym', Café:'/?coffee&view=bakery', Street:'/?street&view=lamps&time=17:00&date=2026-12-30',
 };
 const names = {
   fridge:'Refrigerator', hood:'Extractor hood', toaster:'Toaster', cooler:'Water cooler',
   'coffee-table':'Coffee table', 'desk-chair':'Desk chair', 'meeting-chair':'Meeting chair',
   keyboard:'Keyboard', monitor:'Monitor', mouse:'Mouse and pad', notebook:'Notebook',
-  lockers:'Locker bench', towel:'Folded towel', 'towel-stack':'Towel stack', thermos:'Thermos',
+  bulb:'Clear P21W bulb', lockers:'Locker bench', towel:'Folded towel', 'towel-stack':'Towel stack', thermos:'Thermos',
 };
 const inventory = catalog => [
   ...Object.entries(names).map(([id,name])=>({id,name,...catalog.models[id],file:id+'.glb'})),
@@ -88,7 +88,8 @@ function Library({models}) {
             <span>Shared pastry collection</span>}
         </div>
         <div className="links">{item.rooms.map(r=>
-          <a key={r} href={item.id==='coffee-table' ? '/?home&view=living' :
+          <a key={r} href={item.id==='bulb' && r==='House' ? '/?street&view=home&outside&time=22:00' :
+            item.id==='coffee-table' ? '/?home&view=living' :
             item.id==='meeting-chair'||item.id==='notebook' ? '/?studio&view=meeting' : roomLinks[r]}>View in {r.toLowerCase()} ↗</a>
         )}</div>
       </div>

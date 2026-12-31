@@ -3,7 +3,7 @@ import { useHousePalette } from '../../context/HousePalette';
 import * as THREE from 'three';
 import { OUTSIDE } from '../../config/outsideCoordinates';
 
-function Balcony({ position = [0, 3, 2] }) {
+function Balcony({ position = [0, 3, 2], children }) {
   const palette = useHousePalette();
   const { materials: mat, floor, glassRailing, posts, topRail, supportBrackets } = OUTSIDE.balcony;
 
@@ -20,6 +20,7 @@ function Balcony({ position = [0, 3, 2] }) {
         />
       </mesh>
 
+      {children ?? <>
       {/* Glass railing - Front */}
       <mesh position={[0, glassRailing.front.positionY, glassRailing.front.positionZ]} castShadow receiveShadow>
         <boxGeometry args={[glassRailing.front.width, glassRailing.front.height, glassRailing.front.depth]} />
@@ -38,6 +39,7 @@ function Balcony({ position = [0, 3, 2] }) {
         <meshStandardMaterial {...mat.glass} />
       </mesh>
 
+      </>}
       {/* Metal posts (4 corners) */}
       {posts.positions.map((pos, i) => (
         <mesh key={i} position={pos} castShadow>

@@ -72,13 +72,7 @@ export function createActivity(scene) {
   const group = new Group();
   group.name = 'Engineering monitor';
   const screen = editor(group);
-  const joint = name => scene.getObjectByName(name);
-  const hips = joint('Hips'), spine = joint('Spine02'), chest = joint('Spine01'), head = joint('Head');
-  const sides = ['Left', 'Right'].map((side, i) => ({
-    sign: i ? -1 : 1,
-    arm: ['Arm', 'ForeArm', 'Hand'].map(name => joint(side + name)),
-    leg: ['UpLeg', 'Leg', 'Foot'].map(name => joint(side + name)),
-  }));
+  const type=createDeskPose(scene);
   let chair, retryAt = 0;
   function pose(t) {
     group.visible = t != null;
@@ -92,23 +86,48 @@ export function createActivity(scene) {
       chair = root.getObjectByName('Engineering desk chair');
       retryAt = performance.now() + 250;
     }
+    const {pull,seatZ}=chairOffset(t);
+    if (chair) chair.position.set(-.45 * (1 - pull), 0, 1.23 - seatZ);
+    screen?.draw(t);
+    type(t);
+  }
+  return { group, pose, dispose() { pose(null); screen?.dispose(); } };
+}
 
+export function chairOffset(t) {
+  const pull=smoothstep(t,.74,1.43);
+  return {pull,seatZ:-.67+.29*pull+.315*smoothstep(t,1.65,2.84)};
+}
+
+// The office uses world coordinates. Floating workstations and researchers
+// use a local basis so hands, elbows and feet follow the deck's tangent.
+export function createDeskPose(scene,frame) {
+  const target=frame ? (x,y,z)=>frame.localToWorld(new Vector3(x,y,z)) : point;
+  const basis=new Quaternion();
+  const up=new Vector3();
+  const joint = name => scene.getObjectByName(name);
+  const hips = joint('Hips'), spine = joint('Spine02'), chest = joint('Spine01'), head = joint('Head');
+  const sides = ['Left', 'Right'].map((side, i) => ({
+    sign: i ? -1 : 1,
+    arm: ['Arm', 'ForeArm', 'Hand'].map(name => joint(side + name)),
+    leg: ['UpLeg', 'Leg', 'Foot'].map(name => joint(side + name)),
+  }));
+  return function pose(t) {
+    if (!(t>0)) return;
+    if (frame) frame.getWorldQuaternion(basis);
+    up.set(0,1,0).applyQuaternion(basis);
     const sit = smoothstep(t, .25, 1.6);
     const roll = smoothstep(t, 1.65, 2.84);
     const reach = smoothstep(t, 2.1, 3.05);
     const review = smoothstep(t, 6.26, 6.7) - smoothstep(t, 7.36, 7.8);
     // Reach behind for the armrests, then draw the chair under the hips.
-    const pull = smoothstep(t, .74, 1.43);
-    const seatZ = -.67 + .29 * pull + .315 * roll;
-    if (chair) chair.position.set(-.45 * (1 - pull), 0, 1.23 - seatZ);
-    screen?.draw(t);
-    if (t <= 0) return;
+    const {seatZ}=chairOffset(t);
 
     // Preserve the planted ankle orientations while the knees fold forward.
     const feet = sides.map(({ leg: [, , foot] }) => ({
       ankle: foot.getWorldPosition(new Vector3()), rotation: foot.getWorldQuaternion(new Quaternion()),
     }));
-    const pelvis = hips.getWorldPosition(new Vector3()).lerp(point(0, .727, -.332 + .315 * roll), sit);
+    const pelvis = hips.getWorldPosition(new Vector3()).lerp(target(0, .727, -.332 + .315 * roll), sit);
     hips.position.copy(hips.parent.worldToLocal(pelvis));
     const lean = .42 * Math.sin(Math.PI * sit) + .23 * sit - .09 * review + .012 * Math.sin(2.8*t) * sit;
     spine.rotateX(lean * .65);
@@ -123,9 +142,9 @@ export function createActivity(scene) {
     sides.forEach(({ sign, arm, leg }, i) => {
       const step = smoothstep(t, 1.58 + .34*i, 2.48 + .34*i);
       const { ankle, rotation } = feet[i];
-      ankle.z += step * (i ? .305 : .388);
-      ankle.y += (i ? 0 : .008) * step + .045 * Math.sin(step * Math.PI);
-      solveLimb(...leg, ankle, point(sign * .19, .49, 1));
+      ankle.add(new Vector3(0,(i ? 0 : .008)*step + .045*Math.sin(step*Math.PI),
+        step*(i ? .305 : .388)).applyQuaternion(basis));
+      solveLimb(...leg, ankle, target(sign * .19, .49, 1));
       orient(leg[2], rotation);
 
       // The keyboard is moulded into the workstation at y=.835, z=.485–.712.
@@ -133,20 +152,19 @@ export function createActivity(scene) {
       // in short bursts, relaxing both hands during the monitor glance.
       const beat = (1 + Math.sin(t * 16.4 + i * Math.PI + .45 * Math.sin(5*t))) / 2;
       const press = beat ** 2 * (1 - review);
-      const wrist = point(sign * .264, .754, seatZ + .06);
-      wrist.lerp(point(.06 + sign * .11 + .008 * Math.sin(4*t + i), .8995 - .0025 * i - .007 * press,
+      const wrist = target(sign * .264, .754, seatZ + .06);
+      wrist.lerp(target(.06 + sign * .11 + .008 * Math.sin(4*t + i), .8995 - .0025 * i - .007 * press,
         .415 + .022 * Math.cos(t * 4.2 + 2*i) - .025 * review), reach);
-      wrist.y += .12 * Math.sin(reach * Math.PI);
+      wrist.addScaledVector(up,.12*Math.sin(reach*Math.PI));
       const support = i ? smoothstep(t, .64, 1.38) : smoothstep(t, .025, .77);
-      solveLimb(...arm, wrist, point(sign * .4, .58, seatZ - .13), support);
+      solveLimb(...arm, wrist, target(sign * .4, .58, seatZ - .13), support);
       const palm = new Quaternion().setFromEuler(new Euler(Math.PI / 2 + .13 + .075 * press,
         -sign * .13 * reach, 0, 'YXZ'));
       // V4's knuckles are rolled about 45° relative to the wrist's local
       // X axis. Pronate around local Y to level all four fingers over the keys.
       palm.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI + sign * knuckleRoll));
-      orient(arm[2], palm, support);
+      orient(arm[2], palm.premultiply(basis), support);
     });
     scene.updateMatrixWorld(true);
-  }
-  return { group, pose, dispose() { pose(null); screen?.dispose(); } };
+  };
 }

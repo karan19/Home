@@ -4,6 +4,7 @@ import {useFrame,useThree} from '@react-three/fiber';
 import {Box,Disc,Print,Contact} from '../shared/Furniture';
 import {useGLTF} from '@react-three/drei';
 import {draw} from './art';
+import {whiteboard} from './officePlan';
 
 const ink='#192427', steel='#a3afae', pine='#20504c', orange='#ff6123';
 const sides=[-1,1];
@@ -15,7 +16,7 @@ export function LabModel({name}){
 }
 
 export function Whiteboard(){
-  return <group position={[-2.14,.031,.32]} rotation-y={1.54}>
+  return <group position={[whiteboard.x,.031,whiteboard.z]} rotation-y={whiteboard.yaw}>
     <LabModel name="whiteboard"/>
     <Print kind="architecture" draw={draw} p={[0,1.398,.009]} s={[1.66,1.1]}/>
     {[pine,orange,ink].map((c,i)=><Box key={c} p={[-.24+i*.18,.798,.037]} s={[.145,.025,.023]} c={c} r={.01}/>)}

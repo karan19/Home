@@ -41,7 +41,7 @@ export function walkLayout(offsets,showRoof=true,cutaway=null) {
   for (const [id,room] of Object.entries(rooms)) {
     if (cutaway==='all' || cutaway===id) rooms[id]={...room,boxes:room.interior};
   }
-  return {home:homeLayout(offsets,showRoof),rooms};
+  return {home:homeLayout(offsets,showRoof,false,cutaway!=='home' && cutaway!=='all'),rooms};
 }
 const normal=walkLayout();
 
@@ -51,7 +51,7 @@ export function syncWalkLayout(run,layout) {
   if (run.layout===layout) return;
   const {distance:x,z,elevation=0,layout:old}=run;
   run.layout=layout;
-  if (!old || run.swim || run.boat.aboard || !lotAt(x,z,1) ||
+  if (!old || run.drive || run.swim || run.boat.aboard || !lotAt(x,z,1) ||
       coastalFloor(x,z,elevation,layout)!=null || coastalFloor(x,z,elevation,old)==null) return;
   for(let i=1;i<=30;i++) for(let j=0;j<16;j++) {
     const a=j*Math.PI/8;

@@ -6,7 +6,9 @@ import { island, marina, nearestX } from './waterfront.js';
 import { focusHeight } from './streetScale.js';
 import { pad } from './shuttleFlight.js';
 import { coastView } from './coastalWalk.js';
-import { cabana, palms } from './islandGarden.js';
+import { labSite } from './piers.js';
+import { labCameraBounds,labX } from './labPlan.js';
+import { cabana, palms, palmLean, palmRadius } from './islandGarden.js';
 
 // Local solid faces only. Keep the follow camera between the resident
 // and the first occluder without raycasting all the furnished meshes.
@@ -26,6 +28,7 @@ const house=[
   [-halfWidth,.4,7.48,halfWidth,eaves,back],
   [-halfWidth,.4,front,-5.14,eaves,back],[5.14,.4,front,halfWidth,eaves,back],
   [-5.65,eaves-.19,1.6,5.65,eaves+.4,8.02],
+  [2.13,eaves-.234,-1.16,5.43,eaves+.064,1.6],
   ...upperSlabs.map(([left,right,near,far])=>[left,floors[1]-.28,near,right,floors[1],far]),
 ];
 for(const [i,items] of partitions.entries()) {
@@ -45,7 +48,13 @@ const garden=[
   solid(cx,cz,4.4,4.4,1.5,3.1),solid(cx,cz+1.71,3.6,.06,1.96,1),
   solid(cx-1.83,cz+.56,.06,2.3,1.96,1),
   ...[-1,1].flatMap(i=>[-1,1].map(j=>solid(cx+i*1.82,cz+j*1.72,.17,.17,2.68,.55))),
-  ...palms.map(([x,z,h])=>solid(x,z,.31,.31,h,.37)),
+  ...[-1,1].map(s=>solid(cx+s*1.6,cz-1.56,.544,.192,2.414,.626)),
+  ...palms.flatMap(([x,z,h,dx,dz])=>Array.from({length:10},(_,i)=>{
+    const a=i/10,b=(i+1)/10,start=palmLean(a),end=palmLean(b);
+    const shift=(start+end)*.5,span=2*Math.max(palmRadius(a),palmRadius(b));
+    return solid(x+dx*shift,z+dz*shift,span+Math.abs(dx)*(end-start),span+Math.abs(dz)*(end-start),
+      (h-.31)/10,.31+a*(h-.31));
+  })),
 ];
 
 export function waterfrontView(run) {
@@ -62,7 +71,8 @@ export function waterfrontView(run) {
   const bx=distance-nearestX(boat.x,distance), bz=z-boat.z;
   const nearBoat=run.swim && !run.swim.crossing?.fromBoat && Math.hypot(bx,bz)<boom+3.5;
   const woodland=z> -12-boom && z<42+boom;
-  if (!nearMarina && !nearHouse && !nearPad && !nearBoat && !woodland && !nearGarden) return;
+  const nearLab=Math.abs(labX(distance))<labSite.halfWidth+boom && Math.abs(z-labSite.z)<labSite.halfDepth+boom;
+  if (!nearMarina && !nearHouse && !nearPad && !nearBoat && !woodland && !nearGarden && !nearLab) return;
   if (boat.aboard && nearMarina) {
     const range=Math.max(Math.abs(dockX+5.55)-3.8,Math.abs(dockZ-3)-4.3);
     const free=MathUtils.smoothstep(range,2,boom+.5);
@@ -73,6 +83,7 @@ export function waterfrontView(run) {
   const foot=boat.aboard ? .45 : (run.elevation ?? .38)+(run.motion?.stairs?.lift ?? 0);
   let back=boom*Math.cos(pitch);
   if (woodland) back=coastView(run,pitch,back,focusHeight);
+  if (nearLab) back=clearance(labCameraBounds,labX(distance)+dx,foot+focusHeight,z-labSite.z+dz,yaw,pitch,back);
   if (nearBoat) {
     // Resolve the camera against the anchored boat in its own heading.
     const c=Math.cos(boat.heading), s=Math.sin(boat.heading);

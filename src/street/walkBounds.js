@@ -36,7 +36,12 @@ export function clearance(boxes,x,y,z,yaw,pitch,reach) {
     let bound=0;
     for(let i=0;i<7 && bound<reach+.23;i++) {
       if(slope[i]<0) continue;
-      bound=Math.max(bound,gap[i]);
+      // A wall in front of the resident recedes along the camera ray.
+      // Fade out that influence over the first 12 cm of the boom so
+      // approaching a window doesn't pull the camera in from behind.
+      const receding=i===1 || i===2 || i===5 || i===6;
+      const relief=receding ? Math.max(0,Math.min((slope[i]-1)*.12,gap[i]*.53)) : 0;
+      bound=Math.max(bound,gap[i]+relief);
       for(let j=1;j<7;j++) {
         if(slope[j]>=0 || gap[j]<=bound) continue;
         const t=(gap[j]-gap[i])/(slope[i]-slope[j]);

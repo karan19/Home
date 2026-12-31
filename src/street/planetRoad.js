@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { streetCrossings as crossings } from './addresses.js';
 import { road } from './plan.js';
+import { lantern } from './streetFurniture.js';
 import { parkingLines, streetVehicles } from './parkedCars.js';
 import { crossingHeight } from './roadGeometry.js';
 import { extent, streetArc } from './streetScale.js';
@@ -24,8 +25,8 @@ function stations(street) {
 
 // Sweep a cross section along the arc. Each material gets one indexed mesh,
 // including disconnected surfaces such as all the paint on the entire loop.
-function ribbons(street) {
-  const positions = [], colors = [], uvs = [], indices = [];
+function ribbons(street,sidewalk=false) {
+  const positions = [], colors = [], uvs = [], indices = [], postOffsets=[];
   const seams = [];
   const sample = street ? streetArc : roadFrame;
   function add(xs, section, reverse=false) {
@@ -45,6 +46,11 @@ function ribbons(street) {
         positions.push(p.x,p.y,p.z);
         uvs.push(u,v);
         colors.push(r,g,b);
+        // Preserve unwrapped distances through each slab, even at the seam.
+        if (sidewalk) {
+          const row=z<midZ ? 0 : 1;
+          postOffsets.push(x-lantern.offset-row*lantern.interval,z-lantern.rows[row]);
+        }
       });
       if (row===first) continue;
       const count = positions.length/3-row;
@@ -61,6 +67,7 @@ function ribbons(street) {
     geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
     geometry.setAttribute('uv',new Float32BufferAttribute(uvs,2));
     geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+    if (sidewalk) geometry.setAttribute('postOffset',new Float32BufferAttribute(postOffsets,2));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     // The UV wrap needs separate vertices, but lighting should be continuous.
@@ -94,7 +101,7 @@ function roadway(xs,street) {
 }
 
 function sidewalks(xs,street) {
-  const mesh = ribbons(street);
+  const mesh = ribbons(street,true);
   for (const side of [-1,1]) {
     const edge = side<0 ? near : far;
     // Separate vertical faces keep the slab edges sharp. Drop the curb lip

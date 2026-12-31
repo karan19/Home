@@ -18,10 +18,22 @@ export const places = {
 
 // Match each room's authored origin to its sidewalk entrance. The office
 // and gym face back across the road and are rotated by half a turn.
+export const cafePots=[[-5.962,1.036],[5.962,1.036]];
 export const officeFloor = pavementY + .11;
 export const officeCenter = [east, officeFloor, places.office.door[1] + places.office.size[2] / 2];
 export const gymEntrance = [west, pavementY + .06, places.gym.door[1]];
 export const cafeCenter = [east - .6, pavementY + .08, places.cafe.door[1] - places.cafe.size[2] / 2 - .85];
+
+// Centre x, finished height, centre z, width and depth in room coordinates.
+// Use the same rug footprints for the shoes and the contact shadows.
+export const shopRugs = {
+  cafe: [[-2.02,.009,2.59,3.61,2.95]],
+  office: [
+    [-5.45,.03,-2.79,4.88,4.66],[.37,.038,-1.74,5.78,4.1],
+    [5.65,.02,-1.51,3.19,2.26],[-3.64,.036,3.06,4.58,3.57],
+    [5.41,.024,4.45,2.88,.93],
+  ],
+};
 
 export function roomCenter(id) {
   const { door: [x,z], size: [,h,d] } = places[id];

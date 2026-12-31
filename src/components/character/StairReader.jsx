@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { Mesh, MeshStandardMaterial } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { SEATED_VIEWS } from './seatedPoses';
@@ -50,13 +52,24 @@ export default function StairReader({ placement = 'stairs' }) {
       object.material = Array.isArray(object.material) ? object.material.map(prepare) : prepare(object.material);
       object.customDepthMaterial = residentFormationDepth(amount);
     });
+    if (!upstairs) {
+      const {position,size}=STAIR_READER.cushion;
+      const geometry=new RoundedBoxGeometry(...size,3,.034);
+      geometry.translate(...position);
+      const material=new MeshStandardMaterial({color:'#597775',roughness:.95});
+      const cushion=new Mesh(geometry,addResidentFormation(material,amount));
+      cushion.name='Reading cushion';
+      cushion.castShadow=cushion.receiveShadow=true;
+      cushion.customDepthMaterial=residentFormationDepth(amount);
+      clone.add(cushion);
+    }
     return clone;
   }, [scene, amount, cover, upstairs]);
   useEffect(() => () => model.traverse(object => {
     if (!object.isMesh) return;
     [object.material].flat().forEach(material => material.dispose());
     object.customDepthMaterial.dispose();
-    if (upstairs) object.geometry.dispose();
+    if (upstairs || object.name==='Reading cushion') object.geometry.dispose();
   }), [model, upstairs]);
   // The main resident updates the shared schedule at priority -1, before this callback.
   useFrame(() => {

@@ -28,7 +28,7 @@ export function draw(kind){
       rect(162,213,852,450,light);
       rect(162,302,852,7,dark);
       text('Finder',500,281,58,dark);
-      text('Studio 19',302,502,123,dark);
+      text('Projects',302,502,123,dark);
     }
   }
   const orange='#ff6634',teal='#153f40';
@@ -50,7 +50,9 @@ export function draw(kind){
         rect(x+11,y+36,29,13,'#c4d6d8');
         ctx.beginPath();ctx.roundRect(x,y+67,51,118,13);ctx.fillStyle=fill;ctx.fill();
         rect(x+8,y+74,4,94,'#ffffff55');
-        text('19',x+10,y+136,29);
+        // A pair of foil bands wraps the label without repeating the logo.
+        rect(x+1,y+107,49,5,'#ffffffbd');
+        rect(x+1,y+116,49,2,'#ffffff95');
         rect(x+9,y+194,33,9,'#e9e5d8');
       }
     }
@@ -114,7 +116,7 @@ export function draw(kind){
       ctx.restore();
     });
   }else if(kind==='board'){
-    rect(0,0,w,h,'#fcfaf1');text('Sprint  19',62,106,63,teal);
+    rect(0,0,w,h,'#fcfaf1');text('Sprint board',62,106,63,teal);
     ['BACKLOG','BUILD','REVIEW','SHIPPED'].forEach((s,i)=>{
       const x=65+i*280;
       text(s,x,205,29,teal);rect(x,231,236,4,'#829799');
@@ -127,7 +129,7 @@ export function draw(kind){
     });
   }else if(kind==='screen'){
     rect(0,0,w,h,'#102a2d');
-    text('Studio 19',75,136,58);
+    text('Engineering',75,136,58);
     text('Release review',75,347,115);
     for(let i=0;i<24;i++){
       const n=50+i*12+rand()*95;
@@ -139,7 +141,7 @@ export function draw(kind){
       ctx.lineWidth=35;ctx.strokeStyle=i<5?orange:teal;
       ctx.beginPath();ctx.arc(600,600,533-i*49,Math.PI,Math.PI*2);ctx.stroke();
     }
-    text('STUDIO   /   19',85,802,52,teal);
+    text('SPECTRUM',85,802,52,teal);
   }
   const map=new CanvasTexture(canvas);
   map.colorSpace=SRGBColorSpace;map.anisotropy=8;

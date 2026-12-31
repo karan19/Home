@@ -4,6 +4,11 @@ import { LinearSRGBColorSpace, RepeatWrapping, TextureLoader, Vector4 } from 'th
 import { landscapeGeometry, walkTerrainRanges } from './planetTerrain';
 import PlanetRoad from './PlanetRoad.jsx';
 import { rippleMap, seaShader } from './sea';
+import { wrappedX } from './addresses';
+import { streetFrame } from './planet';
+import { furnitureFrame } from './streetScale';
+import { labSite, nearestX } from './piers';
+import { pavementY } from './plan';
 
 const paths = ['/woodland/grass.jpg','/woodland/dirt_normal.jpg'];
 
@@ -18,10 +23,19 @@ export default memo(function PlanetGround({street,daylight,run}) {
   const waves=useMemo(rippleMap,[]);
   const clock=useRef({value:0}), dark=useRef({value:0});
   const swimmer=useMemo(()=>({value:new Vector4(0,0,0,0)}),[]);
-  const shader=useMemo(()=>seaShader(clock.current,dark.current,swimmer),[swimmer]);
+  const lab=useMemo(()=>({value:streetFrame(labSite.x,labSite.z),x:null}),[]);
+  const shader=useMemo(()=>seaShader(clock.current,dark.current,swimmer,lab),[swimmer,lab]);
   useFrame((_,dt)=>{
     clock.current.value+=Math.min(dt,.08);
     dark.current.value=1-daylight;
+    const x=street ? nearestX(labSite.x,wrappedX(run?.distance??0)) : labSite.x;
+    if(lab.x!==x || lab.street!==street) {
+      lab.street=street;
+      lab.x=x;
+      lab.value.copy((street?furnitureFrame:streetFrame)(x,labSite.z));
+      lab.value.elements[13]+=pavementY;
+      lab.value.invert();
+    }
     const m=run?.motion;
     if (m?.water) swimmer.value.set(m.x,m.y,m.z,1);
     else swimmer.value.w=0;

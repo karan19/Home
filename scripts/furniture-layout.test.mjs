@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { furniture, normalizeLayout, placementOffsets } from '../src/config/furnitureLayout.js';
-import { BACK, EAST, FRONT, WEST, EXTRA_DEPTH, EXTRA_WIDTH, SECOND_FLOOR_OUTLINE } from '../src/config/footprint.js';
+import { BACK, EAST, FRONT, WEST, EXTRA_DEPTH, EXTRA_WIDTH, SECOND_FLOOR_OUTLINE, stairwell } from '../src/config/footprint.js';
 import { OFFICE, DECORATIONS } from '../src/config/upperFloorCoordinates.js';
 import { HOUSE_PROPS } from '../src/config/houseProps.js';
 import { LOFT_FURNITURE, ROOF } from '../src/config/loft.js';
@@ -16,9 +16,8 @@ test('the full office reaches the west edge without covering either flight', () 
       return (a > z) !== (b > z) ? [x] : [];
     }).sort((a, b) => a - b);
   }
-  for (const z of [BACK + .01, -2.8, -.01]) assert.deepEqual(edgesAt(z), [WEST, EAST]);
-  assert.deepEqual(edgesAt(.1), [-4, EAST]);
-  assert.deepEqual(edgesAt(1), [-2.2, EAST]);
+  for (const z of [BACK + .01, -2.8, stairwell.rear-.01]) assert.deepEqual(edgesAt(z), [WEST, EAST]);
+  for (const z of [stairwell.rear+.01,.1,1,stairwell.front]) assert.deepEqual(edgesAt(z), [stairwell.east, EAST]);
 });
 
 test('desk and cabinet retain their setbacks and the backpack stays off the stairs', () => {
@@ -33,11 +32,11 @@ test('desk and cabinet retain their setbacks and the backpack stays off the stai
     // The desk is turned 90 degrees. Allow the bag to rotate freely.
     const [width, , depth] = workDesk.desk.modelSize;
     assert.ok(workDesk.position[0] + x - depth / 2 > WEST);
-    assert.ok(workDesk.position[2] + z + width / 2 < 0);
+    assert.ok(workDesk.position[2] + z + width / 2 < stairwell.rear-.85);
     const bag = HOUSE_PROPS.backpack;
     const radius = Math.hypot(bag.modelSize[0], bag.modelSize[2]) / 2;
     assert.ok(bag.position[0] + x - radius > WEST);
-    assert.ok(bag.position[2] + z + radius < 0);
+    assert.ok(bag.position[2] + z + radius < stairwell.rear-.85);
   }
 });
 

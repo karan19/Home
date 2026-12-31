@@ -25,8 +25,8 @@ function CoffeeTable({ position = [0, 0, 0], rotation = [0, 0, 0] }) {
       <group position={[-.23, top + .001, -.02]} rotation={[0,.28,0]} name="TV_Remote_On_Table" onClick={useRemote}
         onPointerOver={()=>{document.body.style.cursor='pointer';}}
         onPointerOut={()=>{document.body.style.cursor='auto';}}>
-        <mesh visible={false}><boxGeometry args={[.12,.065,.30]}/><meshBasicMaterial/></mesh>
-        <FittedModel modelPath="/models/tv-remote/remote.glb" modelSize={[.075,.028,.28]} name="TV_Remote" />
+        <mesh visible={false}><boxGeometry args={[.085,.045,.20]}/><meshBasicMaterial/></mesh>
+        <FittedModel modelPath="/models/tv-remote/remote.glb" targetSize={.16} name="TV_Remote" />
       </group>
     </group>
   );

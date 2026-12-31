@@ -38,7 +38,7 @@ function displays() {
     for(let x=14;x<322;x+=16) line([[x,60],[x,294]],'#bde9ff1c',1);
     for(let y=62;y<296;y+=16) line([[12,y],[318,y]],'#bde9ff1c',1);
     label(title,18,33,20,'#e8f0ed');
-    label('STUDIO 19',401,33,15,gold);
+    label(['AIRFRAME','DOCKING','GRAVITY','COMMS'][id],401,33,15,gold);
     line([[0,48],[w,48]],'#425967');
     line([[329,48],[329,h]],'#425967');
     label('DESIGN REVIEW',348,84,16,grey);
@@ -49,7 +49,7 @@ function displays() {
         for(const {z,w} of planform) line([u([0,z]),u([s*w,z])],'#85bbd565');
         line([u([s*.96,3.12]),u([s*1.15,2.14]),u([s*1.24,1.62])],gold,3);
       }
-      label('K19',349,130,32);
+      label('Kestrel',349,130,26);
       label('Thermal tiles',349,183,15,gold);
       label('Cabin glazing',349,213,15,grey);
       label('Control surfaces',349,243,15,grey);

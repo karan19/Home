@@ -1,5 +1,22 @@
 import { BACK, EAST, EXTRA_DEPTH, EXTRA_WIDTH } from './footprint.js';
 
+// Metres, including mirrors. Both parking sites use the same unscaled GLBs.
+export const vehicleSizes = {
+  mclaren: { length: 4.54, width: 2.092, height: 1.184 },
+  carrera: { length: 4.46, width: 2.012, height: 1.278 },
+};
+export const lawnY = -.25;
+// The SimReady P21W's glass centre sits 35.2 mm above its base pin.
+export const lampPost = { foot:.115, bulbY:2.948, glassCenter:.0352, height:3.42, gardenScale:.75 };
+export const driveway = { x: 7.28, z: 2.3, width: 3.45, depth: 11.4, rise: .024 };
+// Positions are relative to the lawn. Batch the identical pavers in both views.
+export const paving = [
+  {size:[driveway.width,.04,driveway.depth], color:'#bcb9ac',
+    positions:[[driveway.x,driveway.rise-.027,driveway.z]]},
+  {size:[driveway.width-.05,.012,.87], color:'#d2cdbc',
+    positions:Array.from({length:12},(_,i)=>[driveway.x,driveway.rise-.006,-2.55+i*.89])},
+];
+
 /**
  * Outside Coordinates Configuration
  * 
@@ -12,9 +29,10 @@ import { BACK, EAST, EXTRA_DEPTH, EXTRA_WIDTH } from './footprint.js';
 export const OUTSIDE = {
   // Grow the yard to the east and rear, preserving the garden and front walk.
   yard: {
-    position: [EXTRA_WIDTH / 2, -.3, -EXTRA_DEPTH / 2],
+    position: [EXTRA_WIDTH / 2, lawnY - .05, -EXTRA_DEPTH / 2],
     size: [16 + EXTRA_WIDTH, .1, 16 + EXTRA_DEPTH],
-    lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [EAST + 3, 7]],
+    // Leave the full carriage entrance clear beside the parked car.
+    lamps: [[-7, BACK - 3], [EAST + 3, BACK - 3], [-7, 7], [driveway.x-driveway.width/2-.35, 7]],
   },
   mailbox: {
     position: [-1.9, -.25, 7.45],
@@ -55,17 +73,21 @@ export const OUTSIDE = {
     }
   },
   car: {
-    position: [EAST + 2.35, -0.15, 0],
+    position: [driveway.x, lawnY + driveway.rise, 0],
     rotation: 0,
-    targetSize: 5,
+    targetSize: vehicleSizes.mclaren.length,
+    footprint: [vehicleSizes.mclaren.width, vehicleSizes.mclaren.length],
+    height: vehicleSizes.mclaren.height,
     modelPath: '/Car/scene-draco.glb'
   },
   gym: {
     // FittedModel puts the base at y=0; the lawn surface is y=-0.25.
     // The dips character shares this origin to preserve its grip alignment.
-    position: [-6.8, -0.25, 0],
+    position: [-6.8, lawnY, 0],
     rotation: Math.PI / 2,
     targetSize: 2.0,
+    // Outer feet of the frame after the quarter turn, before body clearance.
+    footprint: [.80, 1.07],
     modelPath: '/Gym/scene-draco.glb'
   }
 };

@@ -9,7 +9,7 @@ import { crossingHeight } from '../src/street/roadGeometry.js';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { Matrix4, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { parkedModel } from './street-test-rig.mjs';
 
 test('Places links open the corresponding scene and preserve existing shortcuts', () => {
   assert.equal(scenes.street.href, '/');
@@ -95,25 +95,6 @@ test('the four open rooms sit in separate lots with each front edge on its route
   assert.deepEqual(gymEntrance.filter((_,i)=>i!==1), places.gym.door);
   assert.deepEqual(officeCenter.filter((_,i)=>i!==1), roomCenter('office').filter((_,i)=>i!==1));
 });
-
-// Use the driveway model's uncompressed twin and the actual baked Carrera.
-// The geometry and transmission tests don't need a browser image decoder.
-async function parkedModel(model) {
-  const read = file => readFileSync(new URL('../public/Car/'+file,import.meta.url));
-  const glb = model==='carrera' && read('carrera/scene.glb');
-  const end = glb && 20+glb.readUInt32LE(12);
-  const data = JSON.parse(glb ? glb.subarray(20,end) : read('scene.gltf'));
-  const binary = glb ? glb.subarray(end+8) : read('scene.bin');
-  data.buffers[0].uri = 'data:application/octet-stream;base64,'+binary.toString('base64');
-  data.materials = data.materials.map(({name}) => name.endsWith('_windows')
-    ? {name, extensions:{KHR_materials_transmission:{transmissionFactor:1}}} : {name});
-  delete data.images;
-  delete data.textures;
-  if (glb) delete data.extensionsRequired;
-  globalThis.ProgressEvent ??= class {};
-  const {scene} = await new GLTFLoader().parseAsync(JSON.stringify(data),'');
-  return scene;
-}
 
 test('parked models sit on the asphalt and clear both sidewalks and raised crossings', async () => {
   const parked = new Set();

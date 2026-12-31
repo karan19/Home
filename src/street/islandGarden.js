@@ -24,6 +24,9 @@ export const palms=[
   [2.82,9.12,5.46,.36,1.17],
 ];
 
+// Use the same tapered, leaning trunk for rendering and the camera.
+export const palmLean=t=>t*(1.76-.76*t);
+export const palmRadius=t=>.099+.066*(1-t)**2+.113*(1-t)**33+.063*t**19;
 const [cx,cz]=cabana,[lx,lz]=loungers;
 export const gardenObstacles=[
   // The raised front of the pavilion is open. Only the daybed, screens

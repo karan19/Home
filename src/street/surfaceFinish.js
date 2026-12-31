@@ -1,3 +1,4 @@
+import { finishRoomSurface, roomFinishes } from './roomSurfaces.js';
 import { surfaceLibrary, surfaceUniforms } from '../shared/surfaceLibrary.js';
 
 export const reflection={garden:{value:null},skyPower:{value:.5}};
@@ -33,10 +34,20 @@ const planks=`
   float aa=clamp(.42*max(footprint.x,footprint.y),.00025,.05);
   float seam=(1.-smoothstep(.00065-aa,.00065+aa,joint))*.00065/max(aa,.00065);
   float lip=(1.-smoothstep(.0016-aa,.0016+aa,joint))*.0016/max(aa,.0016);
-  float face=step(.5,abs(normalize(cross(dFdx(board),dFdy(board))).y));
-  diffuseColor.rgb*=1.+face*((cut-.5)*.171-.83*seam-.31*lip);
-  surfaceID=0.;
-  finishUV=mix(finishUV,vec2(board.z*.9,board.x*.39)+cut*vec2(1.71,3.062),face);
+  float face=normalize(cross(dFdx(board),dFdy(board))).y;
+  // The same solid slab supplies both an oak floor and the plaster
+  // ceiling downstairs. Do not mirror the parquet onto its underside.
+  if(face<-.5) {
+    diffuseColor.rgb=vec3(.777,.744,.681);
+    roughnessFactor=.86;
+    surfaceID=1.;
+    finishUV=board.xz*.745;
+    finishScale=1.;
+  } else {
+    diffuseColor.rgb*=1.+step(.5,face)*((cut-.5)*.171-.83*seam-.31*lip);
+    surfaceID=0.;
+    finishUV=vec2(board.z*.9,board.x*.39)+cut*vec2(1.71,3.062);
+  }
 `;
 
 // Expansion joints on the exposed apron, then sand, rock and a wet band
@@ -61,7 +72,7 @@ const apronFinish=`
 // colour-only surfaces get a single shared sample. The local coordinate
 // follows the object through globe rotation, scaling and street wrapping.
 export function finishKind(material) {
-  if (['glaze','leaf'].includes(material.userData.surface)) return null;
+  if (['glaze','leaf','architecture'].includes(material.userData.surface)) return null;
   if (material.userData.flight || material.normalMap || material.bumpMap ||
     material.opacity<.95 || material.transmission>0 || material.alphaTest>0 ||
     material.map?.isVideoTexture || material.map?.isCanvasTexture ||
@@ -73,6 +84,7 @@ export function finishKind(material) {
 
 export function installSurface(shader,kind) {
   if(!kind || !shader.vertexShader) return;
+  if(roomFinishes.has(kind)) return finishRoomSurface(shader,kind);
   Object.assign(shader.uniforms,surfaceUniforms);
   const launch=kind==='launch';
   const varying='varying vec3 finishPosition; varying vec2 grainAxis;\n'+

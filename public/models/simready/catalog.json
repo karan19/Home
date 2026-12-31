@@ -214,6 +214,21 @@
         0.2565,
         0.0798
       ]
+    },
+    "bulb": {
+      "asset": "consumable_lightBulb_p21w_clear_a01",
+      "rooms": [
+        "Street",
+        "House"
+      ],
+      "bytes": 111824,
+      "triangles": 3550,
+      "draws": 2,
+      "metres": [
+        0.023,
+        0.048,
+        0.023
+      ]
     }
   }
 }

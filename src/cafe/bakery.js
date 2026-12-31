@@ -11,7 +11,7 @@ export const bakery = [
 export const cafeCasePosition = [1.94,1.0745,-1.46];
 
 // Dimensions in metres, relative to the centre of the countertop footprint.
-// Keep the serving sizes natural in the shallower, single-tier office case.
+// Different trays hold different quantities of the same size pastries.
 export function displayLayout(compact) {
   const width = compact ? .94 : 1.76, depth = compact ? .43 : .68;
   const bays = (width-.1)/3;
@@ -21,7 +21,7 @@ export function displayLayout(compact) {
   const trays = bakery.slice(0,compact ? 3 : 6).map(({id,scale,yaw},i) => {
     const x = (i%3-1)*bays, y = i<3 ? .092 : .394;
     const items = servings.map(([dx,z,turn],j) => {
-      const s = scale * (compact ? .75 : 1) * (j===1 ? .97 : 1);
+      const s = scale * .75 * (j===1 ? .97 : 1);
       return [x+dx,y,z,s,s,s,'#fff',yaw+turn];
     });
     return {id,x,y,items};

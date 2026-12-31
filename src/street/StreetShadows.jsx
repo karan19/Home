@@ -6,6 +6,7 @@ import { streetArc } from './streetScale';
 import { roadFrame } from './planet';
 import { roomCenter } from './plan.js';
 import { island, launchIsland } from './islandLayout.js';
+import { labSite } from './piers.js';
 import { nearestX } from './waterfront.js';
 import { createStreetShadowCache } from './streetShadowCache.js';
 import { launchFrame } from './shuttleFlight.js';
@@ -43,7 +44,7 @@ export default function StreetShadows({ street, place, sun, modelRef, ready, lig
       const x=m?.streetX ?? (m ? wrappedX(m.distance) : addresses[place] ?? 0);
       const step=spacing/4;
       const room=street && !m && Object.hasOwn(addresses,place) ? roomCenter(place) : null;
-      const port=street && m?.manual && [island,launchIsland].find(p=>
+      const port=street && m?.manual && [island,launchIsland,labSite].find(p=>
         Math.abs(nearestX(p.x,x)-x)<19 && Math.abs(p.z-journey.current.z)<14);
       const z=room ? room[2] : m?.manual ? 11+step*Math.round((m.z-11)/step) : 11;
       const center=port ? streetArc(nearestX(port.x,x),port.z,2) :

@@ -94,11 +94,21 @@ The [local homepage](http://localhost:3000/) starts in **Planet**. Drag to turn 
 
 Start **Free walk** from Planet, Street or a selected building with **WASD**. Drag to look around, scroll to zoom, press **V** or tap the eye to switch between first and third person, and hold **Shift** for a faster pace. On a touchscreen, hold the direction buttons. **Esc** or **Exit** ends the outing.
 
+Choose **Drive** for a nearby car or [start on foot beside a McLaren](http://localhost:3000/?street&view=drive&outside&time=14:00). Press **F** beside any of the five street cars or the car in the driveway. Press **F** again to brake, park and step out. Cars stay where you leave them until you reload the page.
+
+- **W** accelerates, **A** and **D** steer, and **S** brakes. Keep holding **S** to reverse. Hold **Space** for the handbrake.
+- **V** switches between the chase camera and the driver's seat. Drag to look around, scroll to zoom, or hold **C** to check behind you.
+- **H** sounds the horn. Headlights come on at night and **L** switches them manually. Tap the speedometer to change between mph and km/h.
+
+Try the [McLaren at night](http://localhost:3000/?street&view=drive&time=19:00&date=2026-12-30), the [Porsche 911](http://localhost:3000/?street&view=drive&car=carrera&time=14:00) or [pull out of the driveway](http://localhost:3000/?street&view=drive&car=home&time=14:00). The road loops past all four buildings. Use the minimap to spot parked cars ahead.
+
 From the [front walk at home](http://localhost:3000/?street&view=home&outside&time=14:00), hold **W** to enter. At the front mat, move left with **A** to line up with the stairs. Climb with **W**, go left across the landing with **A**, then use **S** to go up the second flight. **D** takes you across the loft toward the telescope. The second floor also opens onto the balcony. Moving furniture in Arrange changes where the resident can walk.
 
 From across the street, hold **W** to enter [Chapter 19](http://localhost:3000/?street&view=cafe&outside&time=00:00), [Studio 19](http://localhost:3000/?street&view=office&outside&time=14:00) or [Gym 19](http://localhost:3000/?street&view=gym&outside&time=16:00). At the office, go right around the robotics bench to reach the workstations. At each entrance, **E** starts the optional coffee, work or exercise routine. **Esc** or **Back to free walk** returns you to the spot where you started the routine.
 
-The selected room opens as a cutaway during a visit. To view all three interiors from outside, turn off **Show shopfronts and roofs** in **Controls**. In Free walk you can pass through the openings left by hidden shopfronts. The main house has its own roof control.
+**Home**, **Café**, **Gym** and **Office** show the finished building by default. Choose **Inside** to see a cutaway, then **Exterior** to close it. Each building remembers that view until you reload. **Arrange** temporarily opens the room. You can link straight to the [office interior](http://localhost:3000/?street&view=office&inside&time=14:00) or the [café exterior at night](http://localhost:3000/?street&view=cafe&time=20:00).
+
+In **Controls**, turn off **Show façades and shop roofs** to open all four buildings. **Show house roof** controls the townhouse roof separately. The visible façades have solid glazing and walkable openings. At the waterfront, try the [covered boat slip](http://localhost:3000/?street&view=marina&time=14:00) or [beach house terrace](http://localhost:3000/?street&view=beach&time=14:00).
 
 From the Planet or Street starting position, walk forward to pass the café, office, gym and home again. The buildings in `src/street/addresses.js` sit a quarter turn apart, about 82 m between crossings. The walking counter shows the distance to the next stop in your direction. Walking takes about 50 seconds per block, or 32 seconds with Shift held.
 
@@ -108,7 +118,13 @@ Try [swimming off the beach](http://localhost:3000/?street&view=swim&time=14:00)
 
 **Marina** starts on the side dock inside the boathouse. You can also get there from **Free walk** at Home by holding D to cross the street and continuing down the boardwalk. Press E beside the boat to board. W takes you straight out of the covered slip, S brakes and reverses, and A/D steer once you clear the pier. Drag to look around and use Reset view to face the bow again. Once clear of the slip, press **F** to stop and swim from the boat. Return to the hull at the surface and press **E** to climb back aboard.
 
-Choose **Private island**, **Launch Island**, **Café pier** or **Marina** to travel by autopilot. WASD or **Take wheel** hands control back to you. Press E near a dock to pull in and step ashore, or let autopilot do both. Walk up the island pier to the beach or follow the café boardwalk to the street. The boat stays at the last dock during that walk. Exit ends the outing and resets the boat to the marina.
+Choose **Private island**, **Launch Island**, **AI lab**, **Café pier** or **Marina** to travel by autopilot. WASD or **Take wheel** hands control back to you. Press E near a dock to pull in and step ashore, or let autopilot do both. Walk up the island pier to the beach or follow the café boardwalk to the street. The boat stays at the last dock during that walk. Exit ends the outing and resets the boat to the marina.
+
+**[Tideline AI Lab](http://localhost:3000/?street&view=lab&time=14:00)** stands over the water on a timber boardwalk about 20 m along the street from the café toward the office. Hold **W** from the boardwalk to walk through the automatic doors. Press **E** at the [centre desk](http://localhost:3000/?street&view=lab&room=desk&time=14:00) to sit down.
+
+- Label four synthetic camera images using **1** for a disc and **2** for a block. **Backspace** undoes the last label. Press **E** to train a logistic classifier in your browser. It scores each epoch against 24 separate images.
+- Press **E** again to let the robot sort four parts using the model’s predictions. **V** switches camera views. Try **R** for another batch and see what changes when you give the model a wrong label.
+- **Esc** stands up and keeps the experiment until you exit the outing. Upstairs, **E** changes the [meeting room whiteboard](http://localhost:3000/?street&view=lab&room=meeting&time=14:00). On the [roof garden](http://localhost:3000/?street&view=lab&room=roof&time=14:00), **E** launches the survey drone.
 
 At the [private island jetty](http://localhost:3000/?street&view=island), walk forward to the sign. The loungers and parasol are on your left. To reach the [beach house](http://localhost:3000/?street&view=beach&time=14:00), take the path to the right with **D** and walk forward with **W** onto the veranda. The [ground floor](http://localhost:3000/?street&view=beach&room=living&time=14:00) has an open galley, dining nook and living area. Press **D** to reach the garden-side stair, then **W** to climb to the [first-floor suite](http://localhost:3000/?street&view=beach&room=suite&time=14:00). From the landing, walk left with **A** and back toward the sea with **S** to reach the [terrace telescope](http://localhost:3000/?street&view=beach&room=scope&time=16:00). These are the house’s only two levels.
 

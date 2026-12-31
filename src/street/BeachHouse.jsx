@@ -1,5 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import AssetBoundary from '../components/AssetBoundary';
+import { useBuildingLights } from './useBuildingLights';
 import { Object3D } from 'three';
 import { LOFT_OBJECTS } from '../config/loft';
 import FittedModel from '../components/FittedModel';
@@ -7,6 +8,7 @@ import { Parts, Glazing, Instances } from './Parts';
 import { back, eaves, flights, floors, front, halfWidth, housePosition, houseScale, partitions,
   rise, risers, stairEnd, telescope, tread, upperSlabs, verandaSteps } from './beachPlan';
 import BeachInterior from './BeachInterior';
+import { railPitch, railZ, sideLength, terraceFinish } from './terrace.js';
 import BeachDetails, { planters } from './BeachDetails';
 
 const stone='#dfdcd1', lime='#f4eee2', ash='#ab805a', cedar='#815539';
@@ -25,15 +27,21 @@ for(const [i,windows] of rearWindows.entries()) {
   for(const [lo,hi,sill,head] of windows) pane((lo+hi)/2,floors[i]+sill,back-.118,hi-lo,head-sill,.014);
 }
 for(const s of [-1,1]) {
-  pane(s*5.25,ground+.12,3.48,.018,2.68,5.36);
-  pane(s*5.25,suite+.12,4.26,.018,2.76,3.62);
-  pane(s*5.24,suite,.58,.016,.985,3.53);
+  for(let j=0;j<3;j++) {
+    for(const [i,start] of [.81,2.43].entries()) {
+      const span=(6.08-start)/3;
+      pane(s*5.25,floors[i]+.12,start+(j+.5)*span,.018,2.68,span-.005);
+    }
+    pane(s*5.24,suite+.043,.58+(j-1)*sideLength/3,.016,.93,sideLength/3-.009);
+  }
 }
-pane(0,suite,-1.158,10.46,.987,.016);
+for(let j=-4;j<4;j++)
+  pane((j+.5)*railPitch,suite+.043,railZ,railPitch-.009,.93,.016);
 pane(-3.37,suite,3.4,.018,.93,4.8);
 pane(-4.21,suite,1,1.67,.93,.018);
 for(const [i,items] of partitions.entries()) {
-  for(const [x,z,w,d] of items) if(d<.1) pane(x,floors[i]+.043,z,w,2.755,.014);
+  for(const [x,z,w,d] of items) if(d<.1)
+    for(const s of [-1,1]) pane(x+s*w*.25,floors[i]+.043,z,w*.5-.006,2.755,.014);
 }
 
 function planter({box,pad},x,y,z,w) {
@@ -155,8 +163,6 @@ function structure(parts) {
       }
       for(const u of [-.5,0,.5]) box(x+u*w,y+1.415,z,.055,2.83,.082,metal);
       for(const h of [.034,2.778]) box(x,y+h,z,w,.062,.082,metal);
-      const grip=x-Math.sign(x)*(w/2-.087);
-      box(grip,y+1.148,z-.061,.027,.389,.045,aluminium);
     }
   }
   // The vertical weather screen shades only the dressing room.
@@ -169,7 +175,7 @@ function structure(parts) {
   for(let i=0;i<8;i++) box(2.92+i*.069,suite+1.388,2.529,.038,2.749,.122,stone,.68);
   box(0,suite+.987,-1.159,10.485,.047,.062,cedar);
   for(const s of [-1,1]) box(s*5.237,suite+.987,.604,.062,.047,3.535,cedar);
-  for(let i=-4;i<=4;i++) tube(i*1.308,suite+.494,-1.16,.016,.988,metal);
+  for(let i=-4;i<=4;i++) tube(i*railPitch,suite+.494,railZ,.016,.988,metal);
   for(let i=0;i<14;i++) box(-4.37,suite+2.848,1.16+i*.105,1.975,.08,.043,cedar);
   for(const x of [-5.27,-3.46]) box(x,suite+2.774,1.822,.11,.148,1.54,cedar);
   const slope=.052;
@@ -187,7 +193,8 @@ function structure(parts) {
     tube(x,y+.018,z,r*1.32,.034,aluminium);
     tube(x,y+.009,z,r*1.17,.019,metal);
   }
-  glow(0,suite-.284,front+.07,width-.47,.023,.033,night?'#ffd594':ash);
+  terraceFinish(parts);
+  glow(0,suite-.312,front+.052,width-.47,.009,.033,night?'#ffd594':ash);
   glow(1.12,eaves-.028,2.248,7.83,.036,.036,night?'#ffdfae':cedar);
   for(const lot of planters) planter(parts,...lot);
   steps(parts);
@@ -237,18 +244,17 @@ function beachBounce(shader) {
 
 export default memo(function BeachHouse({night,onReady}) {
   const scope=LOFT_OBJECTS.telescope;
-  return <group name="Beach house" position={housePosition} scale={houseScale}>
-    <Parts build={structure} night={night} shellMaterial={
-      <meshStandardMaterial roughness={.69} onBeforeCompile={beachBounce} userData={{surface:'deck'}}/>
-    }/>
-    <Glazing items={glass} opacity={.16}/>
+  const [ref,rig]=useBuildingLights('beach',night);
+  return <group ref={ref} userData={rig} name="Beach house" position={housePosition} scale={houseScale}>
+    <Parts build={structure} night={night} architecture illuminate={beachBounce}/>
+    <Glazing items={glass} opacity={.179} coastal/>
     <Instances items={ceilingLights.map(([x,y,z,r])=>[x,y-.002,z,r,.006,r,night?'#ffedcb':'#ddd9cc'])} luminous={night}>
       <cylinderGeometry args={[1,1,1,40]}/>
     </Instances>
     <AssetBoundary id="beach" onReady={onReady}>
       <BeachInterior night={night}>
         <group position={[telescope[0],suite,telescope[2]]} rotation-y={-2.35}>
-          <FittedModel modelPath={scope.modelPath} targetSize={scope.targetSize} name="Terrace telescope"/>
+          <FittedModel modelPath={scope.modelPath} targetSize={scope.targetSize/houseScale} name="Terrace telescope"/>
         </group>
         <BeachDetails/>
       </BeachInterior>

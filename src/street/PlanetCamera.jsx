@@ -8,6 +8,7 @@ import { skyView } from './seattleSky';
 import { spacing } from './addresses';
 import { streetLens } from './shopfronts.js';
 import { overview, planetLens } from './planetLens';
+import { labCamera } from './labCamera.js';
 import { waterfrontView } from './waterfrontCamera';
 import { bayFloor } from './bay.js';
 import { swimView } from './swimming.js';
@@ -16,6 +17,7 @@ import { distanceToHome } from './spaceMap';
 import { earthRadiusInView } from './missionScale.js';
 import { nearSaturn, shiftedOrigin } from './saturnSystem.js';
 import { houseSite, island, islandRadius, launchIsland, launchRadius, stretch } from './islandLayout';
+import { drivingCamera, lookAroundCar, resetCarView } from './drivingCamera.js';
 import { resetWalkView } from './spaceWalk';
 
 const {clamp,lerp,smoothstep} = MathUtils;
@@ -104,6 +106,14 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         flight.lens=clamp(flight.lens*factor,flight.observing ? .012 : .54,1.12);
         if(flight.observing && telescope!==(flight.lens<.3)) flight.notify?.();
       } else if (flight) flight.distance=clamp(flight.distance*factor,.59,2.4);
+      else if(manual?.lab?.seat) {
+        manual.lab.seat.close=factor<1;
+      }
+      else if(manual?.drive) {
+        const d=manual.drive;
+        if(d.cockpit) d.zoom=clamp((d.zoom??1)/factor,.89,1.8);
+        else d.range=clamp(d.range*factor,4.45,10);
+      }
       else if (manual && (manual.eye && !manual.boat.aboard || manual.pitch<=0 && !manual.underwater)) {
         manual.skyZoom=clamp((manual.skyZoom ?? 1)/factor,1,manual.pitch<=0?12:4);
       }
@@ -145,6 +155,11 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         flight.az-=(e.clientX-previous.clientX)*.006;
         flight.tilt=clamp(flight.tilt+(e.clientY-previous.clientY)*.005,-.7,.95);
         invalidate();
+      } else if(manual?.lab?.seat) {
+        return;
+      } else if(manual?.drive) {
+        lookAroundCar(manual.drive,e.clientX-previous.clientX,e.clientY-previous.clientY);
+        invalidate();
       } else if (manual) {
         const scale=manual.skyZoom ?? 1;
         manual.skyTarget=null;
@@ -162,7 +177,14 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         invalidate();
       }
     };
-    const release=e=>pointers.delete(e.pointerId);
+    const release=e=>{
+      pointers.delete(e.pointerId);
+      if(manual?.drive && !pointers.size) {
+        manual.drive.dragging=false;
+        manual.drive.look=1.05;
+        invalidate();
+      }
+    };
     const listeners={wheel,pointerdown:start,pointermove:move,pointerup:release,pointercancel:release,lostpointercapture:release};
     for(const [name,fn] of Object.entries(listeners)) canvas.addEventListener(name,fn,{passive:false});
     const keyboard=e=>{
@@ -192,7 +214,13 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         if(flight.observing) {flight.observationTarget='home';flight.notify?.();}
         invalidate();
       }
-      if (manual) {
+      if(manual?.lab?.seat) {
+        manual.lab.seat.close=false;
+        invalidate();
+      } else if(manual?.drive) {
+        resetCarView(manual.drive);
+        invalidate();
+      } else if (manual) {
         const restore=manual.beforeSky;
         leaveSkyView(manual);
         if (!restore) {
@@ -238,6 +266,11 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
       // Full fog at 1.25 horizons. Leave a margin for the coastline,
       // and keep the distant sky on the far plane in the sky shaders.
       camera.far=horizon*1.32;
+      if(manual.drive && manual.motion.driving) {
+        drivingCamera(manual,camera,size.width/size.height,motion.matches);
+        halo.current.visible=false;
+        return;
+      }
       const { motion:m, yaw, boom } = manual;
       const water=m.water;
       const sub=water?.submerged ?? 0;
@@ -305,6 +338,7 @@ export default function PlanetCamera({ shot, run, follow, controls, perspective,
         camera.position.addScaledVector(up,1.18*approach);
       }
       if (overhead) focus.addScaledVector(forward,1).addScaledVector(up,-Math.tan(pitch));
+      labCamera(manual,camera,focus,up,along,forward,size.width/size.height);
       camera.up.copy(up);
       camera.lookAt(focus);
       camera.aspect=size.width/size.height;

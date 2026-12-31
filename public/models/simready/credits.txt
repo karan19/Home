@@ -1,4 +1,4 @@
-Street 19 · Home, office, gym and café
+Street 19 · Street, home, office, gym and café
 
 Original models by NVIDIA from the NVIDIA SimReady collection
 https://huggingface.co/datasets/nvidia/simready-assets
@@ -18,6 +18,7 @@ Source files from the pinned revision
 https://huggingface.co/datasets/codepawl/simready-glb/tree/c8164c030c555b1fac02f4c4eebecb28e028d4d4
 
 Original GLBs
+bulb.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/consumable_lightBulb_p21w_clear_a01.glb
 fridge.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/appliance_refrigerator_a01.glb
 toaster.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/appliance_toaster_a01.glb
 coffee-table.glb   https://huggingface.co/datasets/codepawl/simready-glb/resolve/c8164c030c555b1fac02f4c4eebecb28e028d4d4/glb/furniture_table_coffee_low_a01.glb

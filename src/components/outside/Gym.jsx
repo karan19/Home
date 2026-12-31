@@ -13,6 +13,6 @@ export default function Gym() {
     onClick={e => { e.stopPropagation(); void toggle(); }}
     onPointerOver={e => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
     onPointerOut={() => { document.body.style.cursor = 'default'; }}>
-    <FittedModel modelPath={modelPath} targetSize={targetSize} name="Gym_Model" />
+    <FittedModel modelPath={modelPath} targetSize={targetSize} name="Gym_Model" precise />
   </group>;
 }

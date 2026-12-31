@@ -1,15 +1,15 @@
 // Foot-level waypoints, metres. Keep the stairwell at x=-2.75 clear and
 // enter the upper landing before turning toward the reading area.
-const ground = 0.1;
-const upper = 3;
-const ascent = Array.from({ length: 12 }, (_, i) => [-2.75, Math.max(ground, i * 0.25 + 0.05), 3.36 - i * 0.28]);
+import { STAIRCASE, stairRoute } from '../../config/staircase.js';
+const {ground,upper}=STAIRCASE;
+const turn=stairRoute.at(-1)[2]-.32;
 export const RESIDENT_ROUTE = [
   [-0.9, ground, 2.7], [-1.65, ground, 3.6], [-2.75, ground, 3.6],
-  ...ascent, [-2.75, upper, 0.05], [-2.75, upper, -0.65],
-  [-1.2, upper, -0.65], [0.7, upper, -0.65], [2.95, upper, -0.65],
+  ...stairRoute, [-2.75, upper, turn],
+  [-1.2, upper, turn], [0.7, upper, -0.65], [2.95, upper, -0.65],
   [3.15, upper, 1.9], [2.65, upper, 2.35], [0.8, upper, 2.35],
-  [-1.1, upper, 2.2], [-1.25, upper, -0.65],
-  [-2.75, upper, -0.65], [-2.75, upper, 0.05], ...ascent.toReversed(),
+  [-1.1, upper, 2.2], [-1.25, upper, turn],
+  [-2.75, upper, turn], ...stairRoute.toReversed(),
   [-2.75, ground, 3.6], [-1.65, ground, 3.6], [-0.9, ground, 2.7],
   [-0.9, ground, 1.6], [-0.15, ground, -0.45], [1.9, ground, -0.6],
   [2.7, ground, -2.45], [1.9, ground, -0.6], [-0.15, ground, -0.45],

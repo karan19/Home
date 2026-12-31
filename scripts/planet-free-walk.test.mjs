@@ -8,6 +8,7 @@ import { streetCrossings, nextStop, spacing, addresses, wrappedX } from '../src/
 import { nearbyLot } from '../src/street/buildingLots.js';
 import { Vector3 } from 'three';
 import { streetVehicles as vehicles } from '../src/street/parkedCars.js';
+import { lantern } from '../src/street/streetFurniture.js';
 
 const near = (a,b,eps=1e-6) => assert.ok(Math.abs(a-b)<eps,`${a} vs ${b}`);
 function hold(run,keys,frames=60) {
@@ -78,11 +79,14 @@ test('repeated crossings stay level and lead into the shops and both boardwalks'
 });
 
 test('parked cars, street lamps and benches block travel without walking in place',()=>{
-  for (const {x,z} of vehicles) {
+  for (const {x,z,model} of vehicles) {
     const run=freeWalk(x+lapLength);
     run.z=14;
     const hit=hold(run,[z>14 ? 'd':'a'],150);
-    near(Math.abs(hit.z-z),1.4,.03);
+    // Both footprints include mirrors, plus 32 cm of body clearance.
+    const halfWidth=model==='carrera'?1.006:1.046;
+    const gap=Math.abs(hit.z-z)-halfWidth;
+    assert.ok(gap>=.32-1e-6 && gap<.32+1.65/60);
     near(hit.speed,0);
     assert.equal(hit.footfall,false);
     assert.ok(hold(run,['w']).distance>hit.distance);
@@ -90,7 +94,7 @@ test('parked cars, street lamps and benches block travel without walking in plac
   const bench=freeWalk(4);
   assert.ok(hold(bench,['a']).z>8.94);
   const lamp=freeWalk(-5);
-  near(hold(lamp,['d']).z,9.55,.03);
+  near(hold(lamp,['d']).z,lantern.rows[0]-lantern.foot-.32,.03);
 });
 
 test('WASD passes every address once per lap and reports the next stop in both directions',()=>{

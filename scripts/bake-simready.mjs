@@ -61,6 +61,18 @@ const props = {
   towel: ['consumable_microfiber_towel_folded_large_a01','Gym',{budget:1250,error:.05,color:256}],
   'towel-stack': ['consumable_microfiber_towel_stack_folded_a01','Gym',{budget:6050,error:.05,color:256}],
   thermos: ['dishware_thermos_a01','Gym',{budget:2300,color:128,maps:128,keep:i=>i!==6}],
+  // The supplier lays the bayonet bulb on its side, with glass toward +X.
+  bulb: ['consumable_lightBulb_p21w_clear_a01','Street, House',{
+    // Keep the two bayonet pins and the fine leads supporting the coil.
+    roll:turn,budget:3550,targets:[2700,850],error:.009,normalWeight:.015,color:128,maps:64,
+    adjust(i,m,pbr) {
+      if (i===1) {
+        m.alphaMode='BLEND';
+        pbr.baseColorFactor=[.84,.94,1,.31];
+        pbr.roughnessFactor=.115;
+      }
+    },
+  }],
 };
 
 mkdirSync(output,{recursive:true});

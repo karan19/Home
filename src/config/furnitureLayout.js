@@ -14,7 +14,7 @@ export const furniture = {
   station:    { floor: 'Ground floor', name: 'Coffee station', base: [.25 * W, -D], x: [-.2, .55], z: [0, .3] },
   sofa:       { floor: 'Ground floor', name: 'Sofa and TV', base: [.55 * W, 0], x: [-.5, .55], z: [-.5, 0] },
   bookshelf:  { floor: 'Ground floor', name: 'Bookshelf', base: [W, -D], x: [-1, 0], z: [0, .35] },
-  desk:       { floor: 'Second floor', name: 'Work desk', base: [-OFFICE_EXTENSION, -.65 * D], x: [-.2, .2], z: [-.1, .55] },
+  desk:       { floor: 'Second floor', name: 'Work desk', base: [-OFFICE_EXTENSION, -.65 * D], x: [-.2, .2], z: [-.1, .25] },
   reading:    { floor: 'Second floor', name: 'Chess and reading chairs', base: [.45 * W, -.25 * D], x: [-.55, .55], z: [-.55, .45] },
   coffee:     { floor: 'Second floor', name: 'Bed and nightstand', base: [W, -D], x: [-.55, .1], z: [0, .6] },
   meditation: { floor: 'Second floor', name: 'Meditation mat', base: [.3 * W, -.65 * D], x: [-.35, .65], z: [-.35, .7] },

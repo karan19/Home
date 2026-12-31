@@ -4,24 +4,27 @@ import * as THREE from 'three';
 
 // A loader scene is an immutable template. The same chairs, plants and lamps
 // turn up in several rooms. Measure each template once in its own space.
-const measurements = new WeakMap();
-function measure(scene) {
-  if (!measurements.has(scene)) {
-    const bounds = new THREE.Box3().setFromObject(scene);
+const measurements = new WeakMap(), preciseMeasurements = new WeakMap();
+function measure(scene,precise) {
+  // Only the two outdoor assemblies need exact contact. Measuring the
+  // transformed vertices keeps tilted child meshes from inflating the box.
+  const cache=precise ? preciseMeasurements : measurements;
+  if (!cache.has(scene)) {
+    const bounds = new THREE.Box3().setFromObject(scene,precise);
     const anchor = bounds.getCenter(new THREE.Vector3());
     anchor.y = bounds.min.y;
-    measurements.set(scene, { anchor, size: bounds.getSize(new THREE.Vector3()) });
+    cache.set(scene, { anchor, size: bounds.getSize(new THREE.Vector3()) });
   }
-  return measurements.get(scene);
+  return cache.get(scene);
 }
 
 // Fit imported furniture to its configured footprint without changing cached assets.
-function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name, tint, thinGlass = false }) {
+function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name, tint, thinGlass = false, precise = false }) {
   const { scene } = useGLTF(modelPath);
   const [width, height, depth] = modelSize ?? [];
 
   const model = useMemo(() => {
-    const { anchor, size } = measure(scene);
+    const { anchor, size } = measure(scene,precise);
     const clone = scene.clone(true);
 
     const fitted = new THREE.Group();
@@ -59,7 +62,7 @@ function FittedModel({ modelPath, modelSize, targetSize, floorOffset = 0, name, 
     });
     fitted.add(clone);
     return fitted;
-  }, [scene, width, height, depth, targetSize, name, tint, thinGlass]);
+  }, [scene, width, height, depth, targetSize, name, tint, thinGlass, precise]);
 
   React.useEffect(() => () => {
     if (tint || thinGlass) model.traverse(object => {

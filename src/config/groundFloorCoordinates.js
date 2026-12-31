@@ -8,6 +8,11 @@
  */
 
 import { WEST } from './footprint.js';
+import { HOUSE_PROPS } from './houseProps.js';
+import { STAIRCASE } from './staircase.js';
+
+const floorY = STAIRCASE.ground;
+const stoolHeight = HOUSE_PROPS.stool.modelSize[1];
 
 export const ENTERTAINMENT = {
   tv: { 
@@ -277,9 +282,9 @@ export const KITCHEN = {
     },
     base: {
       width: 1.5,
-      height: 0.9,
+      height: .90 - floorY,
       depth: 0.8,
-      positionY: 0.45
+      positionY: (.90 + floorY) / 2
     },
     countertop: {
       width: 1.6,
@@ -288,7 +293,7 @@ export const KITCHEN = {
       positionY: 0.925
     },
     barStools: {
-      positions: [[-0.5, 0, 1.05], [0.5, 0, 0.6]]
+      positions: [[-.5, floorY, 1.05], [.5, floorY, 1.05]]
     }
   },
   kitchen: { 
@@ -386,14 +391,14 @@ export const KITCHEN = {
       radius: 0.2,
       height: 0.05,
       segments: 16,
-      positionY: 0.75
+      positionY: stoolHeight - .025
     },
     leg: {
       radiusTop: 0.02,
       radiusBottom: 0.025,
-      height: 0.75,
+      height: stoolHeight - .05,
       segments: 8,
-      positionY: 0.375,
+      positionY: (stoolHeight - .05) / 2,
       radialDistance: 0.15,
       count: 4
     },

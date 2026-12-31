@@ -3,11 +3,15 @@ import { canReboard, nearbyPort, ports, sailTo, interactBoat, takeWheel } from '
 import { breathSeconds, canLeaveBoat, swimFromBoat } from './swimming.js';
 import { nearShuttle } from './shuttleFlight';
 import { entryLabels, nearEntrance } from './entryWalk.js';
+import { enterCar, nearbyCar, requestExit, switchDriverView } from './driving.js';
+import LabPad from './LabPad.jsx';
+import { actionLabels, labInput, labStatus, nearLabAction } from './labWork.js';
 import { leaveSkyView, walkView } from './streetScale.js';
 
 const moves={w:'Forward',a:'Left',s:'Back',d:'Right'};
 function switchView(run) {
   if (!run?.manual || run.boat.aboard) return;
+  if (run.drive) return switchDriverView(run);
   leaveSkyView(run);
   const eye=run.eye || run.pitch<=0 || run.boom<.95;
   if (eye) {
@@ -20,8 +24,16 @@ function switchView(run) {
   run.eye=!eye;
   run.invalidate?.();
 }
+function lights(run) {
+  const d=run.drive;
+  d.lights=!(d.lights??run.night);
+  run.updateHelm?.();
+  run.invalidate?.();
+}
+
 function change(run,key,pressed) {
   if (!run?.manual || run.keys.has(key)===pressed) return;
+  if (pressed && key==='h' && run.drive) run.drive.horn=.15;
   if (pressed) run.keys.add(key);
   else run.keys.delete(key);
   run.showKeys?.(new Set(run.keys));
@@ -47,6 +59,26 @@ export function useWalkKeys(journey, enabled, start, gesture, onShuttle, onVisit
           event.ctrlKey || event.metaKey || event.target.closest?.('input:not([type=range]),textarea,select,[contenteditable]')) return;
       const key=event.key.toLowerCase();
       const runNow=journey.current;
+      if (labInput(runNow,key)) {
+        event.preventDefault();
+        handlers.current.gesture(event);
+        return;
+      }
+      if ((key==='f' || key==='e') && runNow?.manual && (runNow.drive || nearbyCar(runNow))) {
+        event.preventDefault();
+        handlers.current.gesture(event);
+        if(runNow.drive) requestExit(runNow);
+        else enterCar(runNow);
+        return;
+      }
+      if (runNow?.drive && [' ','h','c','l'].includes(key)) {
+        if(key===' ' && event.target.closest?.('button,input')) return;
+        event.preventDefault();
+        handlers.current.gesture(event);
+        if(key==='l') lights(runNow);
+        else change(runNow,key,true);
+        return;
+      }
       if (key==='v' && runNow?.manual) {
         event.preventDefault();
         switchView(runNow);
@@ -95,13 +127,15 @@ export function useWalkKeys(journey, enabled, start, gesture, onShuttle, onVisit
 }
 
 function HoldKey({run,keys,id,label,children}) {
-  return <button aria-label={label} aria-pressed={keys.has(id)}
+  return <button aria-label={label} title={label} aria-pressed={keys.has(id)}
     onPointerDown={e=>{
       if (e.button!==0) return;
+      e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       change(run,id,true);
     }}
     onPointerUp={()=>change(run,id,false)}
+    onPointerCancel={()=>change(run,id,false)}
     onLostPointerCapture={()=>change(run,id,false)}
     onKeyDown={e=>{if (e.key===' ' || e.key==='Enter') change(run,id,true);}}
     onKeyUp={e=>{if (e.key===' ' || e.key==='Enter') change(run,id,false);}}
@@ -110,7 +144,7 @@ function HoldKey({run,keys,id,label,children}) {
 
 export function WalkPad({run,onExit,onShuttle,onVisit}) {
   const [keys,showKeys]=useState(()=>new Set(run.keys));
-  const [{aboard,port,target,shuttle,door,wet,canSwim,boarding,diving,pier,eye},setHelm]=useState({});
+  const [{aboard,port,target,shuttle,door,wet,canSwim,boarding,diving,pier,eye,car,drive,cockpit,lit,labAction},setHelm]=useState({});
   const air=useRef();
   useLayoutEffect(()=>{
     run.showKeys=showKeys;
@@ -124,7 +158,10 @@ export function WalkPad({run,onExit,onShuttle,onVisit}) {
       if (diving && air.current) air.current.value=run.swim.air;
       const pier=!wet && !aboard && !!port;
       const eye=!!run.eye || run.pitch<=0 || run.boom<.95;
-      const next={aboard,port,target,shuttle,door,wet,canSwim,boarding,diving,pier,eye};
+      const car=nearbyCar(run),drive=run.drive;
+      const next={aboard,port,target,shuttle,door,wet,canSwim,boarding,diving,pier,eye,
+        labAction:nearLabAction(run),labStatus:labStatus(run),
+        car,drive,cockpit:drive?.cockpit,lit:drive?.lights??run.night};
       if (Object.keys(next).some(k=>last[k]!==next[k])) {
         last=next;
         setHelm(next);
@@ -133,7 +170,39 @@ export function WalkPad({run,onExit,onShuttle,onVisit}) {
     run.updateHelm();
     return ()=>{delete run.showKeys;delete run.updateHelm;};
   },[run]);
+  if(run.lab?.seat) return <LabPad run={run}/>;
+  if(drive) return <section className="street-playback drive-pad" aria-label="Drive car">
+    <div className="drive-keys">
+      {Object.entries({a:'Left',d:'Right',s:'Brake / reverse',w:'Gas'}).map(([key,label])=>
+        <HoldKey key={key} run={run} keys={keys} id={key} label={label+' ('+key.toUpperCase()+')'}>
+          <kbd>{key.toUpperCase()}</kbd><span>{key==='s'?'Brake / R':label}</span>
+        </HoldKey>)}
+      <HoldKey run={run} keys={keys} id=" " label="Handbrake (Space)"><kbd>Space</kbd><span>Handbrake</span></HoldKey>
+    </div>
+    <div className="drive-tools">
+      <HoldKey run={run} keys={keys} id="c" label="Look back (C)">
+        <svg viewBox="0 0 24 24"><path d="M4 6H20L22 15H2Z M12 6V3 M4 12l5-2 5 2 3-1 4 2"/></svg><kbd>C</kbd>
+      </HoldKey>
+      <HoldKey run={run} keys={keys} id="h" label="Horn (H)">
+        <svg viewBox="0 0 24 24"><path d="M3 10h4l7-5v14l-7-5H3ZM7 14l2 6H6l-2-6M17 9q3 3 0 6M20 6q5 6 0 12"/></svg><kbd>H</kbd>
+      </HoldKey>
+      <button onClick={()=>lights(run)} aria-label="Headlights (L)" title="Headlights (L)" aria-pressed={!!lit}>
+        <svg viewBox="0 0 24 24"><path d="M12 5C25 5 25 19 12 19Q8 12 12 5ZM2 9l5-2M2 13l5-2M2 17l5-2"/></svg><kbd>L</kbd>
+      </button>
+      <button onClick={()=>switchDriverView(run)} aria-label={cockpit?'Chase camera (V)':'Driver view (V)'} title="Switch camera (V)">
+        <svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.6"/></svg><kbd>V</kbd>
+      </button>
+      <button className="walk-primary" onClick={()=>requestExit(run)}><kbd>F</kbd>Get out</button>
+    </div>
+  </section>;
   return <>
+    {labAction && <section className="street-playback helm" aria-label="AI lab">
+      {labAction==='flying' || labAction==='pick' ? <span>{actionLabels[labAction]}</span> :
+        <button className="walk-primary" onClick={()=>labInput(run,'e')}><kbd>E</kbd>{actionLabels[labAction]}</button>}
+    </section>}
+    {car && <section className="street-playback helm" aria-label="Nearby car">
+      <button className="walk-primary" onClick={()=>enterCar(run,car)}><kbd>F</kbd>Drive {car.spec.name}</button>
+    </section>}
     {door && <section className="street-playback helm" aria-label="At the entrance">
       <button className="walk-primary" onClick={()=>onVisit(door)}><kbd>E</kbd>{entryLabels[door]}</button>
     </section>}

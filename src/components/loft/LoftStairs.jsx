@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { BACK } from '../../config/footprint';
+import { BACK, stairwell } from '../../config/footprint';
 import { LOFT } from '../../config/loft';
 import { STAIR_RAIL } from '../../config/stairRailing';
 import StairFlight from '../StairFlight';
@@ -20,7 +20,8 @@ function Beam({ a, b, radius = .025, color = '#444a42' }) {
 function LoftGuard() {
   // Follow the outer ledge from the rear pier, then turn around the stairwell.
   const west = LOFT.west + .1;
-  const corners = [[west, BACK + .3], [west, -.05], [-3.96, -.05], [-3.96, 3]];
+  const {rear,front,divider}=stairwell;
+  const corners = [[west, BACK + .3], [west,rear-.05], [divider+.04,rear-.05], [divider+.04,front]];
   const height = LOFT.floor + .9;
   return <group name="Loft_Landing_Railing">
     {corners.slice(1).map(([x, z], i) => {
@@ -58,7 +59,7 @@ export default function LoftStairs({ dayMode }) {
     <RepeatedMesh name="Stair_Railing_Posts" shape="cylinder" args={[.018, .018, STAIR_RAIL.height, 10]}
       positions={STAIR_RAIL.posts.map(([x, y, z]) => [x, y + STAIR_RAIL.height / 2, z])}
       material={{ color: '#444a42', roughness: .6 }} castShadow />
-    {[-5.25,-4.15].map(x=><Beam key={x} a={[x,3,.0]} b={[x,5.8,2.9]} radius={.065} color={palette.stairs}/>)}
+    {[-5.25,-4.15].map(x=><Beam key={x} a={[x,3,stairwell.rear]} b={[x,LOFT.floor-.19,stairwell.front]} radius={.065} color={palette.stairs}/>)}
     <LoftGuard />
   </group>;
 }

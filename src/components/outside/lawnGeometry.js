@@ -1,14 +1,14 @@
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, PlaneGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, MathUtils, PlaneGeometry } from 'three';
 import { FRONT } from '../../config/footprint.js';
 import { OUTSIDE } from '../../config/outsideCoordinates.js';
 
-export const steppingStones = [4.45,5.15,5.85,6.55,7.25].map((z,i)=>[i%2 ? .025 : -.025,z]);
+export const steppingStones = [4.96,5.55,6.14,6.73,7.32].map((z,i)=>[i%2 ? .025 : -.025,z]);
 const gardenEnd = OUTSIDE.yard.position[2]+OUTSIDE.yard.size[2]/2;
 
 // World-space UVs keep the area outside the house and the shorter garden lawn
 // in register. The blade texture supplies fine detail, the vertex colours carry
 // the softer mowing passes and changes of grass colour over several metres.
-export function lawnGeometry(x,z,width,depth,thickness=0) {
+export function lawnGeometry(x,z,width,depth,thickness=0,night=false) {
   const spacing = thickness ? .26 : 1;
   const cols = Math.ceil(width/spacing), rows = Math.ceil(depth/spacing);
   const lawn = thickness ? new BoxGeometry(width,thickness,depth,cols,1,rows)
@@ -31,7 +31,20 @@ export function lawnGeometry(x,z,width,depth,thickness=0) {
       }
       light *= 1-.28*Math.exp(-Math.abs(pz-FRONT)*3);
     }
-    colors.push((.31+.31*dry)*light,(.74+.085*dry)*light,(.34+.075*dry)*light);
+    // Bake the four short lanterns into the garden's mowing grid. Keep
+    // the path bollards independent and leave the outer terrain alone.
+    let warm=0;
+    if (night && thickness && normal.getY(i)>.5) {
+      for (const [lx,lz] of OUTSIDE.yard.lamps) {
+        const d2=(lx-px)**2+(lz-pz)**2;
+        warm+=Math.max(0,1-d2/12)**3;
+      }
+      // Blend back into the shared meadow before the lawn mesh ends.
+      const edge=Math.min(width/2-Math.abs(px-x),depth/2-Math.abs(pz-z));
+      warm*=MathUtils.smoothstep(edge,0,1);
+    }
+    colors.push((.31+.31*dry)*light*(1+4.4*warm),(.74+.085*dry)*light*(1+1.48*warm),
+      (.34+.075*dry)*light*(1+.21*warm));
   }
   lawn.setAttribute('color',new Float32BufferAttribute(colors,3));
   return lawn;

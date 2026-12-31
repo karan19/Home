@@ -1,9 +1,11 @@
-import React, { memo } from 'react';
-import { Parts, Pool, Sign } from './Parts';
+import React, { memo, useEffect, useMemo } from 'react';
+import { useBuildingLights } from './useBuildingLights';
+import { Parts, Pool, Sign, Glazing } from './Parts';
+import { Letters } from './ShopCraft.jsx';
+import { center, back, front, ridge, harborGlass, harborJoinery, dockHardware } from './boathouse.js';
 
-const trim='#f4e9d0', iron='#253937', teak='#855133', green='#19504b', brass='#c9a264';
-const boards=['#bc895b','#c59569','#c29568','#b78255','#c08f61','#ce9d70','#b98b63'];
-const center=-5.55, back=-.9, front=6.7, ridge=(back+front)/2;
+const trim='#f4e9d0', iron='#253937', teak='#775138', green='#315952', brass='#c9a264';
+const boards=['#ad825f','#b9926f','#b78e69','#ae805d','#ac8562','#bc9773','#aa8261'];
 
 // The walking surface is .38 above the water. The recessed stringers
 // continue over the gaps between individual planks.
@@ -70,12 +72,16 @@ function roof({box,tube}) {
   const pitch=Math.atan(.52), span=3.75/Math.cos(pitch);
   for (const side of [-1,1]) {
     const x=center+side*1.875, tilt=-side*pitch;
-    box(x,4.31,ridge,span,.14,8.54,green,0,0,tilt);
+    box(x,4.31,ridge,span,.14,8.54,'#55766c',0,0,tilt);
     for (let i=0;i<=19;i++) {
-      box(x,4.39,ridge-4.18+i*.44,span,.064,.036,'#28655c',0,0,tilt);
+      box(x,4.39,ridge-4.18+i*.44,span,.046,.025,'#728f85',0,0,tilt);
     }
     box(center+side*3.73,3.266,ridge,.13,.21,8.54,trim);
-    for (const z of [back-.47,front+.47]) box(x,4.266,z,span+.06,.245,.13,trim,0,0,tilt);
+    for (const z of [back-.47,front+.47]) {
+      box(x,4.266,z,span+.06,.245,.13,trim,0,0,tilt);
+      box(x,4.413,z,span+.098,.044,.17,'#41665d',0,0,tilt);
+      box(x,4.143,z,span+.039,.044,.094,'#988160',0,0,tilt);
+    }
   }
   tube(center,5.296,ridge,.093,8.72,green,0,Math.PI/2);
   // Louvered lantern over the ridge, with a small brass finial.
@@ -87,15 +93,14 @@ function roof({box,tube}) {
     }
   }
   box(center,6,ridge,1.31,.102,1.31,trim);
-  for (let i=0;i<9;i++) box(center,6.07+i*.047,ridge,1.47-i*.16,.054,1.47-i*.16,green);
+  box(center,6.066,ridge,1.512,.043,1.512,green);
   tube(center,6.62,ridge,.034,.51,brass);
-  tube(center,6.88,ridge,.07,.1,brass);
 }
 
-function walls({box,glow,night}) {
+function walls({box,glow}) {
   for (const z of [back,front]) {
     for (let i=0;i<13;i++) {
-      box(center,3.467+i*.133,z,6.57-i*.51,.134,.13,i%2 ? '#b67442' : '#b16e3d');
+      box(center,3.467+i*.133,z,6.57-i*.51,.134,.13,i%2 ? '#9f6a4c' : '#9b6443');
     }
     box(center,3.34,z,6.86,.24,.24,trim);
     box(center,4.23,z,.16,1.7,.22,trim);
@@ -103,33 +108,20 @@ function walls({box,glow,night}) {
     box(center,3.856,z,3.35,.695,.25,trim);
     box(center,3.856,z,3.27,.615,.275,green);
   }
-  box(center,1.82,back,6.6,2.88,.12,teak);
   // The pier elevation is a single open span with knee braces at its ends.
-  const open=center+3.3, closed=center-3.3;
+  const open=center+3.3;
   box(open,3.318,ridge,.22,.31,7.64,trim);
   box(open+.43,2.93,ridge,.09,.56,3.09,trim);
   box(open+.48,2.93,ridge,.04,.488,3.01,green);
-  for (let i=0;i<16;i++) box(closed,.49+i*.181,ridge,.131,.187,7.5,'#ad6b3c',0,0,-.11);
-  for (const y of [.55,3.25]) box(closed,y,ridge,.224,.18,7.64,trim);
-  for (const z of [ridge-2.52,ridge,ridge+2.52]) {
-    box(closed,2.024,z,.188,1.432,1.71,trim);
-    glow(closed,2.024,z,.205,1.26,1.55,night ? '#ffd79a' : '#6a94a0');
-    box(closed,2.024,z,.226,.048,1.55,trim);
-    for (const dz of [-.255,.255]) box(closed,2.024,z+dz,.226,1.26,.044,trim);
-    box(closed,1.296,z,.314,.081,1.82,trim);
-  }
   for(const side of [-1,1]) {
     box(open,2.855,ridge+side*3.41,.156,1.025,.143,trim,0,-side*Math.PI/4);
     // Cross-braced sliding doors on the landward elevation.
     const door=center+side*.93;
-    box(door,1.74,back-.09,1.84,2.72,.124,green);
     for(const dx of [-.86,.86]) box(door+dx,1.74,back-.17,.11,2.72,.074,trim);
     for(const y of [.473,1.98,3.03]) box(door,y,back-.17,1.82,.104,.074,trim);
     box(door,1.224,back-.17,2.14,.105,.066,trim,0,0,side*.71);
-    glow(door,2.51,back-.16,1.55,.81,.045,night ? '#ffd9a0' : '#4b6a73');
-    box(door,2.51,back-.2,.064,.85,.05,trim);
     const jamb=center+side*2.63;
-    box(jamb,1.85,front,1.19,2.9,.135,'#b77443');
+    box(jamb,1.85,front,1.19,2.9,.135,'#996643');
     for (let i=0;i<5;i++) box(jamb-.42+i*.21,1.85,front+.082,.042,2.89,.05,teak);
     box(jamb,2.56,front+.165,.22,.48,.12,iron);
     glow(jamb,2.53,front+.264,.174,.318,.134,'#ffdd96');
@@ -179,9 +171,9 @@ function marina(parts) {
       for (const z of [-1.1,1.63,4.34,7.05]) tube(center+side*dx,-3.925,z,.137,8.15,teak);
     }
     box(x,.19,3.87,.08,.24,6.8,iron);
-    for (const z of [1.42,3.6,5.8]) tube(x-side*.06,.388,z,.128,.6,'#f5e7cf');
   }
   walls(parts);
+  harborJoinery(parts);
   roof(parts);
   fittings(parts);
 }
@@ -191,14 +183,25 @@ function cafe(parts) {
   lifeRing(parts,-1.41,1.03,4.27);
 }
 
+function MarineHardware() {
+  const shape=useMemo(dockHardware,[]);
+  useEffect(()=>()=>shape.dispose(),[shape]);
+  return <mesh name="Mooring lines, fenders, cleats and cupola" geometry={shape} castShadow receiveShadow>
+    <meshStandardMaterial vertexColors roughness={.47} metalness={.132}/>
+  </mesh>;
+}
+
 export default memo(function Harbor({night,small=false}) {
-  return <group name={small ? 'Café pier' : 'Marina and boathouse'}>
-    <Parts build={small ? cafe : marina} night={night}/>
+  const [ref,rig]=useBuildingLights(small?null:'marina',night);
+  return <group ref={ref} userData={rig} name={small ? 'Café pier' : 'Marina and boathouse'}>
+    <Parts build={small ? cafe : marina} night={night} architecture/>
     {small ? <Sign text="Café Pier" position={[-1.433,1.89,4.27]} yaw={Math.PI/2} width={1.86} height={.44}/> : <>
-      <Sign text="M A R I N A" position={[center,3.856,front+.146]} width={2.99} height={.525}/>
-      <Sign text="M A R I N A" position={[center+3.81,2.93,ridge]} yaw={Math.PI/2} width={2.65} height={.425}/>
+      <MarineHardware/>
+      <Glazing items={harborGlass} opacity={.206} coastal/>
+      <Letters text="MARINA" position={[center,3.856,front+.14]} width={2.41} height={.34} spacing={.36} night={night}/>
+      <Letters text="MARINA" position={[center+3.805,2.93,ridge]} yaw={Math.PI/2} width={2.06} height={.268} spacing={.36} night={night}/>
       <Sign text="S T R E E T   1 9" position={[center,3.856,front-.146]} yaw={Math.PI} width={2.95} height={.47}/>
-      <Sign text="BOATHOUSE" position={[center,3.856,back-.146]} width={2.99} height={.525} yaw={Math.PI}/>
+      <Letters text="BOATHOUSE" position={[center,3.856,back-.14]} width={2.88} height={.318} spacing={.11} night={night} yaw={Math.PI}/>
       <pointLight position={[center,3.4,3.6]} color="#ffe1b5" intensity={night ? 13 : 8} distance={6.3}/>
     </>}
     {night && <>

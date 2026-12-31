@@ -4,49 +4,47 @@ import { longitude, midX, midZ } from './planet.js';
 import { pavementY, road } from './plan.js';
 import { crossingHeight } from './roadGeometry.js';
 import { streetCrossings } from './addresses.js';
-import { streetVehicles as vehicles } from './parkedCars.js';
-import { benches, lamps } from './streetFurniture.js';
+import { advanceDrive, clearOnFoot, createCars, doorSpace, enterCar } from './driving.js';
+import { drivingMotion } from './vehicleMotion.js';
 import { stepAt } from './walker.js';
 import { advanceBoat, createBoat, deckHeight, walkingHeight, pathStart } from './waterfront.js';
 import { advanceSwim, bayStep, swimVector } from './swimming.js';
 import { lotFrame } from './coastalWalk.js';
 import { stairContact, walkPace } from './walkStairs.js';
+import { advanceLab, labBusy } from './labWork.js';
+import { labFrame } from './labPlan.js';
 
 const {clamp, smoothstep} = MathUtils;
-const clearance = .32;
 const offset=new Vector3(), rotation=new Euler();
-const obstacles = [
-  ...vehicles.map(({x,z})=>[x,z,2.3,1.08]),
-  ...benches.map(([x,z])=>[x,z,.97,.29]),
-  ...lamps.map(([x,z])=>[x,z,.13,.13]),
-];
 
-export function freeWalk(distance=0, direction=1, returnTo='planet') {
+export function freeWalk(distance=0, direction=1, returnTo='planet', cars=createCars()) {
   return {
-    manual:true, distance, z:9.18, follow:true, keys:new Set(), returnTo, boat:createBoat(),
+    manual:true, distance, z:9.18, follow:true, keys:new Set(), returnTo, boat:createBoat(), cars,
     ...walkView, yaw:direction===1 ? 0 : Math.PI,
   };
 }
 
-// Test a circular footprint in unrolled street coordinates. The same
-// five cars and the same furniture must block the resident on every lap.
-function canStand(distance,z) {
-  for (const [x,at,w,d] of obstacles) {
-    const dz=Math.abs(z-at)-d;
-    if (dz>=clearance) continue;
-    const dx=Math.abs(longitude(distance-x+midX))-w;
-    if (Math.max(dx,0)**2+Math.max(dz,0)**2 < clearance**2) return false;
-  }
-  return true;
+export function startDrive(cars,car=cars[0],returnTo='planet',outside=false) {
+  const run=freeWalk(car.x,1,returnTo,cars);
+  const door=doorSpace(run,car);
+  if(door) Object.assign(run,{distance:door.x,z:door.z,elevation:door.elevation,yaw:car.yaw+door.side*1.12,pitch:.33});
+  if (!outside) enterCar(run,car,true);
+  return run;
 }
 
 export function advanceFreeWalk(run, delta) {
   if (run.beforeSky && run.keys.size) leaveSkyView(run);
   // A demand-rendered frame can be seconds old. A tap after a pause
   // should take the same small step as a tap while already moving.
-  const dt=delta>.13 && !run.motion?.speed && !run.swim && !run.boat.aboard ? 1/60 : Math.min(delta,.08);
+  const dt=delta>.13 && !run.motion?.speed && !run.swim && !run.boat.aboard && !labBusy(run) ? 1/60 : Math.min(delta,.08);
   const {boat}=run;
   const t=(run.motion?.t ?? 0)+dt;
+  const work=advanceLab(run,dt,t);
+  if(work) return run.motion=work;
+  if(run.drive) {
+    const d=advanceDrive(run,dt);
+    if(d) return run.motion=drivingMotion(d,t,run.motion?.gait ?? 0);
+  }
   boat.swell=.021*Math.sin(2.45*t)+.009*Math.sin(3.91*t);
   boat.trim=.007*Math.sin(2.45*t+.4)-Math.max(0,boat.speed)*.003;
   const steer=Number(run.keys.has('a'))-Number(run.keys.has('d'));
@@ -80,7 +78,7 @@ export function advanceFreeWalk(run, delta) {
   const x0=run.distance, z0=run.z;
   // Separate axes let the resident slide along a car or a sidewalk edge.
   function tryStep(x,z) {
-    if (Math.abs(z-midZ)<7 && !canStand(x,z)) return false;
+    if (!clearOnFoot(run.cars,x,z)) return false;
     const height=walkingHeight(x,z,run.swim ? .38 : run.elevation,run.layout);
     if (run.swim || height==null && Math.abs(z-midZ)>28) return bayStep(run,x,z,height);
     if (height==null) return false;
@@ -105,7 +103,8 @@ export function advanceFreeWalk(run, delta) {
   const drop=water ? water.drop : run.z>pathStart ? deckHeight(run.distance,run.z,run.elevation ?? .38) :
     curb>0 ? crossingHeight(midX+longitude(run.distance),streetCrossings)*smoothstep(curb,0,.17) : run.elevation ?? 0;
   const support=drop+(stairs?.lift ?? 0);
-  const frame=lotFrame(run.distance,run.z,support) ?? walkFrame(run.distance,run.z,support);
+  const frame=(!water && labFrame(run.distance,run.z,(run.elevation??.38)+(stairs?.lift??0))) ||
+    lotFrame(run.distance,run.z,support) || walkFrame(run.distance,run.z,support);
   run.motion={
     ...frame, manual:true, distance:run.distance, y:pavementY+frame.y,
     heading:heading+clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-dt*14,dt*14),

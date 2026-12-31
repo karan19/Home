@@ -5,7 +5,7 @@ import { lawnGeometry, pathGrass } from './lawnGeometry';
 
 const paths = ['/woodland/grass.jpg','/woodland/dirt_normal.jpg'];
 
-export default memo(function Lawn({ position, size }) {
+export default memo(function Lawn({ position, size, night=false }) {
   const [x,,z] = position, [width,height,depth] = size;
   const [grass,soil] = useLoader(TextureLoader,paths);
   // Use the grass as linear intensity under the lawn colours. This pair is
@@ -14,7 +14,7 @@ export default memo(function Lawn({ position, size }) {
     map.wrapS = map.wrapT = RepeatWrapping;
     map.anisotropy = 4;
   }
-  const ground = useMemo(()=>lawnGeometry(x,z,width,depth,height),[x,z,width,depth,height]);
+  const ground = useMemo(()=>lawnGeometry(x,z,width,depth,height,night),[x,z,width,depth,height,night]);
   useEffect(()=>()=>ground.dispose(),[ground]);
   return <mesh name="Lawn" geometry={ground} position={position} receiveShadow>
     <meshStandardMaterial map={grass} map-colorSpace={LinearSRGBColorSpace} map-needsUpdate

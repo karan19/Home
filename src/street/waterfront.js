@@ -1,7 +1,8 @@
 import { MathUtils } from 'three';
 import { road } from './plan.js';
 import { coastalFloor } from './coastalWalk.js';
-import { pathStart, pathHeight, mainland, marina, nearestX, shore, ports } from './piers.js';
+import { pathStart, pathHeight, mainland, marina, nearestX, shore, ports, labPier, labSite } from './piers.js';
+import { labFloor, labLabel } from './labPlan.js';
 import { leaveSkyView, walkingRadius, walkView } from './streetScale.js';
 import { beachFloor, islandFloors } from './beachPlan.js';
 import { island, islandRadius, launchIsland, launchRadius, onLaunchLand, stretch } from './islandLayout.js';
@@ -56,13 +57,22 @@ function waterfrontFloor(x,z,previous) {
 
 // A path is only one kind of walkable surface. Include the terrain,
 // garden, buildings and actual room heights in the movement query.
-export const onFootpath=(x,z)=>waterfrontFloor(x,z)!=null;
+export const onFootpath=(x,z)=>{
+  const y=labFloor(x,z);
+  return y===undefined ? waterfrontFloor(x,z)!=null : y!=null;
+};
 export function walkingHeight(x,z,previous,layout) {
+  if (z>=pathStart && Math.abs(x-nearestX(labSite.x,x))<=labSite.halfWidth) {
+    const y=labFloor(x,z,previous);
+    if(y!==undefined) return y;
+  }
   return (z>pathStart ? waterfrontFloor(x,z,previous) : null) ?? coastalFloor(x,z,previous,layout);
 }
 
 export function deckHeight(x,z,elevation) {
   // Each pier and its island lie on their own rigid tangent plane.
+  if(z>=labPier.z && Math.abs(x-nearestX(labPier.x,x))<=1.4)
+    return elevation+((z-labSite.z)**2+(x-nearestX(labSite.x,x))**2)/(2*walkingRadius);
   const port=ports.find(p=>onPort(p,x,z));
   if (!port) return elevation ?? pathHeight(z);
   return elevation+((z-port.z)**2+(x-nearestX(port.x,x))**2)/(2*walkingRadius);
@@ -136,6 +146,8 @@ export function waterLabel(run) {
     return port.name+(d>1 ? ' · '+d+' m' : '');
   }
   if (nearShuttle(run)) return 'Kestrel 19 · Launch pad';
+  const lab=labLabel(run);
+  if(lab) return lab;
   if (onPort(launchIsland,run.distance,run.z)) return launchIsland.name;
   if (onPort(island,run.distance,run.z)) {
     if (run.elevation>=islandFloors[1]) return 'Beach house · Upstairs';
@@ -161,6 +173,9 @@ const reefs=[
 ];
 const structures=[
   [marina,-12.35,0,-4,10.15],
+  [labSite,-labSite.halfWidth-3.35,labSite.halfWidth+3.35,-labSite.halfDepth-3.35,labSite.halfDepth+3.35],
+  [labSite,-5.1,5.1,-18,-labSite.halfDepth],
+  [labPier,-4.45,4.45,0,10.85],
   ...mainland.map(p=>[p,-4.45,4.45,-4,10.85]),
   ...reefs.map(({port})=>[port,-4.45,4.45,-20.85,0]),
 ];
@@ -217,6 +232,12 @@ function course(start,end) {
   }
   waypoint(start.x,64);
   waypoint(end.x,64);
+  // Put a tangent point off each seaward corner of the lab and its pier.
+  const lab=nearestX(labSite.x,(start.x+end.x)/2);
+  for(const side of [-1,1]) {
+    waypoint(lab+side*(labSite.halfWidth+3.85),labPier.z+3.85);
+    waypoint(lab+side*4.95,labPier.z+11.35);
+  }
   for (const {port,rx,rz} of reefs) {
     const cx=nearestX(port.x,(start.x+end.x)/2);
     for (let i=0;i<16;i++) {

@@ -1,9 +1,17 @@
-import { STAIRCASE, STAIR_TREADS } from './staircase';
+import { STAIRCASE, STAIR_TREADS } from './staircase.js';
+
+const seatTread=4, footTread=2;
+const seat=STAIR_TREADS[seatTread], foot=STAIR_TREADS[footTread];
+const seatHeight=.50, cushionHeight=seatHeight-(seat.y-foot.y);
+const z=seat.z+STAIRCASE.depth;
 
 export const STAIR_READER = {
   model: '/models/stair-reader/reader.glb?shirt=clean-2',
-  // Seat on tread 4; soles on tread 2. GLB contact points are calibrated to these surfaces.
-  position: [STAIRCASE.x, STAIR_TREADS[2].y, STAIR_TREADS[4].z + .28],
-  seatTread: 4,
-  footTread: 2,
+  // Keep the authored 50 cm hip-to-sole distance on the shallower stairs.
+  position: [STAIRCASE.x, foot.y, z],
+  seatTread, footTread,
+  cushion: {
+    position: [0,seatHeight-cushionHeight/2,seat.z-z],
+    size: [.60,cushionHeight,STAIRCASE.depth-.014],
+  },
 };

@@ -1,6 +1,9 @@
 import React, { memo, useEffect, useMemo } from 'react';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from 'three';
-import { Parts, Pool, Sign } from './Parts';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Instances, Parts, Pool, Sign } from './Parts';
+import { beachUV, gatheredLinen, sandContacts, thatch } from './islandFinishes.js';
+import { pillowGeometry, shadeGeometry } from './textiles.js';
 import { cabana, forkZ, loungers, palms, pathLights, signpost } from './islandGarden.js';
 import { beachRim, beachSlope, houseSite, islandRadius, sandRadius, stretch } from './islandLayout.js';
 import { drawPalms } from './islandFoliage.js';
@@ -9,8 +12,8 @@ import { radius } from './planet.js';
 const tau=2*Math.PI;
 const [cx,cz,cw,cd]=cabana, [lx,lz]=loungers;
 const [sx,sz]=signpost;
-const teak=['#b88152','#c28e60','#c4915e','#b97c4a','#c99a6a'];
-const linen='#fff1d6', cedar='#7b482d', iron='#263d3c', jade='#187d79';
+const teak=['#a37653','#ac8059','#b1875f','#ad7851','#ba9066'];
+const linen='#f2e6ce', cedar='#744d35', iron='#283c3b', jade='#24716a';
 
 // The beach, palms and fabric canopies share one static vertex-coloured mesh.
 function shoreDrop(x,z,progress) {
@@ -54,21 +57,9 @@ function islandGeometry(street) {
     }
   }
 
+  const terrainCount=positions.length/3;
   drawPalms(vertex,quad);
-  // Hipped roof of overlapping reed panels, with uneven ends at the eaves.
-  for(let side=0;side<4;side++) {
-    const a=side*Math.PI/2, c=Math.cos(a), s=Math.sin(a);
-    for(let i=0;i<65;i++) {
-      const color=['#b38249','#c89553','#bb8d57','#ab7841'][i%4];
-      function reed(j,t,drop=0) {
-        const across=(2*j/65-1)*2.38*t;
-        return vertex(cx+c*across+s*2.38*t,4.74-1.48*t-drop,cz-s*across+c*2.38*t,color);
-      }
-      const length=1+.024*Math.sin(31*i+side);
-      quad(reed(i,.01),reed(i,length),reed(i+1,.01),reed(i+1,length));
-      quad(reed(i,length),reed(i,length+.01,.15),reed(i+1,length),reed(i+1,length+.01,.15));
-    }
-  }
+  thatch(vertex,quad);
   // Sewn parasol panels and a scalloped contrasting valance.
   for(let i=0;i<12;i++) {
     const color=i%2 ? '#bf6041' : linen;
@@ -83,6 +74,9 @@ function islandGeometry(street) {
   const geometry=new BufferGeometry();
   geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  const uv=new Float32Array(2*positions.length/3);
+  for(let i=0;i<terrainCount;i++) uv.set(beachUV(positions[3*i],positions[3*i+2]),i*2);
+  geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -134,11 +128,35 @@ function furnishings({ box,tube,leaf,glow },street) {
   }
   paths({box,glow});
   for(const [x,z] of pathLights) {
-    box(x,.52,z,.135,.29,.135,iron);
-    glow(x,.725,z,.135,.12,.135,'#ffe2ab');
-    box(x,.804,z,.17,.04,.17,iron);
+    tube(x,.417,z,.129,.077,'#575049');
+    tube(x,.551,z,.08,.239,iron);
+    tube(x,.676,z,.084,.027,'#bc945c');
+    glow(x,.737,z,.109,.103,.109,'#ffe2ab');
+    for(const s of [-1,1]) box(x+s*.063,.736,z,.018,.136,.076,iron);
+    tube(x,.804,z,.099,.039,iron);
   }
 
+  // Loungers on the sand share their cushions with the pavilion.
+  tube(lx,1.72,lz+.58,.042,2.75,cedar);
+  tube(lx,.64,lz+.04,.058,.52,cedar);
+  tube(lx,.91,lz+.04,.36,.058,teak[0]);
+  for(const x of [lx-1.02,lx+1.02]) {
+    for(const dx of [-.36,.36]) for(const z of [lz-.78,lz+.56]) box(x+dx,.53,z,.07,.3,.07,cedar);
+    box(x,.69,lz-.32,.93,.08,1.49,teak[0]);
+    box(x,1.04,lz+.73,.93,.08,.92,teak[0],0,-.78);
+  }
+  for(const [x,z,h,dx,dz] of palms) {
+    for(let i=0;i<5;i++) leaf(x+dx+.17*Math.sin(i*2.4),h-.15,z+dz+.17*Math.cos(i*2.4),.11,.135,.11,'#736028');
+
+  }
+  for(const a of [.23,.37,.46,1.9,2.05,2.98,3.13,3.21,4.12,5.78]) {
+    const r=islandRadius-1, x=r*stretch*Math.cos(a), z=r*Math.sin(a);
+    const y=street ? .25 : .25-shoreDrop(x,z,.5);
+    leaf(x,y,z,.57,.38+.19*Math.sin(13*a),.68,'#9b927e',a,.28,a);
+  }
+}
+
+function pavilion({box,tube,rod}) {
   // An open cedar pavilion, with slatted privacy screens and a daybed.
   box(cx,.46,cz,2*cw,.18,2*cd,cedar);
   for(let i=0;i<20;i++) box(cx-cw+.1+i*.2,.57,cz,.193,.05,2*cd,teak[i%5]);
@@ -155,48 +173,91 @@ function furnishings({ box,tube,leaf,glow },street) {
     box(cx-1.83,1.04+i*.115,cz+.56,.06,.072,2.3,teak[i%5]);
   }
   box(cx,.8,cz+.53,3.05,.38,1.82,cedar);
-  box(cx,1.1,cz+.53,3.07,.24,1.83,linen);
-  for(const x of [cx-.72,cx+.72]) box(x,1.47,cz+1.17,1.37,.59,.26,linen,0,-.22);
-  for(const x of [cx-1.07,cx+1.07]) box(x,1.42,cz+.84,.55,.47,.24,jade,.1,-.28,.12);
-  box(cx,1.235,cz-.01,3.09,.035,.59,jade);
-  tube(cx,4.75,cz,.079,.19,cedar);
-  tube(cx,3.48,cz-.78,.018,1.68,iron);
-  glow(cx,2.64,cz-.78,.35,.38,.35,'#ffcf82');
-  for(let i=0;i<12;i++) tube(cx+.25*Math.cos(tau*i/12),2.64,cz-.78+.25*Math.sin(tau*i/12),.014,.45,cedar);
-  for(const y of [2.41,2.87]) tube(cx,y,cz-.78,.27,.035,cedar);
+  const brass='#b69764';
+  for(const s of [-1,1]) {
+    const x=cx+s*1.82;
+    for(const z of [cz-1.72,cz+1.72]) {
+      box(x,.602,z,.245,.038,.245,iron);
+      for(const y of [.726,.864,3.009,3.106])
+        rod(x,y,z-.109,.017,.02,brass,0,Math.PI/2);
+      box(x,3.065,z,.202,.187,.201,iron);
+      box(x-s*.216,2.947,z,.108,.635,.113,teak[0],0,0,s*Math.PI/4);
+      box(x,2.947,z+Math.sign(cz-z)*.207,.107,.635,.117,teak[0],0,Math.sign(cz-z)*Math.PI/4);
+    }
+    // Tiebacks on the two seaward posts.
+    tube(cx+s*1.598,1.703,cz-1.557,.091,.094,brass);
+    rod(cx+s*1.598,1.668,cz-1.635,.01,.275,'#a38046');
+    rod(cx+s*1.598,1.528,cz-1.635,.024,.083,brass);
+    // Cushion platform has a fine vented reveal and a brass foot rail.
+    box(cx+s*1.523,.81,cz+.53,.043,.109,1.863,iron);
+  }
+  for(let k=0;k<23;k++) box(cx-1.423+k*.1293,.792,cz-.406,.102,.284,.06,teak[k%5]);
+  box(cx,.936,cz-.436,3.087,.028,.019,brass);
+  for(const y of [.984,2.997]) box(cx,y,cz+1.708,3.575,.052,.086,cedar);
+  for(let j=0;j<4;j++) {
+    const yaw=j*Math.PI*.5;
+    for(const t of [-.81,0,.81]) {
+      const start=Math.abs(t)+.048,end=2.277,mid=(start+end)/2;
+      const pitch=Math.atan2(1.48,2.38);
+      box(cx+Math.cos(yaw)*t+Math.sin(yaw)*mid,4.629-mid*Math.tan(pitch),
+        cz+Math.cos(yaw)*mid-Math.sin(yaw)*t,.079,.097,(end-start)/Math.cos(pitch),teak[j],yaw,pitch);
+    }
+    box(cx+1.136*Math.sign(Math.sin(yaw+.785)),3.911,cz+1.136*Math.sign(Math.cos(yaw+.785)),
+      .099,.119,3.528,cedar,yaw+Math.PI*.25,Math.atan2(1.48,2.38*Math.SQRT2));
+  }
+  rod(cx,4.743,cz,.081,.197,brass);
+  tube(cx,3.48,cz-.78,.012,1.68,iron);
+  for(const y of [2.417,2.865]) rod(cx,y,cz-.78,y<2.5?.276:.216,.02,brass);
+}
+const cushions=[
+  [cx,1.101,cz+.53,3.066,.251,1.847,linen],
+  [cx,1.24,cz-.005,3.062,.029,.557,jade],
+  ...[-1,1].flatMap(s=>[
+    [lx+s*1.02,.79,lz-.32,.862,.144,1.47,linen],
+    [lx+s*1.02,1.11,lz+.66,.862,.144,.91,linen,0,-.78],
+    [lx+s*1.02,.87,lz-.63,.848,.028,.34,jade],
+  ]),
+];
+const pillows=[-1,1].flatMap(s=>[
+  [cx+s*.739,1.494,cz+1.17,1.504,.65,.352,linen,.021*s,.227,.016*s],
+  [cx+s*1.052,1.451,cz+.858,.607,.51,.279,jade,-.198*s,.286,-.126*s],
+  [lx+s*1.02,1.279,lz+.697,.589,.256,.192,jade,0,.79],
+]);
 
-  tube(lx,1.72,lz+.58,.042,2.75,cedar);
-  tube(lx,.64,lz+.04,.058,.52,cedar);
-  tube(lx,.91,lz+.04,.36,.058,teak[0]);
-  for(const x of [lx-1.02,lx+1.02]) {
-    for(const dx of [-.36,.36]) for(const z of [lz-.78,lz+.56]) box(x+dx,.53,z,.07,.3,.07,cedar);
-    box(x,.69,lz-.32,.93,.08,1.49,teak[0]);
-    box(x,.79,lz-.32,.86,.14,1.47,linen);
-    box(x,1.04,lz+.73,.93,.08,.92,teak[0],0,-.78);
-    box(x,1.11,lz+.66,.86,.14,.91,linen,0,-.78);
-    box(x,1.28,lz+.68,.6,.13,.24,jade,0,-.78);
-    box(x,.872,lz-.63,.89,.026,.34,jade);
-  }
-  for(const [x,z,h,dx,dz] of palms) {
-    for(let i=0;i<5;i++) leaf(x+dx+.17*Math.sin(i*2.4),h-.15,z+dz+.17*Math.cos(i*2.4),.11,.135,.11,'#736028');
-
-  }
-  for(const a of [.23,.37,.46,1.9,2.05,2.98,3.13,3.21,4.12,5.78]) {
-    const r=islandRadius-1, x=r*stretch*Math.cos(a), z=r*Math.sin(a);
-    const y=street ? .25 : .25-shoreDrop(x,z,.5);
-    leaf(x,y,z,.57,.38+.19*Math.sin(13*a),.68,'#9b927e',a,.28,a);
-  }
+function PavilionTextiles({night}) {
+  const shapes=useMemo(()=>({
+    pillow:pillowGeometry(18),cover:new RoundedBoxGeometry(1,1,1,3,.086),
+    curtains:gatheredLinen(),shade:shadeGeometry(),
+  }),[]);
+  useEffect(()=>()=>Object.values(shapes).forEach(g=>g.dispose()),[shapes]);
+  return <group name="Linen, cushions and pleated lantern">
+    <Instances items={cushions} geometry={shapes.cover}
+      material={<meshStandardMaterial roughness={.91} userData={{surface:'linen'}}/>}/>
+    <Instances items={pillows} geometry={shapes.pillow}
+      material={<meshStandardMaterial vertexColors roughness={.94} userData={{surface:'linen'}}/>}/>
+    <Instances items={[-1,1].map(s=>[cx+s*1.598,.626,cz-1.557,.896,2.414,1.461,linen,Math.PI/2])}
+      geometry={shapes.curtains} material={<meshStandardMaterial vertexColors side={DoubleSide}
+        roughness={.92} userData={{surface:'linen'}}/>}/>
+    <mesh position={[cx,2.64,cz-.78]} scale={[.271,.447,.271]} geometry={shapes.shade} castShadow>
+      <meshStandardMaterial vertexColors color="#ffd693" side={DoubleSide} roughness={.83}
+        emissive="#ffb663" emissiveIntensity={night?1.69:0}/>
+    </mesh>
+  </group>;
 }
 
 export default memo(function PrivateIsland({night,street}) {
   const geometry=useMemo(()=>islandGeometry(street),[street]);
+  const occlusion=useMemo(()=>sandContacts(),[]);
+  useEffect(()=>()=>occlusion.dispose(),[occlusion]);
   const build=useMemo(()=>parts=>furnishings(parts,street),[street]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   return <group name="Private island">
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial side={DoubleSide} userData={{surface:'coast'}} vertexColors roughness={.94}/>
+      <meshStandardMaterial side={DoubleSide} aoMap={occlusion} userData={{surface:'coast'}} vertexColors roughness={.94}/>
     </mesh>
-    <Parts build={build} night={night}/>
+    <Parts build={build} night={night} architecture/>
+    <Parts build={pavilion} architecture/>
+    <PavilionTextiles night={night}/>
     <Sign text="←  Sun loungers" width={1.73} height={.285} position={[sx,1.85,sz-.121]} yaw={Math.PI}/>
     <Sign text="Beach house  →" width={1.73} height={.285} position={[sx,1.42,sz-.121]} yaw={Math.PI}/>
     {night && pathLights.map(([x,z])=><Pool key={x+':'+z} x={x} z={z} y={.401} width={3.5} depth={3.9} opacity={.36}/>)}

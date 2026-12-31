@@ -5,14 +5,20 @@ import FittedModel from '../components/FittedModel';
 import {paint} from '../cafe/graphics';
 
 const wood='#503023',brass='#d39a53',pi=Math.PI;
-export function Box({p,s,c=wood,r=0}){
-  const material=<meshStandardMaterial color={c} roughness={.63}/>;
+export function Box({p,s,c=wood,r=0,finish}){
+  const material=<meshStandardMaterial color={c} roughness={finish==='quartz'?.29:.63} userData={{surface:finish}}/>;
   const radius=r || (Math.min(...s)>=.035 && Math.max(...s)<=4.92 ? Math.min(.012,Math.min(...s)*.11):0);
   return radius?<RoundedBox position={p} args={s} radius={radius} smoothness={r?2:1} castShadow receiveShadow>{material}</RoundedBox>
     :<mesh position={p} castShadow receiveShadow><boxGeometry args={s}/>{material}</mesh>;
 }
 export function Disc({p,r,h,c=brass,top=r}){
   return <mesh castShadow receiveShadow position={p}><cylinderGeometry args={[top,r,h,40]}/><meshStandardMaterial color={c} metalness={c===brass?.52:0} roughness={.45}/></mesh>;
+}
+export function RoomSurface({kind,color,p,s,rot=0,flat=false}){
+  return <mesh name={kind} receiveShadow position={p} rotation={[flat?-pi/2:0,rot,0]}>
+    <planeGeometry args={s}/>
+    <meshStandardMaterial color={color} roughness={.48} userData={{surface:kind}}/>
+  </mesh>;
 }
 export function Print({kind,p,s,rot=0,flat=false,lit=false,draw=paint}){
   const map=useMemo(()=>draw(kind),[kind,draw]);

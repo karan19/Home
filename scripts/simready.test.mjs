@@ -7,7 +7,7 @@ import { Box3, Vector3 } from 'three';
 const root = new URL('../public/models/simready/', import.meta.url);
 const {models} = JSON.parse(readFileSync(new URL('catalog.json', root)));
 const ids = ['fridge','toaster','hood','coffee-table','cooler','keyboard','mouse','monitor',
-  'meeting-chair','desk-chair','notebook','lockers','towel','towel-stack','thermos'];
+  'meeting-chair','desk-chair','notebook','lockers','towel','towel-stack','thermos','bulb'];
 
 test('the full prop catalog fits the street budget before instancing', () => {
   assert.deepEqual(Object.keys(models).sort(), [...ids].sort());

@@ -104,7 +104,7 @@ export default function StreetControls({
         </select>
       </label>
       {toggle('showRoof','Show house roof')}
-      {toggle('showFronts','Show shopfronts and roofs')}
+      {toggle('showFronts','Show façades and shop roofs')}
       {toggle('showGrid','Show grid')}
       <label className="street-setting">House colors
         <select aria-label="House color palette" value={paletteId} onChange={e=>setPaletteId(e.target.value)}>

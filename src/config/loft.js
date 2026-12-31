@@ -1,11 +1,14 @@
 import { modelUrl } from '../shared/streetModels.js';
 import { EXTRA_WIDTH, EXTRA_DEPTH, WEST, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z } from './footprint.js';
+import { flightSteps, STAIRCASE } from './staircase.js';
+
 // Dimensions are in house metres. The return flight leaves the existing landing
 // at y=3 and arrives at the new floor at y=6 without crossing occupied rooms.
+const loftFloor=6;
 export const LOFT = {
-  floor: 6, roofLift: 3, west: WEST, east: EAST,
-  stairX: -4.7, stairWidth: 1.2, treadDepth: .25,
-  steps: Array.from({ length: 12 }, (_, i) => ({ y: 3 + (i + 1) * .25, z: .125 + i * .25 })),
+  floor: loftFloor, roofLift: 3, west: WEST, east: EAST,
+  stairX: -4.7, stairWidth: STAIRCASE.width, treadDepth: STAIRCASE.depth,
+  steps: flightSteps(STAIRCASE.upper,loftFloor,1),
 };
 // Shared by the roof mesh and the precipitation collision check.
 export const ROOF = { position: [CENTER_X, 9.2, CENTER_Z], size: [WIDTH + .6, .4, DEPTH + .6] };

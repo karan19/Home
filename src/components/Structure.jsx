@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect } from 'react';
 import { useRoomFrame } from './useRoomFrame';
 import * as THREE from 'three';
-import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z, SECOND_FLOOR_OUTLINE } from '../config/footprint';
+import { BACK, EAST, WIDTH, DEPTH, CENTER_X, CENTER_Z, FRONT, WEST, stairwell, SECOND_FLOOR_OUTLINE } from '../config/footprint';
 import { ROOF } from '../config/loft';
 import { useHousePalette } from '../context/HousePalette';
 import { wallTrim } from './homeJoinery.js';
@@ -9,9 +9,10 @@ import { roomLighting } from './roomLighting';
 
 // A single slab keeps the office, landing and chess area seamless.
 const secondFloor = new THREE.Shape(SECOND_FLOOR_OUTLINE.map(([x, z]) => new THREE.Vector2(x, -z)));
+const {rear,front,divider}=stairwell;
 const slabOptions = { depth: .3, bevelEnabled: false };
 
-function Structure() {
+function Structure({ wallShape }) {
   const palette = useHousePalette();
   const trim=useMemo(wallTrim,[]);
   useEffect(()=>()=>{trim.wood.dispose();trim.reveal.dispose();},[trim]);
@@ -47,6 +48,7 @@ function Structure() {
     <group name="Structure" ref={shell}>
       {/* Walls */}
       <group name="Walls">
+        {wallShape ? <mesh name="Window reveals" castShadow receiveShadow geometry={wallShape} material={materials.wall}/> : <>
         {/* Back wall */}
         <mesh position={[CENTER_X, 4.5, BACK + .125]} castShadow receiveShadow material={materials.wall}>
           <boxGeometry args={[WIDTH, 9, .25]} />
@@ -56,6 +58,7 @@ function Structure() {
         <mesh position={[EAST - .125, 4.5, CENTER_Z + .125]} castShadow receiveShadow material={materials.wall}>
           <boxGeometry args={[.25, 9, DEPTH - .25]} />
         </mesh>
+        </>}
       </group>
 
       <mesh name="Oak baseboards and slab edging" geometry={trim.wood} receiveShadow>
@@ -79,9 +82,13 @@ function Structure() {
 
       {/* New floor: solid main slab and a framed, precisely bounded stairwell. */}
       <group name="Third_Floor_And_Stair_Tower">
-        <mesh position={[(EAST - 4) / 2,5.85,CENTER_Z]} castShadow receiveShadow material={materials.hardwood}><boxGeometry args={[EAST + 4,.3,DEPTH]}/></mesh>
-        <mesh position={[-4.7,5.85,BACK / 2]} castShadow receiveShadow material={materials.hardwood}><boxGeometry args={[1.4,.3,-BACK]}/></mesh>
-        <mesh position={[-4.7,5.85,3.5]} castShadow receiveShadow material={materials.hardwood}><boxGeometry args={[1.4,.3,1]}/></mesh>
+        <mesh position={[(EAST+divider)/2,5.85,CENTER_Z]} castShadow receiveShadow material={materials.hardwood}>
+          <boxGeometry args={[EAST-divider,.3,DEPTH]}/>
+        </mesh>
+        {[[BACK,rear],[front,FRONT]].map(([start,end])=>
+          <mesh key={start} position={[(WEST+divider)/2,5.85,(start+end)/2]} castShadow receiveShadow material={materials.hardwood}>
+            <boxGeometry args={[divider-WEST,.3,end-start]}/>
+          </mesh>)}
         {[BACK + .3, 3.7].map(z=><mesh key={z} position={[-5.3,4.37,z]} castShadow receiveShadow material={materials.wall}><boxGeometry args={[.2,9.25,.2]}/></mesh>)}
       </group>
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Raycaster, Vector2, Vector3 } from 'three';
+import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
 import { useHouseDesign } from '../hooks/useHouseDesign';
 import { usePageVisible } from '../hooks/usePageVisible';
 import { HOUSE_PALETTES, HousePaletteContext } from '../context/HousePalette';
@@ -16,17 +16,21 @@ import StreetResolution from './StreetResolution';
 import StreetReflections from './StreetReflections';
 import CoordinateExplorer from '../components/CoordinateExplorer';
 import HomeCamera from './HomeCamera';
+import { facadeView } from './facadeView.js';
 import StreetAtmosphere from './StreetAtmosphere';
 import StreetControls from './StreetControls';
 import useStreetControls from './useStreetControls';
 import useStreetAudio from './useStreetAudio';
 import { CameraControls, CameraControlsImpl, Line } from '@react-three/drei';
+import DriveInstruments from './DriveInstruments';
 import PlanetCamera from './PlanetCamera';
-import { freeWalk } from './freeWalk';
+import { leaveDesk, startLab } from './labWork.js';
+import { freeWalk, startDrive } from './freeWalk';
+import { carForPlace, createCars, requestExit } from './driving.js';
 import { startSwim } from './swimming.js';
 import Waterfront from './Waterfront.jsx';
 import { housePosition, houseScale, islandFloors } from './beachPlan';
-import { island, launchIsland, landAt } from './waterfront';
+import { island, launchIsland, marina, landAt } from './waterfront';
 import { useWalkKeys, WalkPad } from './FreeWalkControls';
 import PlanetSky from './PlanetSky';
 import { StarInfo } from './StarInfo';
@@ -51,6 +55,7 @@ import StreetShadows from './StreetShadows';
 import { scenes } from '../shared/scenes';
 import { places, pavementY, roomCenter, routeLength } from './plan';
 import './street.css';
+import './driving.css';
 
 const EarthPlaces=React.lazy(()=>import('./EarthPlaces.jsx'));
 const PostProcessing=React.lazy(()=>import('../components/PostProcessing.jsx'));
@@ -84,6 +89,7 @@ const icons = {
   muted:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
   controls:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   gym:'M2 10v4m3-7v10m3-12v14m8-14v14m3-12v10m3-7v4M8 12h8',
+  lab:'M5 5h14v14H5zM9 9h6v6H9zM9 5V2m6 3V2M9 22v-3m6 3v-3M5 9H2m3 6H2m20-6h-3m3 6h-3',
   marina:'M3 13l9-3 9 3-3 5m-12 0-3-5M7 11V6h10v5M12 6V3M2 20q2 2 5 0t5 0 5 0 5 0',
   night:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
   day:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
@@ -105,8 +111,19 @@ function Rig(props) {
   return camera.isOrthographicCamera ? <StreetRig {...props}/> : null;
 }
 
-function StreetRig({ shot, pan, modelRef, tripId }) {
-  const ref = useRef(), ready = useRef(false);
+function ExteriorRig(props) {
+  const get=useThree(s=>s.get),set=useThree(s=>s.set);
+  const [camera]=useState(()=>new PerspectiveCamera(48,1,.04,370));
+  useLayoutEffect(()=>{
+    const previous=get().camera;
+    set({camera});
+    return ()=>set({camera:previous});
+  },[get,set,camera]);
+  return <StreetRig {...props} perspective={camera}/>;
+}
+
+function StreetRig({ shot, pan, modelRef, tripId, perspective }) {
+  const ref = useRef(), previousView = useRef(null);
   const { width, height } = useThree(s=>s.size);
   const canvas = useThree(s=>s.gl.domElement);
   const routeTo=tripId ?? shot.destination;
@@ -124,12 +141,13 @@ function StreetRig({ shot, pan, modelRef, tripId }) {
       });
       if (hit) {
         ref.current.moveTo(...hit.point.toArray(),true);
-        ref.current.zoomTo(Math.min(300,Math.min(width,height)/4),true);
+        if(perspective) ref.current.dollyTo(4,true);
+        else ref.current.zoomTo(Math.min(300,Math.min(width,height)/4),true);
       }
     };
     canvas.addEventListener('dblclick',inspect);
     return ()=>canvas.removeEventListener('dblclick',inspect);
-  },[canvas,modelRef,width,height]);
+  },[canvas,modelRef,width,height,perspective]);
   useLayoutEffect(()=>{
     const { ROTATE, TRUCK, TOUCH_ROTATE, TOUCH_TRUCK } = CameraControlsImpl.ACTION;
     ref.current.mouseButtons.left = pan ? TRUCK : ROTATE;
@@ -139,7 +157,25 @@ function StreetRig({ shot, pan, modelRef, tripId }) {
   useLayoutEffect(()=>{
     // Looking along the road on tall screens keeps both sidewalks in view.
     const along = shot.id === 'street' && width < height;
-    const smooth = ready.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Cross-block interpolation would sweep through walls and trees,
+    // particularly between the opposing storefronts. Ease local moves.
+    const smooth = previousView.current!==null && (!perspective || previousView.current===shot.id)
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    previousView.current=shot.id;
+    if(perspective) {
+      const {eye,target,up,fov,offset}=facadeView(shot.id,width,height);
+      perspective.up.copy(up);
+      perspective.fov=fov;
+      perspective.setViewOffset(width,height,0,offset,width,height);
+      ref.current.updateCameraUp();
+      if(shot.focus) {
+        eye.sub(target).setLength(4);
+        target.fromArray(shot.focus);
+        eye.add(target);
+      }
+      ref.current.setLookAt(...eye.toArray(),...target.toArray(),smooth);
+      return;
+    }
     let target,eye,w,h;
     if (routeTo) {
       // Fit the complete trip even when the office is half a lap away.
@@ -166,9 +202,8 @@ function StreetRig({ shot, pan, modelRef, tripId }) {
     ref.current.setLookAt(...eye,...target,smooth);
     const zoom = shot.focus ? Math.min(width,height)/5 : Math.min(width*.96/w, (height-115)/h);
     ref.current.zoomTo(Math.max(1,zoom),smooth);
-    ready.current = true;
-  },[shot,width,height,routeTo]);
-  return <CameraControls ref={ref} minZoom={routeTo ? 1 : Math.max(2,Math.min(width,height)/85)} maxZoom={300} maxPolarAngle={Math.PI*.48}
+  },[shot,width,height,routeTo,perspective]);
+  return <CameraControls ref={ref} camera={perspective} minDistance={.37} maxDistance={perspective?85:Infinity} minZoom={routeTo ? 1 : Math.max(2,Math.min(width,height)/85)} maxZoom={300} maxPolarAngle={Math.PI*.48}
     minPolarAngle={.06} smoothTime={.35} dollyToCursor/>;
 }
 
@@ -243,6 +278,7 @@ function Light({ street, place, light, shadowSize, modelRef, ready, paletteId, o
   const gl=useThree(s=>s.gl);
   const [surfaces] = useState(()=>streetMaterials(Math.min(8,gl.capabilities.getMaxAnisotropy())));
   const scanned=useRef(-1);
+  useLayoutEffect(()=>surfaces.setLanterns(street,light.night),[surfaces,street,light.night]);
   // Suspense can attach a furnished room before the other models finish.
   // Install its local light shader before the renderer compiles the surface.
   useFrame(() => {
@@ -255,6 +291,8 @@ function Light({ street, place, light, shadowSize, modelRef, ready, paletteId, o
     surfaces.update(modelRef.current);
     scanned.current=revision.current;
   }, [surfaces, modelRef, ready, loadGround, revision, light.night, light.mail, light.newspaper, paletteId, street]);
+  useFrame(()=>surfaces.headlights.update(journey.current,light.night));
+  useFrame(()=>surfaces.shadow.render(gl,street,ready && light.night && !flight && journey.current?.motion && !journey.current.motion.driving));
   useLayoutEffect(() => () => surfaces.dispose(), [surfaces]);
   useLayoutEffect(()=>{sun.current.target=target.current;},[shadowSize]);
   return <>
@@ -317,16 +355,30 @@ export default function Street({opening}) {
     const params=new URLSearchParams(location.search), id=params.get('view');
     return params.has('outside') && !params.has('walk') && (id==='home' || Object.hasOwn(shopfronts,id)) ? id : null;
   });
+  const [cars]=useState(createCars);
+  const [metric,setMetric]=useState(false);
   const [loop,setLoop]=useState(()=>{
     const params=new URLSearchParams(location.search);
     const id=params.get('sky');
     // A street-level view from the far end of each marked crossing.
     if(storefront) {
-      if (storefront==='home') return Object.assign(freeWalk(0,1,'home'),{yaw:-Math.PI/2,pitch:.19});
+      if (storefront==='home') return Object.assign(freeWalk(0,1,'home'),{storefront,z:18.84,yaw:-Math.PI/2,pitch:-.184});
       const opposite=storefront==='cafe';
       return Object.assign(freeWalk(addresses[storefront],1,storefront),{
         storefront,z:opposite?18.84:9.15,yaw:(opposite?-1:1)*Math.PI/2,pitch:0,
       });
+    }
+    if(params.get('view')==='lab' && !params.has('walk')) return startLab(freeWalk(),params.get('room'));
+    if(params.get('view')==='drive' && !params.has('walk')) {
+      const model=params.get('car');
+      const car=model==='home' ? cars.at(-1) : model==='carrera' ? cars[2] : cars[0];
+      return startDrive(cars,car,'planet',params.has('outside'));
+    }
+    if(params.get('view')==='lamps' && !params.has('walk')) {
+      // Stand at the curb for a direct size comparison with the walker.
+      if(params.has('outside')) return Object.assign(freeWalk(-3.48),{z:9.69,yaw:-2.23,pitch:.135,boom:4.85});
+      // Eye level at the home crossing, looking past the first lantern.
+      return Object.assign(freeWalk(.15),{z:13.55,yaw:-2.79,pitch:-.105});
     }
     if(params.get('view')==='swim' && !params.has('walk')) {
       return startSwim(landAt(freeWalk(),island),params.has('dive'));
@@ -346,15 +398,25 @@ export default function Street({opening}) {
         z:island.z+housePosition[2]+z*houseScale,elevation:inside?islandFloors[floor]:.38,
         pitch,boom:inside?.19:5.19,yaw});
     }
-    const port=[island,launchIsland].find(p=>p.id===params.get('view'));
+    const port=[island,launchIsland,marina].find(p=>p.id===params.get('view'));
     if (port && !params.has('walk') && !params.has('debug')) {
-      return landAt(freeWalk(),port);
+      return landAt(freeWalk(),port,port===marina);
     }
     if (params.has('walk') || params.has('debug') || params.has('view')) return null;
     if (!['sun','moon','polaris'].includes(id) || light[id].altitude<0) return null;
     if (id==='polaris' && light.sun.altitude> -6) return null;
     return aimAt(light,id);
   });
+  // The fleet lives for the whole open world. Only entering and leaving
+  // changes the rendered batches. Driving itself never sets React state.
+  const [drive,setDrive]=useState(()=>loop?.drive);
+  useLayoutEffect(()=>{
+    if(!loop?.manual) { setDrive(null); return; }
+    loop.cars=cars;
+    loop.onDrive=setDrive;
+    setDrive(loop.drive);
+    return ()=>{delete loop.onDrive;};
+  },[loop,cars]);
   const [shot,setShot]=useState(()=>{
     const params=new URLSearchParams(location.search);
     const id=params.get('view');
@@ -418,9 +480,14 @@ export default function Street({opening}) {
     return ()=>{delete flight.onFootstep;delete flight.onGesture;};
   },[flight,audio.step,audio.onGesture]);
   const tracking = walking && follow;
-  const cutaway=openFronts(settings.showFronts,place,walking && !loop ? destination : null);
   const streetScale=!globe || tracking;
   const atHome = !walking && shot.id==='home';
+  const atShop=!walking && Object.hasOwn(shopfronts,shot.id);
+  const [interiors,setInteriors]=useState(()=>new URLSearchParams(location.search).has('inside')?{[shot.id]:true}:{});
+  const inside=interiors[shot.id] || panel==='arrange' || (atHome && !settings.showRoof);
+  const shopExterior=atShop && !inside && settings.showFronts;
+  const cutaway=atHome && inside && settings.showFronts ? 'home' :
+    openFronts(settings.showFronts,shopExterior ? 'street' : place,walking && !loop ? destination : null);
   // Free walk sleeps between inputs. A still frame can be seconds old
   // when the next pan starts, even while the play button is active.
   const playingActivity = walking && !manual && playback === 'playing';
@@ -446,6 +513,7 @@ export default function Street({opening}) {
     setArrived(false);
     return run;
   };
+  const driveHere=()=>beginLoop(startDrive(cars,carForPlace(cars,place),place));
   const walkLoop = ()=>beginLoop({distance:0,direction:1,paused:false,rate:1,follow:true});
   const visitMarina=()=>beginLoop(landAt(freeWalk(0,1,place),undefined,true));
   const visitShuttle=()=>{
@@ -524,10 +592,12 @@ export default function Street({opening}) {
   useEffect(()=>{
     const escape=e=>{
       if(e.key!=='Escape' || e.defaultPrevented || pov) return;
-      if (flight && e.repeat) return;
+      if ((flight || loop?.manual) && e.repeat) return;
       if (inspector.current?.dismiss()) return;
       if(table) { setShot({id:'home'}); return; }
       if(panel) setPanel(null);
+      else if(loop?.lab?.seat) leaveDesk(loop);
+      else if(loop?.drive) requestExit(loop);
       else if(entry) beginLoop(entry.walk);
       else if(flight?.walk) returnToShuttle(flight);
       else if(flight?.observing) observe(flight,null);
@@ -554,6 +624,7 @@ export default function Street({opening}) {
           <TableReplayContext.Provider value={setTable}>
             {globe ? <PlanetCamera light={light} night={night} perspective={settings.planetPerspective} shot={shot} run={loop} follow={follow} controls={orbit}/> :
               atHome ? <HomeCamera shot={shot} pan={pan} modelRef={modelRef}/> :
+              shopExterior ? <ExteriorRig shot={shot} pan={pan} modelRef={modelRef}/> :
               !tracking && <Rig shot={shot} pan={pan} modelRef={modelRef} tripId={walking ? destination : null}/>}
             {/* Let Suspense commit every model behind the opening screen.
                 This avoids compiling a fresh set of shaders on each light-count change. */}
@@ -562,7 +633,7 @@ export default function Street({opening}) {
               <Waterfront street={streetScale} run={loop} night={night} {...flightScene(flight)}
                 loadGround={loadGround} onReady={onReady}/>
               {loadGround && <React.Suspense fallback={null}>
-                <EarthPlaces street={streetScale} loop={loop} night={night} daylight={light.day} ready={ready}
+                <EarthPlaces cars={cars} drive={loop?.manual?drive:null} street={streetScale} loop={loop} night={night} daylight={light.day} ready={ready}
                   onReady={onReady} showRoof={settings.showRoof} cutaway={cutaway} mail={light.mail} newspaper={light.newspaper}
                   journey={journey} onStage={updateStage} onStep={audio.step} follow={follow} walking={walking} revealed={revealed}/>
               </React.Suspense>}
@@ -602,6 +673,7 @@ export default function Street({opening}) {
       {metrics ? <>{metrics.fps} FPS · {metrics.frameMs} ms · {metrics.calls} draws · {Math.round(metrics.triangles/1000)}k tris · DPR {metrics.dpr}</> : 'Sampling frames…'}
     </output>}
     {!table && <>
+    {!open && manual && drive && <DriveInstruments run={loop} drive={drive} metric={metric} setMetric={setMetric}/>}
     {!open && (globe || atHome) && <StarInfo inspector={inspector}/>}
     <header className={loop || flight?'loop-heading':undefined}>
       <h1>{flight?.walk ? (flight.walk.area==='moon'?'Moon':'Meridian') : flight?'Kestrel 19':'Street 19'}</h1>
@@ -637,7 +709,7 @@ export default function Street({opening}) {
       </button>
     </aside>
     {open && <StreetControls {...controls} globe={globe && !tracking && !flight} paletteId={paletteId} setPaletteId={setPaletteId}
-      onAim={!flight && ((manual && !loop.boat.route) || (!walking && (globe || place==='street'))) ? aimSky : null}
+      onAim={!flight && ((manual && !drive && !loop.lab?.seat && !loop.boat.route) || (!walking && (globe || place==='street'))) ? aimSky : null}
       onClose={()=>setPanel(null)} onFocus={focusMarker}/>}
     {globe && !open && <div className="planet-zoom">
       <button aria-label="Zoom in" onClick={()=>orbit.current?.zoom(.70)}><Icon id="plus"/></button>
@@ -646,6 +718,10 @@ export default function Street({opening}) {
     </div>}
     <footer>
       {!tracking && !globe && <div className="street-camera-bar">
+        {(atShop || atHome && settings.showRoof) && settings.showFronts && panel!=='arrange' &&
+          <button className="arrange-toggle" onClick={()=>setInteriors(current=>({...current,[shot.id]:!inside}))}>
+            {inside?'Exterior':'Inside'}
+          </button>}
         <CameraBar mode={mode} onMode={setMode} edits={edits} onChange={setEdits} onReset={resetView}
           arranging={panel==='arrange'} onArrange={show=>setPanel(show?'arrange':null)}/>
       </div>}
@@ -702,7 +778,7 @@ export default function Street({opening}) {
           <button aria-label="Back to street" onClick={() => select('street')}><Icon id="close"/></button>}
       </section>
       : <>
-      {route.length>0 && <section>
+      {route.length>0 && <section className="street-route">
         <button onClick={()=>setShot(routing ? {id:place} : {id:'route',destination:place})}>
           {routing?'Show building':'Route from home · '+Math.round(routeLength(route))+' m'}</button>
       </section>}
@@ -711,11 +787,13 @@ export default function Street({opening}) {
       <nav aria-label="Street destinations">
         {Object.entries({planet:'Planet',street:'Street',home:'Home',cafe:'Café',gym:'Gym',office:'Office'}).map(([id,label])=>
           <button key={id} aria-pressed={place===id} onClick={()=>select(id)}><Icon id={id}/>{label}</button>)}
+        <button onClick={()=>beginLoop(startLab(freeWalk(0,1,place)))}><Icon id="lab"/>AI lab</button>
         <button onClick={visitMarina}><Icon id="marina"/>Marina</button>
         <button onClick={visitShuttle}><Icon id="shuttle"/>Shuttle</button>
       </nav>
       <nav className="street-activities" aria-label="Resident activities">
         <button className="walk-primary" onClick={walkFreely} title="Walk with WASD">Free walk</button>
+        <button className="walk-primary" onClick={driveHere} title="Drive a nearby car">Drive</button>
         <button className="walk-primary" onClick={()=>beginLoop(startSwim(landAt(freeWalk(0,1,place),island)))} title="Swim off the private beach">Swim</button>
         <button className="walk-primary" onClick={walkLoop}><Icon id="walk"/>Walk loop</button>
         {Object.entries(activities).map(([id,{label}])=>

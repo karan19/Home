@@ -3,7 +3,7 @@ import {SRGBColorSpace} from 'three';
 import {shelfBooks} from '../components/ground-floor/living-room/shelfBooks';
 import {useTexture} from '@react-three/drei';
 import { Glazing, Parts } from '../street/Parts';
-import {Box,Disc,Print,Prop,Plant} from '../shared/Furniture';
+import {Box,Disc,Print,Prop,Plant,RoomSurface} from '../shared/Furniture';
 import BakeryCase from '../shared/BakeryCase';
 import {cafeCasePosition} from './bakery.js';
 
@@ -35,6 +35,8 @@ function windowTrim({box,metal}) {
   }
   box(-5.034,.797,-.015,.37,.057,7.46,wood);
   metal(-4.884,.816,0,.055,.032,7.39,brass);
+  // The shadow gap between the two cabinets has a matching walnut back.
+  box(-.28,.503,-.908,6.406,.861,.019,'#4d2e1d');
   // Fluted base and a narrow kick plate below the pastry counter.
   for(let i=0;i<95;i++) box(-3.429+i*.067,.492,-.89,.046,.86,.047,i%3===0?'#70432b':'#814c2d');
   metal(-.28,.112,-.879,6.412,.093,.048,'#a08351');
@@ -66,11 +68,13 @@ function Shell({street}){
     <group position={[.6,0,.85]} scale={[1.117,1,1.227]}>
     <Box p={[0,-.21,0]} s={[10.3,.38,7.5]} r={.065}/>
     <Box p={[0,-.071,0]} s={[10.31,.032,7.51]} c={brass}/>
-    <Print kind="floor" p={[0,0,0]} s={[10.24,7.44]} flat/>
+    {street ? <RoomSurface kind="oakBoards" color="#b8885c" p={[0,0,0]} s={[10.24,7.44]} flat/> :
+      <Print kind="floor" p={[0,0,0]} s={[10.24,7.44]} flat/>}
     </group>
     <group position-x={.6} scale-x={1.117}>
     <Box p={[0,1.8,-3.59]} s={[10.25,3.62,.2]} c={cream}/>
-    <Print kind="tile" p={[0,1.79,-3.48]} s={[9.98,3.59]}/>
+    {street ? <RoomSurface kind="glazedTile" color="#205348" p={[0,1.79,-3.48]} s={[9.98,3.59]}/> :
+      <Print kind="tile" p={[0,1.79,-3.48]} s={[9.98,3.59]}/>}
     <Box p={[0,3.62,-3.59]} s={[10.36,.14,.31]}/>
     <Box p={[0,3.49,-3.438]} s={[10.12,.045,.07]} c={brass}/>
     <Box p={[5,1.79,-3.51]} s={[.18,3.6,.27]}/>
@@ -108,8 +112,8 @@ function CoffeeBar(){
     {[-1.5,-1.15,-.8,.1,.45,.8].map(x=><Prop key={x} id="cups" x={x} z={-3.23} y={1.473} s={[.21,.27,.21]}/>)}
     <Plant x={-4.56} z={-2.97} h={1.87}/>
     <Plant x={3.45} z={-3.09} h={.8} y={1}/>
-    <Prop id="counter" x={-.28} z={-1.41} s={[6.54,1.015,1.03]}/>
-    <Box p={[-.28,1.037,-1.41]} s={[6.62,.075,1.075]} c="#fff1d8" r={.018}/>
+    {[-1,1].map(side=><Prop key={side} id="counter" x={-.28+side*1.635} z={-1.41} s={[3.27,1.015,1.03]}/>)}
+    <Box p={[-.28,1.037,-1.41]} s={[6.62,.075,1.075]} c="#f4ead9" finish="quartz" r={.018}/>
     <Box p={[-.28,.055,-.901]} s={[6.5,.068,.04]} c={brass}/>
     <Prop id="espresso" x={-1.24} z={-1.45} y={1.075} s={[1.15,.67,.73]}/>
     <Prop id="grinder" x={-2.17} z={-1.46} y={1.075} s={[.32,.83,.39]}/>
@@ -165,7 +169,7 @@ function RecordCorner(){
     </group>
     <Prop id="lamp" x={-4.51} z={1.15} yaw={.84} s={[.52,1.78,.41]}/>
     <pointLight position={[-4.33,1.33,1.31]} intensity={1.65} distance={2.5} color="#ffb761"/>
-    <Prop id="retriever" x={-3.54} z={4.45} yaw={.4} s={[1.15,.385,.79]}/>
+    <Prop id="retriever" x={-3.63} z={4.45} yaw={.4} s={[1.15,.385,.79]}/>
   </>;
 }
 function Lounge(){
@@ -189,7 +193,7 @@ function Latte({x,y,z}){
 }
 function Dining(){
   return <>
-    {[-1.81,.65].map(z=><Prop key={z} id="booth" x={5.56} z={z} yaw={-pi/2} s={[2.46,1.21,.84]}/>)}
+    {[-1.81,.65].map(z=><Prop key={z} id="booth" x={5.56} z={z} yaw={-pi/2} s={[2.46,1.14,.72]}/>)}
     {[-2.11,-.56,.99].map((z,i)=><group key={z}>
       <Prop id="marble" x={4.79} z={z} s={[.79,.751,.79]}/>
       {i!==1?<Latte x={4.88} z={z+.06} y={.749}/>:<Plant x={4.79} z={z} h={.355} y={.75}/>}
@@ -209,7 +213,7 @@ export default function Interior({street=false}){
   return <group>
     <Shell street={street}/>
     <CoffeeBar/>
-    {[-1.81,-.74,.33].map(z=><Prop key={z} id="stool" x={-4.22} z={z} path="house-props/oak-island-stool" s={[.47,.73,.47]}/>)}
+    {[-1.81,-.74,.33].map(z=><Prop key={z} id="stool" x={-4.39} z={z} path="house-props/oak-island-stool" s={[.47,.73,.47]}/>)}
     <Latte x={-4.74} y={1.029} z={-.82}/>
     <RecordCorner/>
     <Lounge/>

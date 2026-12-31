@@ -2,19 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LOFT, LOFT_FURNITURE, OVERVIEW } from '../src/config/loft.js';
-import { BACK, EAST, FRONT } from '../src/config/footprint.js';
+import { BACK, EAST, FRONT, stairwell } from '../src/config/footprint.js';
 test('return stair has equal risers and joins the new floor', () => {
-  let last = 3;
+  const rise=(LOFT.floor-3)/(LOFT.steps.length+1);
+  assert.ok(rise<=.19 && LOFT.treadDepth>=.275);
+  let last=3,edge=stairwell.rear;
   for (const step of LOFT.steps) {
-    assert.equal(step.y-last,.25);
-    assert.ok(step.z-LOFT.treadDepth/2 >= 0);
-    assert.ok(step.z+LOFT.treadDepth/2 <= 3);
+    assert.ok(Math.abs(step.y-last-rise)<1e-8);
+    assert.ok(Math.abs(step.z-LOFT.treadDepth/2-edge)<1e-8);
+    edge=step.z+LOFT.treadDepth/2;
     last=step.y;
   }
-  assert.equal(last, LOFT.floor);
+  assert.ok(Math.abs(LOFT.floor-last-rise)<1e-8);
+  assert.ok(Math.abs(edge-stairwell.front)<1e-8);
   assert.ok(LOFT.stairX-LOFT.stairWidth/2 >= LOFT.west);
   assert.ok(LOFT.stairX+LOFT.stairWidth/2 < -4);
-  assert.equal(4-(LOFT.steps.at(-1).z+LOFT.treadDepth/2),1);
+  assert.ok(FRONT-edge>=.69,'turning space clear of the top step');
 });
 test('all loft model references exist locally', () => {
  const source=readFileSync(new URL('../src/components/loft/CreativeLoft.jsx',import.meta.url),'utf8');
@@ -69,7 +72,7 @@ test('stair posts reach both handrails at the first and last treads and the loft
   }
   const [x, y, z] = STAIR_RAIL.path.at(-1);
   assert.equal(y, LOFT.floor + STAIR_RAIL.height);
-  assert.ok(z > 3 && supported(x, { y: LOFT.floor, z }));
+  assert.ok(z > stairwell.front && supported(x, { y: LOFT.floor, z }));
 });
 
 test('landing light reaches the turn but stops short of the floor below', async () => {

@@ -4,8 +4,8 @@ import { QUALITY, lowerQuality } from '../config/renderQuality';
 import { initialSettings, streetTime } from './streetSettings';
 import { exportStreetGlb } from './streetExport';
 
-const sources = ['loft', 'furniture', OUTSIDE.car.modelPath, OUTSIDE.gym.modelPath, 'café',
-  'patio', 'beach', 'gym', 'office', 'the walk to work', 'trees', 'ground', 'parked cars'];
+const sources = ['loft', 'furniture', OUTSIDE.gym.modelPath, 'café',
+  'patio', 'beach', 'AI lab', 'gym', 'office', 'the walk to work', 'trees', 'ground', 'parked cars'];
 
 export default function useStreetControls() {
   const modelRef = useRef();

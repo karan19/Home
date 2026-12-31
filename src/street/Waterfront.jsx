@@ -6,6 +6,8 @@ import { pavementY } from './plan';
 import { approaches, furnitureFrame, streetArc } from './streetScale';
 import { createBoat, island, mainland, nearestX, pathHeight, pathStart } from './waterfront';
 import { Parts, Sign } from './Parts';
+import AiLab, { LabMarker } from './AiLab';
+import { labSite } from './piers';
 import Harbor from './Harbor';
 import Motorboat from './Motorboat';
 import PrivateIsland from './PrivateIsland';
@@ -103,6 +105,12 @@ export default memo(function Waterfront({street,run,night,flight,walk,saturn,loa
         </group>
       </Anchor>
     </React.Fragment>)}
+    <Anchor port={labSite} street={street} run={run}>
+      <AiLab street={street} run={run} night={night} onReady={onReady}/>
+    </Anchor>
+    <Anchor port={{x:labSite.x,z:pathStart+1.45}} street={street} run={run}>
+      <LabMarker night={night}/>
+    </Anchor>
     <Anchor port={island} street={street} run={run}>
       <PrivateIsland night={night} street={street}/>
       <BeachHouse night={night} onReady={onReady}/>

@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { OrbitControls } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { MOUSE, TOUCH, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { homeOverview } from './facadeView.js';
+import { MOUSE, TOUCH, MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
 import { useOffset } from '../components/Placement';
 import { ENTERTAINMENT } from '../config/groundFloorCoordinates';
 import { useTVPlayback } from '../context/TVPlaybackContext';
@@ -25,8 +26,6 @@ function houseHits(hits) {
 
 const center = new Vector3(.2, 3.65, .4);
 const direction = new Vector3(-.38, .31, 1).normalize();
-// Leave room above the dock in landscape and fit both outer walls in portrait.
-const overviewDistance = (aspect, height) => Math.max(20, 5 + 16 / aspect, 16 + 3700 / height);
 
 function frame(camera, controls, point, distance) {
   window.dispatchEvent(new Event('house-view-reset'));
@@ -43,6 +42,21 @@ export default function HomeCamera({ pan, shot, modelRef }) {
   const camera = useMemo(() => new PerspectiveCamera(50, 1, .035, 240), []);
   const orbit = useRef(), previousShot = useRef();
   const { get, set, setEvents, gl, size } = useThree();
+  const overview=useMemo(()=>homeOverview(size.width,size.height),[size.width,size.height]);
+  useFrame(()=>{
+    const controls=orbit.current;
+    if(!controls) return;
+    // Return to a centred lens for the TV, books, table replay and
+    // close inspection. The orbit still revolves around the house.
+    const shift=overview.offset*MathUtils.smoothstep(camera.position.distanceTo(controls.target),7,16);
+    const view=camera.view;
+    if(shift<.01) {
+      if(view?.enabled) camera.clearViewOffset();
+    } else if(!view?.enabled || Math.abs(view.offsetY-shift)>.01 ||
+        view.width!==size.width || view.height!==size.height) {
+      camera.setViewOffset(size.width,size.height,0,shift,size.width,size.height);
+    }
+  });
 
   useLayoutEffect(() => {
     const state = get();
@@ -63,8 +77,8 @@ export default function HomeCamera({ pan, shot, modelRef }) {
     if (previousShot.current === shot && !controls.target.equals(center)) return;
     previousShot.current = shot;
     if (shot.focus) frame(camera, controls, new Vector3(...shot.focus), 4);
-    else frame(camera, controls, center, overviewDistance(camera.aspect, size.height));
-  }, [camera, shot, size.width, size.height]);
+    else frame(camera, controls, center, overview.distance);
+  }, [camera, shot, size.width, size.height, overview]);
 
   useEffect(() => {
     // Canvas.onCreated initializes the street layer in its layout effect.
@@ -90,7 +104,7 @@ export default function HomeCamera({ pan, shot, modelRef }) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (watching && e.deltaY > 0) {
-        frame(camera, controls, center, overviewDistance(camera.aspect, canvas.clientHeight));
+        frame(camera, controls, center, homeOverview(canvas.clientWidth,canvas.clientHeight).distance);
         return;
       }
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;

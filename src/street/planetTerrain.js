@@ -62,11 +62,11 @@ export function landscapeGeometry(street=false) {
         sample(x,z,p);
         // Tuck the grass under the curb even on the underside of the globe.
         if (d<7) p.addScaledVector(normal.subVectors(p,center).normalize(),-.025);
-        fitFootings(p,x,z,street);
+        const contact=fitFootings(p,x,z,street);
         positions.push(p.x,p.y,p.z);
         uv.push(repeats*u,-z/5.6);
         const pass = .055*Math.tanh(3*Math.sin(50*a+.3*Math.cos(z)));
-        let shade = .94 + pass + .085*Math.sin(9*a+z*.4) + .035*Math.cos(27*a-z);
+        let shade = contact*(.94 + pass + .085*Math.sin(9*a+z*.4) + .035*Math.cos(27*a-z));
         if (!water && !beach) {
           for (const tree of shadeByColumn[(i+columns/2*(street ? 1 : 0))%columns]) {
             const d2=(tree.dx2+(z-tree.z)**2)/tree.r2;

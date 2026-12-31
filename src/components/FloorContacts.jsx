@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CENTER_X, CENTER_Z, WIDTH, DEPTH } from '../config/footprint';
 import { LOFT_FURNITURE } from '../config/loft';
-import { OUTSIDE } from '../config/outsideCoordinates';
+import { OUTSIDE, driveway, lawnY } from '../config/outsideCoordinates';
 import { PlacementContext } from './Placement';
 import { contactCasters } from './contactCasters.js';
 
@@ -11,11 +11,12 @@ const { yard } = OUTSIDE;
 const indoor = { x: CENTER_X, z: CENTER_Z, width: WIDTH, depth: DEPTH };
 const sources=['Furniture','Creative_Loft','Outdoor_Car','Outdoor_Gym','Mailbox','Lamp_Posts'];
 const floors = [
-  { x: yard.position[0], z: yard.position[2], width: yard.size[0], depth: yard.size[2], y: -.25, lift: .015 },
+  { x: yard.position[0], z: yard.position[2], width: yard.size[0], depth: yard.size[2], y: lawnY, lift: .015,
+    raised:[[driveway.x,lawnY+driveway.rise+.002,driveway.z,driveway.width,driveway.depth]] },
   { ...indoor, y: .1, lift: .003 },
   { ...indoor, y: 3, lift: .003 },
   { ...indoor, y: 6, lift: .012, loft:true },
-].map(floor=>({...floor,sources}));
+].map((floor,i)=>({...floor,sources:i===0?[...sources,'Ground_Floor']:sources}));
 
 // Look up from each floor. The depth buffer picks the closest underside.
 // Two height falloffs give both tight feet and wider shade under larger pieces.

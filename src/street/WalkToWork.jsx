@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Contact } from '../shared/Furniture';
+import { soleShadows } from './soleShadows.js';
 import { Vector3 } from 'three';
 import { buildingLots, tripMatrix } from './buildingLots';
 import { blend } from './commute';
@@ -45,17 +45,19 @@ function followResident(camera, size, m, trip, matrix) {
 
 export default function WalkToWork({ street, journey, onStage, onStep, night, follow, walking, ready, revealed }) {
   const [model, walk] = useGLTF(files);
-  const floor = useRef();
+  const floor = useRef(), shadows=useRef();
   const actor = useRef(), walker = useRef(), keyLight = useRef(), stations = useRef(), props = useRef();
   useLayoutEffect(() => {
     const root = actor.current, world = props.current;
     const rig = createWalker(model.scene, walk.animations[0]);
     walker.current = rig;
     root.add(rig.scene);
+    const contact=shadows.current=soleShadows(rig.scene,root);
     const sets = createStations(rig.scene,model.scene);
     stations.current = sets;
     world.add(sets.group);
     return () => {
+      contact.dispose();
       root.remove(rig.scene);
       world.remove(sets.group);
       sets.dispose();
@@ -85,6 +87,7 @@ export default function WalkToWork({ street, journey, onStage, onStep, night, fo
     frame.matrix.copy(tripMatrix(m.x,m.z,street));
     frame.matrixWorldNeedsUpdate=true;
     stations.current.align(buildingLots(street));
+    shadows.current.update(m);
     keyLight.current.position.set(m.x - .6, m.y + 2.8, m.z + .85);
   }
 
@@ -120,7 +123,7 @@ export default function WalkToWork({ street, journey, onStage, onStep, night, fo
   return <>
     <group ref={props} visible={ready}/>
     <group ref={floor} matrixAutoUpdate={false}>
-      <group ref={actor} name="Street resident">
+      <group ref={actor} name="Street resident" userData={{lanternReceiver:true,lanternCaster:true}}>
         {walking && !follow && <group userData={{skipExport:true}} position-y={.035} rotation-x={-Math.PI/2}>
           <mesh>
             <ringGeometry args={[.55,.82,48]}/>
@@ -131,7 +134,6 @@ export default function WalkToWork({ street, journey, onStage, onStep, night, fo
             <meshBasicMaterial color="#dc5328" toneMapped={false}/>
           </mesh>
         </group>}
-        <Contact x={0} y={.012} z={0} w={.84} d={.72}/>
       </group>
       <pointLight ref={keyLight} color="#ffe4bd" distance={4.5} intensity={night ? 4.2 : 1.15}/>
     </group>

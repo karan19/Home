@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three';
+import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderChunk, ShaderLib, Texture } from 'three';
 import { streetMaterials } from '../src/street/localLights.js';
+import { buildingLights } from '../src/street/buildingLights.js';
 import { roomLighting } from '../src/components/roomLighting.js';
 
 test('street light culling preserves the room bounce, sun shadows and shared material hooks', () => {
@@ -31,4 +32,43 @@ test('street light culling preserves the room bounce, sun shadows and shared mat
   room.dispose();
   assert.equal(room.onBeforeCompile,roomLighting);
   lights.dispose();
+});
+
+test('shared café and house props use the lights of their own room and keep shared maps',()=>{
+  const home=new Group(),cafe=new Group(),root=new Group().add(home,cafe);
+  home.userData.buildingRig=buildingLights('home');
+  cafe.userData.buildingRig=buildingLights('cafe');
+  const map=new Texture(),source=new MeshStandardMaterial({map}),label=new MeshBasicMaterial();
+  const set=[source,label];
+  const prop=m=>Object.assign(new Mesh(undefined,m),{isFittedProp:true});
+  const h=prop(source),a=prop(source),b=prop(set);
+  home.add(h);
+  cafe.add(a,b);
+  const surfaces=streetMaterials();
+  surfaces.update(root);
+  const variant=a.material;
+  let releases=0;
+  variant.addEventListener('dispose',()=>releases++);
+  surfaces.update(root);
+  assert.notEqual(variant,source);
+  assert.equal(variant.map,map);
+  assert.equal(a.material,variant);
+  assert.equal(b.material[0],variant);
+  assert.equal(b.material[1],label);
+  for(const [material,group] of [[source,home],[variant,cafe]]) {
+    const shader={...ShaderLib.standard,uniforms:{}};
+    material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.diffuser,group.userData.buildingRig.uniforms.diffuser);
+    assert.equal(shader.uniforms.worldToBuilding,group.userData.buildingRig.uniforms.worldToBuilding);
+  }
+  home.add(a);
+  surfaces.update(root);
+  assert.equal(a.material,source);
+  surfaces.dispose();
+  assert.equal(h.material,source);
+  assert.equal(b.material,set);
+  assert.equal(releases,1);
+  source.dispose();
+  label.dispose();
+  map.dispose();
 });

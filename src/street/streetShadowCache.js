@@ -1,4 +1,5 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
+import { benchFrame } from './labVision.js';
 
 // The scissor is reset before Three starts drawing. Keep the corresponding
 // caster volume for individual trees and cars until the next update.
@@ -15,6 +16,32 @@ export function createStreetShadowCache(shadow, model) {
     .map(name => model.getObjectByName(name)).filter(Boolean)
     .map(node => ({ node, last: new Vector3(), visible: false }));
   let previous, lastRun, region;
+  let cell, aircraft, lastBench = null, airborne = false;
+  const lastAircraft = new Vector3(), component = new Box3();
+
+  function equipment(lab) {
+    const frame = benchFrame(lab?.job);
+    if (frame !== lastBench) {
+      cell ??= model.getObjectByName('Optical sorting cell');
+      if (cell) {
+        cell.updateWorldMatrix(true, false);
+        component.min.set(-1.52, .78, -1.06);
+        component.max.set(1.52, 2.38, 1.16);
+        bounds.union(component.applyMatrix4(cell.matrixWorld));
+        lastBench = frame;
+      }
+    }
+    // Retain the previous position until the aircraft is back on its pad.
+    if (lab?.flight == null && !airborne) return;
+    aircraft ??= model.getObjectByName('Survey aircraft');
+    if (!aircraft) return;
+    aircraft.getWorldPosition(position);
+    component.set(position, position);
+    if (airborne) component.expandByPoint(lastAircraft);
+    bounds.union(component.expandByScalar(.89));
+    lastAircraft.copy(position);
+    airborne = lab?.flight != null;
+  }
   const auto = shadow.autoUpdate;
   const getFrustum = shadow.getFrustum;
   shadow.autoUpdate = false;
@@ -24,6 +51,11 @@ export function createStreetShadowCache(shadow, model) {
     const { x, y, z, activityTime } = motion;
     // At a station also cover the pulled-out chair, weights or the barista
     // on the other side of the counter. The resident faces +Z or -Z there.
+    if (motion.driving) {
+      bounds.expandByPoint(low.set(x-3.8,y-1.3,z-3.8));
+      bounds.expandByPoint(high.set(x+3.8,y+2.4,z+3.8));
+      return;
+    }
     if (motion.angle != null) {
       // The head can be to either side or below the feet on the loop.
       bounds.expandByPoint(low.set(x-2.2,y-2.2,z-1));
@@ -79,9 +111,10 @@ export function createStreetShadowCache(shadow, model) {
     // In a tight first-person room the walker mesh is hidden. Its
     // breathing clock must not redraw the furnished room for every
     // offshore ripple. Still invalidate the old silhouette on entry.
-    const motion = run?.firstPerson && run.motion?.manual && !run.motion.pilot ? null : run?.motion;
+    const motion = run?.firstPerson && run.motion?.manual && !run.motion.pilot && !run.motion.driving ? null : run?.motion;
     const full = shadow.needsUpdate || !shadow.map || lastRun !== run;
     bounds.makeEmpty();
+    equipment(run?.lab);
     if (motion?.t !== previous?.t) {
       if(previous) include(previous);
       if(motion) include(motion);

@@ -12,7 +12,7 @@ globalThis.ProgressEvent ??= class {};
 await MeshoptSimplifier.ready;
 MeshoptSimplifier.useExperimentalFeatures = true;
 
-async function readSource(file, yaw) {
+async function readSource(file, yaw, roll) {
   const bytes = readFileSync(file), end = 20 + bytes.readUInt32LE(12);
   const doc = JSON.parse(bytes.subarray(20,end)), binary = bytes.subarray(end+8);
   const {materials,textures,images} = doc;
@@ -23,7 +23,7 @@ async function readSource(file, yaw) {
   delete doc.images;
   doc.buffers[0].uri = 'data:application/octet-stream;base64,'+binary.toString('base64');
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(JSON.stringify(doc),'');
-  scene.rotation.y = yaw;
+  scene.rotation.set(0,yaw,roll);
   scene.updateMatrixWorld(true);
   function imageBytes(index) {
     const image = images[textures[index].extensions.EXT_texture_webp.source];
@@ -90,8 +90,8 @@ export function createGlb() {
     return doc.accessors.push(a)-1;
   }
 
-  async function add(file,name,{budget,targets,yaw=0,error=.015,normalWeight=.01,color=512,maps=256,keep=()=>true,adjust}={}) {
-    const {scene,materials,imageBytes} = await readSource(file,yaw);
+  async function add(file,name,{budget,targets,yaw=0,roll=0,error=.015,normalWeight=.01,color=512,maps=256,keep=()=>true,adjust}={}) {
+    const {scene,materials,imageBytes} = await readSource(file,yaw,roll);
     const groups = new Map(), textures = new Map();
     scene.traverse(mesh=>{
       if (!mesh.isMesh) return;

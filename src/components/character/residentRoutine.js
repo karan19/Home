@@ -1,9 +1,9 @@
 // One shared timeline owns navigation, posture, the laptop and TV.
-const stairs = Array.from({length:12},(_,i)=>[-2.75,Math.max(.1,i*.25+.05),3.36-i*.28]);
+import { stairRoute } from '../../config/staircase.js';
 export const DESK = [-2.30,3,-2.10];
 export const SOFA = [1.25,.1,1.22];
 const sofaApproach=[1.25,.1,1.78];
-const downstairs = [DESK,[-2.30,3,-1.35],[-1.8,3,-1.35],[-1.8,3,-.65],[-2.75,3,-.65],[-2.75,3,.05],...stairs.toReversed(),[-2.75,.1,3.6],[-1.5,.1,3.6],[-.15,.1,2.9],[-.15,.1,1.8],sofaApproach];
+const downstairs = [DESK,[-2.30,3,-1.35],[-2.75,3,-1.35],...stairRoute.toReversed(),[-2.75,.1,3.6],[-1.5,.1,3.6],[-.15,.1,2.9],[-.15,.1,1.8],sofaApproach];
 const pathDuration = points => points.slice(1).reduce((s,p,i)=>s+Math.hypot(...p.map((v,a)=>v-points[i][a]))/(Math.abs(p[1]-points[i][1])>.01?.36:.65)+.55,0);
 export const ROUTINE = [
  {id:'work',label:'working upstairs',duration:18,at:DESK,heading:-Math.PI/2,seat:1,laptop:'desk'},

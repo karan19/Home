@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { onSand } from './islandLayout.js';
 import { bayFloor, rockDistance } from './bay.js';
+import { labFootprint } from './labPlan.js';
 import { coastDistance, midZ } from './planet.js';
 import { leaveSkyView } from './streetScale.js';
 import { island, launchIsland, marina, ports, nearestX, deckHeight, hullClearance, seaLimit } from './waterfront.js';
@@ -56,7 +57,7 @@ function pierAt(x,z) {
 
 const openSea=z=>Math.abs(z-midZ)-(seaLimit-midZ);
 function clearWater(run,x,z) {
-  return openSea(z)<=0 && coastDistance(x,z)>=0 && rockDistance(x,z)>0 &&
+  return !labFootprint(x,z,.24) && openSea(z)<=0 && coastDistance(x,z)>=0 && rockDistance(x,z)>0 &&
     hullClearance(run.boat,x,z)>.51;
 }
 
@@ -107,6 +108,7 @@ export function swimFromBoat(run) {
 // must never turn into a way to dive through land.
 export function bayStep(run,x,z,height) {
   if (run.swim?.crossing) return false;
+  if (labFootprint(x,z,.24)) return false;
   const dx=x-run.distance, dz=z-run.z;
   const edge=pierAt(x,z);
   if (edge) {

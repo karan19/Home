@@ -1,6 +1,7 @@
 import { Color } from 'three';
 import { lapLength, midZ, coastAt } from './planet.js';
 import { addresses, nearestAddress } from './addresses.js';
+import { labSite, nearestX } from './piers.js';
 
 const trees = [
   [-8.9,-6,5.3],[-9,1,4.3],[-10.8,6.7,3.9],[-4,-8,5],[4,-8,4.2],
@@ -55,6 +56,7 @@ function woodlands() {
         if (inFront && Math.abs(x-nearestAddress('home',x))<13 && d<26) continue;
         if (d<12 && opposite.some(id=>Math.abs(x-nearestAddress(id,x))<10)) continue;
         if (side===1 && opposite.some(id=>Math.abs(x-nearestAddress(id,x))<4.6)) continue;
+        if (side===1 && Math.abs(x-nearestX(labSite.x,x))<3.82) continue;
         if (d>coastAt(x,side)-1.25) continue;
         const height=(inFront ? 3.6 : 5.1)+Math.sin(2*phase);
         positions.push([x,midZ+side*d,height]);

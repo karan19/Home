@@ -51,13 +51,23 @@ export function nearbyLot(id,viewerX) {
 }
 
 export function fitFootings(point,x,z,street) {
-  if (Math.abs(z-midZ)>25) return;
+  if (Math.abs(z-midZ)>25) return 1;
   for (const id in addresses) {
     const lot=street ? nearbyLot(id,x) : mapLots[id];
     if (Math.abs(x-lot.streetCenter)>lot.width/2+.85 || Math.abs(z-lot.middle)>lot.length/2+.85) continue;
     const overlap=point.dot(lot.up)-lot.origin.dot(lot.up)+.035;
     if (overlap>0) point.addScaledVector(lot.up,-overlap);
+    // The lawns meet the shops at the walls, not at the edge of the
+    // walkable apron. Fade contact shade around the actual corners.
+    // The house has a separate garden with its own contact map.
+    if (id==='home') return 1;
+    const {size:[width,,depth],door:[,front]}=places[id];
+    const dx=Math.max(0,Math.abs(x-lot.streetCenter)-width/2);
+    const dz=Math.max(0,Math.abs(z-front-Math.sign(front-midZ)*depth/2)-depth/2);
+    const influence=Math.max(0,1-(dx*dx+dz*dz)/(.85*.85));
+    return 1-.49*influence*influence;
   }
+  return 1;
 }
 
 // Scripted trips use street coordinates until the resident reaches the

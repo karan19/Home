@@ -67,11 +67,11 @@ function Furniture({ dayMode }) {
       <PersonalProps dayMode={dayMode} />
       <group name="Furniture_GroundLevel">
         <Placement id="cooking">
-          <Kitchen position={KITCHEN.kitchen.position} />
+          <Kitchen position={KITCHEN.kitchen.position} night={!dayMode} />
           <Refrigerator position={KITCHEN.refrigerator.position} />
         </Placement>
         <Placement id="island">
-          <KitchenIsland position={KITCHEN.kitchenIsland.position} />
+          <KitchenIsland position={KITCHEN.kitchenIsland.position} night={!dayMode} />
         </Placement>
         <Placement id="station">
           <WaterCooler position={KITCHEN.waterCooler.position} />

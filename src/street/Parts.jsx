@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CanvasTexture, Color, DoubleSide, Object3D, SRGBColorSpace } from 'three';
+import { CanvasTexture, Color, DoubleSide, Object3D, MeshStandardMaterial, SRGBColorSpace } from 'three';
+import { architecturalFinish, buildOccupancy } from './architecture.js';
 import { reflection } from './surfaceFinish.js';
 
 export const StreetBatches=React.createContext(null);
@@ -43,19 +44,23 @@ function Moldings({items,frame,metal}) {
   return <Instances items={items} frame={frame} geometry={geometry} material={material}/>;
 }
 
-export function Glazing({items,opacity=.2}) {
-  const uniforms=useMemo(()=>({...reflection,tint:{value:opacity}}),[opacity]);
+export function Glazing({items,opacity=.2,coastal=false}) {
+  const uniforms=useMemo(()=>({...reflection,tint:{value:opacity},coastal:{value:coastal}}),[opacity,coastal]);
   return <Instances items={items} castShadow={false} material={
     <shaderMaterial transparent depthWrite={false} depthTest side={DoubleSide} forceSinglePass
       uniforms={uniforms}
       vertexShader={`
-        varying vec3 ray, axis, colour;
+        varying vec3 ray, axis, colour, glassPoint;
         varying vec2 pane, extent;
         void main(){
           mat4 windowFrame=modelMatrix*instanceMatrix;
           vec4 world=windowFrame*vec4(position,1.);
-          axis=normalize(windowFrame[2].xyz);
-          ray=isOrthographic ? vec3(0.,0.,-1.)*mat3(viewMatrix) : world.xyz-cameraPosition;
+          // Reflect about local vertical even at the far side of the
+          // globe. A moving lot must not tip its horizon on every lap.
+          axis=normalize(instanceMatrix[2].xyz);
+          glassPoint=(instanceMatrix*vec4(position,1.)).xyz;
+          vec3 look=isOrthographic ? vec3(0.,0.,-1.)*mat3(viewMatrix) : world.xyz-cameraPosition;
+          ray=look*mat3(modelMatrix);
           pane=uv;
           extent=vec2(length(windowFrame[0].xyz),length(windowFrame[1].xyz));
           colour=instanceColor;
@@ -63,26 +68,57 @@ export function Glazing({items,opacity=.2}) {
         }
       `}
       fragmentShader={`
-        varying vec3 ray, axis, colour;
+        varying vec3 ray, axis, colour, glassPoint;
         varying vec2 pane, extent;
         uniform sampler2D garden;
         uniform float skyPower,tint;
+        uniform bool coastal;
         void main(){
           vec3 incoming=normalize(ray);
-          vec3 direction=reflect(incoming,normalize(axis));
-          vec2 lookup=vec2(atan(direction.z,direction.x)*.159154943+.5,
-            asin(clamp(direction.y,-1.,1.))*.318309886+.5);
-          vec3 sky=textureLod(garden,lookup,.79).rgb;
+          // Two layers of glass, with a slight bow between setting blocks.
+          vec3 tangent=vec3(axis.z,0.,-axis.x);
+          vec2 bow=(pane-.5)*min(extent,vec2(2.5))*.006;
+          vec3 direction=reflect(incoming,normalize(axis+tangent*bow.x+vec3(0.,bow.y,0.)));
+          // Nearby trees and houses shift across successive windows,
+          // even for the orthographic camera. The sea is at infinity.
+          vec3 target=coastal?direction:normalize(direction*18.+glassPoint-vec3(0.,1.57,0.));
+          vec2 lookup=vec2(atan(target.z,target.x)*.159154943+.534,
+            asin(clamp(target.y,-1.,1.))*.295+.504);
+          vec3 sky=textureLod(garden,lookup,.73).rgb;
+          // A second, weaker reflection from the inner sheet at grazing angles.
+          sky=mix(sky,textureLod(garden,lookup+direction.xz*.00173,1.28).rgb,.24);
           vec2 gap=min(pane,1.-pane)*extent;
-          float rim=1.-smoothstep(.001,.014,min(gap.x,gap.y));
-          // Fresnel reflection at an air / glass boundary. Blend a thin
-          // sea-green edge and the reflected sky with the room behind it.
-          float f=.04+.96*pow(1.-clamp(abs(dot(incoming,axis)),0.,1.),5.);
-          vec3 direct=8.*sky*sky*skyPower;
-          float strength=clamp(tint*.64+f*.76+rim*.26,.06,.85);
-          vec3 reflected=direct*(.34+.66*sqrt(f));
-          reflected+=colour*vec3(.62,.79,.87)*(.1+.6*skyPower);
-          gl_FragColor=vec4(mix(reflected,vec3(.036,.155,.142),rim*.71),strength);
+          float edge=min(gap.x,gap.y);
+          float rim=1.-smoothstep(.002,.018,edge);
+          float seal=1.-smoothstep(.01,.082,edge);
+          float f=.074+.926*pow(1.-clamp(abs(dot(incoming,axis)),0.,1.),4.7);
+          float outdoor=smoothstep(.08,.65,skyPower);
+          float sheen=smoothstep(-.19,.26,target.y);
+          float strength=tint*(.56+outdoor*.88)+f*.79+.086*sheen*outdoor;
+          // The highlight-preserving pack is deliberately dark. Bring
+          // back skylight while retaining the silhouettes at the horizon.
+          vec3 radiance=sky*sky*vec3(30.,26.,26.);
+          radiance=mix(radiance,vec3(dot(radiance,vec3(.28,.62,.1))),.17);
+          if(coastal) {
+            // The sheltered bay has an unbroken horizon instead of a
+            // tree line. Keep a little of the panorama at the shore.
+            float band=smoothstep(-.013,.018,direction.y);
+            vec3 water=mix(vec3(.014,.137,.159),vec3(.21,.395,.461),exp(-8.*abs(direction.y)));
+            vec3 marineSky=mix(vec3(1.13,1.28,1.26),vec3(.20,.49,.93),sqrt(max(direction.y,0.)));
+            radiance=mix(radiance,mix(water,marineSky,band),.74);
+          }
+          vec3 reflected=radiance*skyPower*(.44+.54*sqrt(f))*vec3(.72,.91,1.);
+          reflected+=colour*(.012+skyPower*(.066+.203*sheen));
+          reflected+=vec3(.018,.035,.061)*sheen*(1.-outdoor);
+          // The room side reflects the much dimmer interior during
+          // the day. Preserve visibility through to the actual street.
+          if(!coastal && !gl_FrontFacing && tint>.17) {
+            strength*=mix(.84,.47,outdoor);
+            reflected=mix(vec3(.34,.217,.122),reflected*.46,.46+.53*outdoor);
+          }
+          reflected*=1.-seal*.50;
+          gl_FragColor=vec4(mix(reflected,vec3(.01,.052,.047),rim*.82),
+            clamp(strength+rim*.27+seal*.09,.075,.88));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
@@ -90,7 +126,25 @@ export function Glazing({items,opacity=.2}) {
   }><planeGeometry/></Instances>;
 }
 
-export function Parts({ build, night = false, frame, shellMaterial }) {
+// The box shader owns the local texture projection, so the global street
+// finish passes through here. Specular lighting still follows the sky.
+function BuildingSurface({boxes,illuminate}) {
+  const field=useMemo(()=>buildOccupancy(boxes),[boxes]);
+  useEffect(()=>()=>field.structureField.value.dispose(),[field]);
+  const material=useMemo(()=>{
+    const finish=new MeshStandardMaterial({roughness:.59,userData:{surface:'architecture'}});
+    finish.customProgramCacheKey=()=>illuminate?'building-bounce':'building';
+    finish.onBeforeCompile=shader=>{
+      illuminate?.(shader);
+      architecturalFinish(shader,field);
+    };
+    return finish;
+  },[illuminate,field]);
+  useEffect(()=>()=>material.dispose(),[material]);
+  return <primitive object={material} attach="material"/>;
+}
+
+export function Parts({ build, night = false, frame, shellMaterial, architecture=false, illuminate }) {
   const { boxes, tubes, leaves, lamps, pads, metals, rods, balls } = useMemo(() => {
     const boxes = [], tubes = [], leaves = [], lamps = [];
     const pads=[], metals=[], rods=[], balls=[];
@@ -108,7 +162,7 @@ export function Parts({ build, night = false, frame, shellMaterial }) {
     return { boxes, tubes, leaves, lamps, pads, metals, rods, balls };
   }, [build, night]);
   return <>
-    {!!boxes.length && <Instances frame={frame} items={boxes} material={shellMaterial}><boxGeometry /></Instances>}
+    {!!boxes.length && <Instances frame={frame} items={boxes} material={architecture ? <BuildingSurface boxes={boxes} illuminate={illuminate}/> : shellMaterial}><boxGeometry /></Instances>}
     {!!tubes.length && <Instances frame={frame} items={tubes}><cylinderGeometry args={[1,1,1,16]}/></Instances>}
     {!!leaves.length && <Instances frame={frame} items={leaves}><icosahedronGeometry args={[1,1]}/></Instances>}
     {!!pads.length && <Moldings items={pads} frame={frame}/>}

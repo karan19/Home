@@ -5,10 +5,16 @@ import { flights, housePosition, houseScale, islandFloors, rise, risers, tread }
 import { island } from './islandLayout.js';
 import { longitude,midX } from './planet.js';
 import { pavementY } from './plan.js';
+import { labFlights, stairHalf, going, steps, riser } from './labPlan.js';
+import { labSite } from './piers.js';
 
 const {lerp,smoothstep}=MathUtils;
 const villa=flights[0];
 const stairs=[
+  ...labFlights.map(f=>({
+    x:labSite.x+f.x,z:labSite.z+f.sign*(going/2-stairHalf),sign:f.sign,depth:going,
+    heights:Array.from({length:steps+2},(_,i)=>f.base+Math.min(i,steps)*riser),
+  })),
   ...homeStairs.map(f=>({
     x:f.x,z:f.steps[0].z,sign:f.sign,depth:f.depth,
     heights:[f.base,...f.steps.map(s=>s.y),f.top].map(y=>y-pavementY),
@@ -23,7 +29,7 @@ const height=(flight,i)=>flight.heights[MathUtils.clamp(i,0,flight.heights.lengt
 // for the pelvis and camera, with a separate contact for each ankle.
 export function stairContact(x,z,elevation) {
   for(const flight of stairs) {
-    if (Math.abs(z-flight.z)>4.75) continue;
+    if (Math.abs(z-flight.z)>flight.depth*flight.heights.length) continue;
     const side=Math.abs(longitude(x-flight.x+midX));
     if (side>.52) continue;
     const p=1+flight.sign*(z-flight.z)/flight.depth;

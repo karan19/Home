@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useMemo } from 'react';
 import { DoubleSide, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three';
 import { Instances } from './Parts';
-import { floors } from './beachPlan.js';
+import { diningX, diningZ, floors, placeSettings, suiteBed, tops } from './beachPlan.js';
 import { bladeGeometry } from './islandFoliage.js';
 import { runnerGeometry, curtainGeometry } from './textiles.js';
 
@@ -9,12 +9,12 @@ const [ground,suite]=floors;
 export const planters=[
   [-3.675,ground,-1.11,2.66],[3.675,ground,-1.11,2.66],[-4.092,suite,-.944,1.92],
 ];
-const vases=[[-1.109,2.069,7.21],[2.365,.434,2.69],[2.9,.791,6.26]];
+const vases=[[-1.109,2.069,7.21],[2.365,.434,2.69],[diningX,tops.dining+.01,diningZ]];
 const ceramics=[
   ...vases.map(([x,y,z])=>[x,ground+y,z,.087,.197,.087,'#96b8af']),
   ...[1.01,3.95].map(x=>[x,suite+.641,6.73,.113,.243,.113,'#337871']),
 ];
-const glasses=[2.34,3.46].map(x=>[x,ground+.781,6.598,1,1,1,'#b7d7d1']);
+const glasses=placeSettings.map(x=>[x,ground+tops.dining+.001,diningZ+.338,1,1,1,'#b7d7d1']);
 const palette=['#315c43','#527944','#7b8539','#608a58','#82954e'];
 
 function plantLeaves() {
@@ -77,11 +77,15 @@ export default memo(function BeachDetails() {
       <meshStandardMaterial metalness={.16} roughness={.13} transparent opacity={.32}
         side={DoubleSide} depthWrite={false} forceSinglePass/>
     }/>
-    <mesh name="Handwoven bed runner" geometry={shapes.runner} position={[2.47,suite,6.05]} castShadow receiveShadow>
+    <mesh name="Handwoven bed runner" geometry={shapes.runner} position={[suiteBed.x,suite,suiteBed.z]} scale-z={suiteBed.size[2]/2.36} castShadow receiveShadow>
       <meshStandardMaterial vertexColors side={DoubleSide} roughness={.94} userData={{surface:'linen'}}/>
     </mesh>
     <Instances geometry={shapes.curtain}
-      items={[[5.017,suite+.037,6.048,1,2.778,1,'#ffefd8'],[5.02,ground+.044,6.044,1,2.65,1,'#f7e9ce']]}
+      items={[
+        [5.017,suite+.037,6.048,1,2.778,1,'#ffefd8'],[5.02,ground+.044,6.044,1,2.65,1,'#f7e9ce'],
+        [4.794,ground+.041,.976,.99,2.733,1.41,'#faeedb',Math.PI/2],
+        [4.736,suite+.039,2.595,1,2.735,1.62,'#f9efdd',Math.PI/2],
+      ]}
       material={<meshStandardMaterial vertexColors side={DoubleSide} roughness={.9} userData={{surface:'linen'}}/>}/>
   </group>;
 });

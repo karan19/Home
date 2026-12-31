@@ -2,6 +2,7 @@ import { Box3, MeshPhysicalMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { road } from './plan.js';
 import { addresses } from './addresses.js';
+import { vehicleSizes } from '../config/outsideCoordinates.js';
 
 export const vehicles = [
   // The 675LT's paint atlas is already orange. These tints give copper and red.
@@ -60,7 +61,7 @@ export function carBatches(scene, model, cars=vehicles) {
   scene.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(scene,true);
   const center = bounds.getCenter(new Vector3());
-  const scale = (model === 'carrera' ? 4.46 : 4.54) / (bounds.max.z-bounds.min.z);
+  const scale = vehicleSizes[model].length / (bounds.max.z-bounds.min.z);
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
@@ -68,15 +69,18 @@ export function carBatches(scene, model, cars=vehicles) {
     // The McLaren's mirrored wheels already have reversed source indices.
     // In model space both sides face outward without another winding flip.
     if (!groups.has(mesh.material)) groups.set(mesh.material,[]);
-    groups.get(mesh.material).push(g);
+    groups.get(mesh.material).push({g,name:mesh.parent?.name || mesh.name});
   });
   return Array.from(groups, ([source,pieces]) => {
     const paint = source.name === 'paint' || source.name === 'Vehicle_Exterior_mm_ext';
     const glossy = paint || /window|glass|silver|lights|_wheel|tex_shiny/.test(source.name);
-    const geometry = pieces.length === 1 ? pieces[0] : mergeGeometries(pieces);
+    // Keep the source part boundaries. The occupied car can articulate its
+    // doors and wheels without unpacking each of the five parked cars.
+    const geometry = pieces.length === 1 ? pieces[0].g : mergeGeometries(pieces.map(p=>p.g));
+    const parts=pieces.map(({g,name})=>({name,count:g.index.count}));
     const material = finish(source,paint);
     const items = spots.map(({x,z,tint}) =>
       [x,-.105,z,scale,scale,scale,paint?tint:'#ffffff',direction(z)*Math.PI/2]);
-    return {geometry,material,items,glossy};
+    return {geometry,material,items,glossy,model,scale,parts,paint};
   });
 }

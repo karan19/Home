@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { mediaManager } from '../utils/mediaManager';
 import { boatSound, createFootsteps, streetSound } from './atmosphere';
+import { carSound } from './carSound.js';
+import { labInterior, labSound } from './labSound.js';
 import { swimSound } from './swimSound.js';
 
 // Run in the page's input handler. Waiting for a canvas render or an effect
@@ -45,11 +47,16 @@ export default function useStreetAudio(settings, update, night, visible, walking
     if (!running || !loop?.manual || !walking || !volume || !ambientVolume) return;
     const audio=engine.current;
     let previous,air;
-    function updateWater() {
+    function updateVehicleSounds() {
+      if (loop.drive) audio.car ??= carSound(audio.context);
+      audio.car?.(loop.drive,loop.keys,volume*ambientVolume);
       const w=loop.motion?.water;
       if (w) audio.water ??= swimSound(audio.context);
       if (w || air<1) audio.water?.(w,volume*ambientVolume);
-      const exposure=!w?1:w.depth>.31?.045:.44;
+      const inside=labInterior(loop);
+      if(inside || loop.lab?.flight!=null) audio.lab??=labSound(audio.context);
+      audio.lab?.(loop,volume*ambientVolume,inside);
+      const exposure=inside ? 1-.79*inside : loop.drive?.cockpit?.34:loop.drive?.73:!w?1:w.depth>.31?.045:.44;
       if (air!==exposure) {
         audio.mix(weather,night,volume*exposure,ambientVolume,walking);
         air=exposure;
@@ -63,9 +70,9 @@ export default function useStreetAudio(settings, update, night, visible, walking
         audio.boat(speed,volume*ambientVolume);
       }
     }
-    updateWater();
-    const timer=setInterval(updateWater,60);
-    return ()=>{clearInterval(timer);audio.boat?.(0,0);audio.water?.(null,0);};
+    updateVehicleSounds();
+    const timer=setInterval(updateVehicleSounds,60);
+    return ()=>{clearInterval(timer);audio.car?.(null,null,0);audio.boat?.(0,0);audio.water?.(null,0);audio.lab?.(null,0);};
   },[running,walking,loop,volume,ambientVolume,weather,night]);
   useEffect(() => () => {
     mediaManager.setMasterVolume(1);

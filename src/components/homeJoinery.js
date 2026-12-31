@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STAIRCASE, STAIR_TREADS } from '../config/staircase.js';
 import { STAIR_RAIL } from '../config/stairRailing.js';
 import { LOFT } from '../config/loft.js';
-import { BACK, EAST, WEST, FRONT } from '../config/footprint.js';
+import { BACK, EAST, WEST, FRONT, stairwell } from '../config/footprint.js';
 
 // All trim is measured from the same surfaces as the walking rig. One
 // static batch per material avoids a draw per step, screw or brass strip.
@@ -50,11 +50,8 @@ export function stairJoinery(upper) {
   for(const [i,{y,z}] of steps.entries()) {
     const lip=z+side*d/2;
     treads.box(x,y-h/2,z,w,h,d,.005);
-    if(upper) risers.box(x,y-.165,z-.115,w,.25,.02);
-    else {
-      const rise=(steps[i+1]?.y??STAIRCASE.upper)-y;
-      risers.box(x,y+rise/2,z-d/2,w,rise,.02);
-    }
+    const below=steps[i-1]?.y ?? (upper?STAIRCASE.upper:STAIRCASE.ground);
+    risers.box(x,(below+y-h)/2,lip-.01*side,w,y-h-below,.02);
     // A rounded tongue shields the top of the riser. The inset strips
     // sit flush with the walking plane, just visible at grazing angles.
     treads.box(x,y-.017,lip+.006*side,w+.003,.033,.023,.005);
@@ -72,8 +69,9 @@ export function stairJoinery(upper) {
     }
   }
   if(!upper) {
-    guard.push([guard[0][0],STAIRCASE.upper+STAIR_RAIL.height,-.064]);
-    rail.cylinder(guard[0][0],STAIRCASE.upper+STAIR_RAIL.height/2,-.064,.016,STAIR_RAIL.height);
+    const end=stairwell.rear-.06;
+    guard.push([guard[0][0],STAIRCASE.upper+STAIR_RAIL.height,end]);
+    rail.cylinder(guard[0][0],STAIRCASE.upper+STAIR_RAIL.height/2,end,.016,STAIR_RAIL.height);
     for(let i=1;i<guard.length;i++) rail.bar(guard[i-1],guard[i],.027);
   }
   for(const [x,y,z] of STAIR_RAIL.posts) {
@@ -98,7 +96,7 @@ export function wallTrim() {
     reveal.box(east-.013,y+.112,side,.027,.009,end-back);
     // Recess beneath the lip of the slab, offset from the tread opening.
     const soffit=y===3?5.698:2.698, lip=y===3?FRONT:3.8;
-    const start=y===3?-4:-2.2;
+    const start=y===3?stairwell.divider:stairwell.east;
     wood.box((start+EAST)/2,soffit+.131,lip+.004,EAST-start,.238,.029,.006);
     reveal.box((start+EAST)/2,soffit+.023,lip+.02,EAST-start,.013,.006);
   }

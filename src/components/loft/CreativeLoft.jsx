@@ -35,12 +35,12 @@ function Artwork({ position, variant=0 }) {
     <AstronomyPrint name={variant?'lunar-orbit':'home-orbit'} position={[0,0,.031]} size={[.64,.8229]}/>
   </group>;
 }
-export default function CreativeLoft({ dayMode }) {
+export default function CreativeLoft({ finishedFloor = false, dayMode }) {
   const centerX = EXTRA_WIDTH / 2;
   const seams = Math.round((7.6 + EXTRA_WIDTH) / .4);
   return <group position={[0, LOFT.floor, 0]} name="Creative_Loft">
     {/* A continuous oak floor, with quiet seams rather than noisy textures. */}
-    {Array.from({length:seams},(_,i)=><mesh key={i} position={[-3.8+i*.4,.006,CENTER_Z]} receiveShadow>
+    {!finishedFloor && Array.from({length:seams},(_,i)=><mesh key={i} position={[-3.8+i*.4,.006,CENTER_Z]} receiveShadow>
       <boxGeometry args={[.008,.008,7.65 + EXTRA_DEPTH]}/><meshStandardMaterial color="#b8a383" roughness={1}/>
     </mesh>)}
     <Box position={[centerX,.07,-3.73 - EXTRA_DEPTH]} size={[7.5 + EXTRA_WIDTH,.14,.06]} color={oak}/>
@@ -62,8 +62,10 @@ export default function CreativeLoft({ dayMode }) {
         {[-1.05,1.05].flatMap(x=>[-.2,.2].map(z=><Box key={`${x}-${z}`} position={[x,.1,z]} size={[.06,.2,.06]} color={ink}/>))}
         <Box position={[0,.46,.31]} size={[.03,.54,.025]} color={walnut}/>
         <Box position={[0,.8,0]} size={[.66,.07,.43]} color={walnut}/>
-        <Disc position={[-.08,.844,0]} radius={.175} height={.012} color="#222925"/>
-        <Disc position={[-.08,.853,0]} radius={.055} height={.008} color="#b8935c"/>
+        <Disc position={[-.08,.842,0]} radius={.155} height={.014} color="#757974"/>
+        <Disc position={[-.08,.85,0]} radius={.1524} height={.002} color="#222925"/>
+        <Disc position={[-.08,.8515,0]} radius={.05} height={.001} color="#b8935c"/>
+        <Disc position={[-.08,.856,0]} radius={.004} height={.01} color="#c2c4ba"/>
         <Box position={[.2,.87,-.015]} size={[.025,.025,.3]} color="#c2c4ba" rotation-y={-.35}/>
         {[-.93,.93].map(x=><group key={x} position={[x,.77,0]}>
           <Box position={[0,.23,0]} size={[.3,.46,.28]} color={walnut}/>

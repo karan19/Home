@@ -1,11 +1,15 @@
-import React, { memo, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { AssetRevision } from '../components/AssetBoundary';
+import { pavementY } from './plan';
+import { createCarRig } from './carRig';
 import { useGLTF } from '@react-three/drei';
-import { CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace } from 'three';
+import { CanvasTexture, EquirectangularReflectionMapping, PlaneGeometry, SRGBColorSpace } from 'three';
 import { OUTSIDE } from '../config/outsideCoordinates';
-import { approaches, furnitureFrame } from './streetScale';
-import { streetFrame } from './planet';
+import { approaches } from './streetScale';
+import { carFrame, roadSupport } from './vehicleMotion.js';
 import { Instances } from './Parts';
-import { carBatches, streetVehicles as vehicles } from './parkedCars';
+import { carBatches } from './parkedCars';
 
 const carrera = '/Car/carrera/scene.glb';
 useGLTF.preload(carrera);
@@ -53,18 +57,61 @@ function contactMap() {
   for (const x of [53,199]) for (const y of [22,106]) ctx.fillRect(x-12,y-9,24,18);
   return new CanvasTexture(canvas);
 }
-const shadows = vehicles.map(({x,z}) => [x,-.102,z,5.25,2.54,1,'#ffffff',0,-Math.PI/2]);
+const roadFrame=(x,z)=>carFrame(x,z,true);
+const globeFrame=(x,z)=>carFrame(x,z,false);
+const pad=new PlaneGeometry(5.25,2.54).rotateX(-Math.PI/2).rotateY(Math.PI/2);
 
-const streetShadows=approaches(shadows);
+function DrivenCar({drive,run,batches,night,contact,reflection}) {
+  const root=useRef(),shade=useRef();
+  const revision=useContext(AssetRevision);
+  const rig=useMemo(()=>createCarRig(drive.car,batches),[drive,batches]);
+  useEffect(()=>()=>rig.dispose(),[rig]);
+  useLayoutEffect(()=>{
+    rig.body.traverse(node=>{
+      if(node.material?.userData.carGloss) {
+        node.material.envMap=reflection;
+        node.material.envMapIntensity=night?1.12:.85;
+      }
+    });
+    if(revision) revision.current++;
+  },[revision,rig,reflection,night]);
+  useFrame(()=>{
+    const m=run.motion;
+    root.current.visible=!!m?.driving;
+    if(!m?.driving) return;
+    root.current.position.set(m.x,m.y-pavementY,m.z);
+    root.current.rotation.set(m.latitude,0,m.angle,'ZXY');
+    rig.body.rotation.set(m.trim,m.heading,m.bank,'YXZ');
+    rig.pose(drive,m,night);
+    shade.current.rotation.set(m.grade,m.heading,m.crossfall,'YXZ');
+  },-.82);
+  return <group ref={root} name={drive.car.spec.name}>
+    <primitive object={rig.body}/>
+    <mesh ref={shade} geometry={pad} position-y={.008} userData={{skipExport:true}}>
+      <meshBasicMaterial map={contact} transparent depthWrite={false} opacity={.78}/>
+    </mesh>
+  </group>;
+}
 
-export default memo(function ParkedVehicles({night,street}) {
-  const frame=street ? furnitureFrame : streetFrame;
+export default memo(function ParkedVehicles({night,street,drive,cars,run}) {
+  const frame=street ? roadFrame : globeFrame;
   const {scene:coupe} = useGLTF(carrera);
   const {scene:supercar} = useGLTF(OUTSIDE.car.modelPath);
   const batches = useMemo(() => [
-    ...carBatches(coupe,'carrera',vehicles), ...carBatches(supercar,'mclaren',vehicles),
-  ],[coupe,supercar]);
-  const layout=useMemo(()=>street ? batches.map(b=>({...b,items:approaches(b.items)})) : batches,[batches,street]);
+    ...carBatches(coupe,'carrera',cars), ...carBatches(supercar,'mclaren',cars),
+  ],[coupe,supercar,cars]);
+  const {layout,shadows}=useMemo(()=>{
+    const parked=cars.filter(car=>car!==drive?.car).map(car=>({...car,...roadSupport(car)}));
+    const row=(source,scale,paint,shadow=false)=>{
+      const items=source.map(({x,z,lift,trim,bank,yaw,tint})=>[x,lift+(shadow?.006:0),z,
+        scale,scale,scale,paint?tint:'#ffffff',Math.PI/2-yaw,trim,bank]);
+      return street?approaches(items):items;
+    };
+    return {
+      layout:batches.map(b=>({...b,items:row(parked.filter(car=>car.model===b.model),b.scale,b.paint)})),
+      shadows:row(parked,1,false,true),
+    };
+  },[batches,cars,street,drive]);
   const contact = useMemo(contactMap,[]);
   const reflection = useMemo(() => reflectionMap(night),[night]);
   useLayoutEffect(() => {
@@ -81,15 +128,16 @@ export default memo(function ParkedVehicles({night,street}) {
     }
   },[batches]);
   useEffect(() => () => contact.dispose(),[contact]);
-  return <group name="Parked cars" userData={credits}>
+  return <group name="Street cars" userData={credits}>
+    {drive && <DrivenCar drive={drive} run={run} batches={batches} night={night} contact={contact} reflection={reflection}/>}
     {layout.map(({geometry,material,items}) =>
       <Instances frame={frame} key={material.name} geometry={geometry} items={items}
         castShadow={!material.transparent} material={<primitive object={material} attach="material"/>}/>
     )}
     <group userData={{skipExport:true}}>
-      <Instances frame={frame} items={street ? streetShadows : shadows} luminous material={
+      <Instances frame={frame} items={shadows} geometry={pad} luminous material={
         <meshBasicMaterial map={contact} transparent depthWrite={false} opacity={.7}/>
-      }><planeGeometry/></Instances>
+      }/>
     </group>
   </group>;
 });

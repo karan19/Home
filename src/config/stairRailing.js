@@ -1,5 +1,6 @@
 import { STAIRCASE, STAIR_TREADS } from './staircase.js';
 import { LOFT } from './loft.js';
+import { stairwell } from './footprint.js';
 
 const lower = STAIRCASE.x - STAIRCASE.width / 2;
 const inner = LOFT.stairX + LOFT.stairWidth / 2;
@@ -10,13 +11,14 @@ const height = .9;
 // each vertical support share the same points, including the turn and exit.
 const flight = (steps, x) => steps.map(({ y, z }) => [x, y, z]);
 const bottom = flight(STAIR_TREADS, lower);
+const {rear,front}=stairwell;
 const turn = [
-  [lower, STAIRCASE.upper, -.15], [-3.5, STAIRCASE.upper, -.48],
-  [-3.88, STAIRCASE.upper, -.48], [inner, STAIRCASE.upper, -.15],
+  [lower, STAIRCASE.upper, rear], [lower-.10, STAIRCASE.upper, rear-.09],
+  [inner+.10, STAIRCASE.upper, rear-.09], [inner, STAIRCASE.upper, rear],
 ];
 const top = flight(LOFT.steps, inner);
 const outside = flight(LOFT.steps, outer);
-const exit = [inner, LOFT.floor, 3.35];
+const exit = [inner, LOFT.floor, front+.08];
 const raised = ([x, y, z]) => [x, y + height, z];
 const supports = points => points.filter((_, i) => i % 2 === 0 || i === points.length - 1);
 
@@ -50,8 +52,7 @@ export const STAIR_RAIL = {
     distance: 2.1,
   },
   lights: [
-    // The first rise is shorter, so start above the second tread.
-    railLight(bottom[1], bottom.at(-1), STAIRCASE.x),
+    railLight(bottom[0], bottom.at(-1), STAIRCASE.x),
     railLight(top[0], top.at(-1), LOFT.stairX),
   ],
   outside: [raised(outside[0]), raised(outside.at(-1))],
